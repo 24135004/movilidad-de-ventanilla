@@ -15,7 +15,7 @@
 
     <!-- FIREBASE COMPAT -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
     <style>
         /* COLOR CIAN ACTUALIZADO */
@@ -274,17 +274,15 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
         function toggleMenu() { document.getElementById('mobile-menu').classList.toggle('active'); }
 
         const firebaseConfig = {
-            apiKey: "AIzaSyBWaBSpSwoOt6Dtgpa7GSSYI_WxogXwDzg",
-            authDomain: "ventanilla---01.firebaseapp.com",
-            databaseURL: "https://ventanilla---01-default-rtdb.firebaseio.com",
-            projectId: "ventanilla---01",
-            storageBucket: "ventanilla---01.firebasestorage.app",
-            messagingSenderId: "990891114539",
-            appId: "1:990891114539:web:d03330b91409885572ea6e",
-            measurementId: "G-KNZWY3ZL2E"
+            apiKey: "AIzaSyBvxOBfhMYeoS-luNnoO6iHnzg6rLIEWyc",
+            authDomain: "unac-movilidad-2026b.firebaseapp.com",
+            projectId: "unac-movilidad-2026b",
+            storageBucket: "unac-movilidad-2026b.firebasestorage.app",
+            messagingSenderId: "183446638608",
+            appId: "1:183446638608:web:97df62e6b5c9cff1b3fa95"
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
+        const db = firebase.firestore();
 
         let serverTimeOffset = 0;
 
@@ -312,7 +310,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 const c = this.comunicado;
                 const ok = c && (c.texto || c.imagen) && (!c.hasta || c.hasta > Date.now() + serverTimeOffset);
                 if (!ok) { b.classList.add('hidden-section'); this._comKey = null; return; }
-                const key = String(c.ts || '') + '|' + (c.texto || '') + '|' + (c.imagen ? c.imagen.length : 0);
+                const key = String(c.ts && c.ts.toMillis ? c.ts.toMillis() : (c.ts || '')) + '|' + (c.texto || '') + '|' + (c.imagen ? c.imagen.length : 0);
                 // Si el usuario ya lo cerró en esta visita y no cambió, no se vuelve a mostrar hasta recargar la web.
                 if (this._comCerrado === key) { b.classList.add('hidden-section'); return; }
                 if (this._comKey === key) return; // ya está en pantalla; no reiniciar la cuenta de 3 s
@@ -350,14 +348,15 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             cntSol: function(t) { return Number(this._cnt[t]) > 0 ? Number(this._cnt[t]) : 0; },
             engancharContadores: function() {
                 const f = hoyLima();
-                if (this._cntFecha === f) return;                       // ya enganchado a la fecha de hoy (si cambia el día se re-engancha solo)
-                (this._cntRefs || []).forEach(r => { try { r.off(); } catch (_) {} });
-                this._cntRefs = []; this._cnt = {}; this._cntFecha = f;
-                ['tarde1', 'tarde2', 'noche'].forEach(t => {
-                    const r = db.ref('sistema/contadores/' + f + '/' + t);
-                    r.on('value', sn => { this._cnt[t] = Number(sn.val()) || 0; try { this.renderSolicitudes(); } catch (_) {} }, () => {});
-                    this._cntRefs.push(r);
+                if (this._cntFecha === f) return;
+                this._cntFecha = f; this._cnt = {};
+                const leer = () => ['tarde1', 'tarde2', 'noche'].forEach(t => {
+                    if (this.est(t) !== 'recepcionando' && this._cnt[t] !== undefined) return;
+                    db.doc('resumen/' + f + '_' + t).get()
+                        .then(sn => { this._cnt[t] = sn.exists ? (Number(sn.data().solicitudes) || 0) : 0; try { this.renderSolicitudes(); } catch (_) {} })
+                        .catch(() => {});
                 });
+                leer(); clearInterval(this._cntTimer); this._cntTimer = setInterval(leer, 20000);
             },
             renderSolicitudes: function() {
                 const a = this.cntSol('tarde1'), b = this.cntSol('tarde2'), c = this.cntSol('noche');
@@ -381,8 +380,8 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     const reconsultar = previo === false && st === 'recepcionando' && (Date.now() - (this._ultCons[k] || 0) > 8000);
                     if (previo !== undefined && !reconsultar) return;
                     this._consultando[k] = true; this._ultCons[k] = Date.now();
-                    db.ref('sistema/solicitudes/' + fecha + '/' + t + '/' + dni).once('value')
-                        .then(sn => { this._misSol[k] = sn.exists(); })
+                    db.doc('solicitudes/' + fecha + '_' + t + '_' + dni).get()
+                        .then(sn => { this._misSol[k] = sn.exists; })
                         .catch(() => {})
                         .then(() => { this._consultando[k] = false; try { this.evaluarAvisoResultado(); } catch (e) {} });
                 });
@@ -416,12 +415,11 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             init: function() {
                 this.initThree('globe-box');
 
-                db.ref('.info/serverTimeOffset').on('value', snap => {
-                    serverTimeOffset = snap.val() || 0;
-                    this.checkSchedules();
-                });
+                fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(r => { const d = r.headers.get('date'); if (d) serverTimeOffset = new Date(d).getTime() - Date.now(); this.checkSchedules(); }).catch(() => {});
 
                 this.listenFirebase();
+                // Sesión liviana: si la pestaña queda oculta más de 1 minuto se cortan las escuchas en vivo y se reanudan al volver.
+                let th; document.addEventListener('visibilitychange', () => { if (document.hidden) th = setTimeout(() => this.detenerFirebase(), 60000); else { clearTimeout(th); if (!(this._subs || []).length) this.listenFirebase(); } });
 
                 // Actualiza cada segundo para que el cronómetro baje en vivo
                 setInterval(() => this.checkSchedules(), 1000);
@@ -435,12 +433,22 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             },
 
             listenFirebase: function() {
-                db.ref('sistema/comunicado').on('value', snap => { this.comunicado = snap.val(); try { this.renderComunicado(); } catch (e) { console.warn('Comunicado:', e); } });
-                db.ref('sistema/config').on('value', snap => {
-                    this.config = snap.val() || {};
+                this.config = this.config || {}; this._subs = [];
+                const ms = x => (x && x.toMillis) ? x.toMillis() : (Number(x) || 0);
+                this._subs.push(db.doc('comunicado/actual').onSnapshot(sn => { this.comunicado = sn.exists ? sn.data() : null; try { this.renderComunicado(); } catch (e) { console.warn('Comunicado:', e); } }, () => {}));
+                ['tarde1', 'tarde2', 'noche'].forEach(t => this._subs.push(db.doc('turnos/' + t).onSnapshot(sn => {
+                    const d = sn.exists ? sn.data() : {};
+                    Object.assign(this.config, {
+                        [t + '_estado']: d.estado || 'cerrado', [t + '_fecha']: d.fecha || '',
+                        [t + '_inicio_recepcion']: ms(d.inicioRecepcion), [t + '_sorteo_ts']: ms(d.sorteoTs),
+                        ['prog_' + t]: d.progActiva === true, ['hora_' + t]: d.hora || '', ['limite_' + t]: d.limite || '',
+                        ['prog_min_' + t]: (typeof d.progMin === 'number') ? d.progMin : null
+                    });
+                    if (d.cupos) this.config.cupos_maximos = d.cupos;
                     this.checkSchedules();
-                });
+                }, () => {})));
             },
+            detenerFirebase: function() { (this._subs || []).forEach(u => { try { u(); } catch (_) {} }); this._subs = []; },
 
             checkSchedules: function() {
                 if (!this.config) return;
@@ -560,8 +568,8 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 try {
                     // Padrón + bloqueo en PARALELO (una sola espera de red en vez de dos seguidas).
                     const lectura = Promise.all([
-                        db.ref('alumnos/' + dni).once('value'),
-                        db.ref('sistema/baneados/' + dni).once('value').catch(() => null)
+                        db.doc('alumnos/' + dni).get(),
+                        db.doc('baneados/' + dni).get().catch(() => null)
                     ]);
                     const tope = new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('Tiempo agotado'), { code: 'TIMEOUT' })), 12000));
                     const [snap, banSnap] = await Promise.race([lectura, tope]);
@@ -572,11 +580,11 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     clearInterval(anim);
                     bar.style.width = '100%'; msg.innerText = 'ACCESO AUTORIZADO';
 
-                    if (!snap.exists()) { overlay.style.display = 'none'; return this.handleNotRegistered(dni); }
-                    const ban = (banSnap && banSnap.exists()) ? (banSnap.val() || {}) : null;
+                    if (!snap.exists) { overlay.style.display = 'none'; return this.handleNotRegistered(dni); }
+                    const ban = (banSnap && banSnap.exists) ? (banSnap.data() || {}) : null;
                     if (ban) { overlay.style.display = 'none'; this.alumno = null; return this.mostrarBaneo(ban); }
 
-                    this.alumno = snap.val();
+                    const _a = snap.data() || {}; this.alumno = Object.assign({ Estudiante: _a.estudiante, Facultad: _a.facultad, Codigo: _a.codigo }, _a);
                     this.alumno.dni = dni;
                     this._ban = null;
 
@@ -612,11 +620,10 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 
             // Escucha en vivo si el administrador bloquea este DNI. Deja el dato en caché para no consultar la red al elegir un turno.
             escucharBaneo: function(dni) {
-                if (this._banRef) { try { this._banRef.off(); } catch (_) {} }
+                if (this._banUnsub) { try { this._banUnsub(); } catch (_) {} }
                 this._ban = null;
-                this._banRef = db.ref('sistema/baneados/' + dni);
-                this._banRef.on('value', sn => {
-                    this._ban = sn.exists() ? (sn.val() || {}) : null;
+                this._banUnsub = db.doc('baneados/' + dni).onSnapshot(sn => {
+                    this._ban = sn.exists ? (sn.data() || {}) : null;
                     if (this._ban && this.alumno) { const b = this._ban; this.alumno = null; this.mostrarBaneo(b); }
                 }, () => {});
             },
