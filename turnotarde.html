@@ -15,7 +15,7 @@
 
     <!-- FIREBASE COMPAT -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
     <style>
         :root { --accent: #00E5FF; --dark: #050505; --fire: #ff4500; --white-clean: #f8f9fa; }
@@ -104,7 +104,7 @@ html{background:#050505!important}body{background:transparent!important}
                         </div>
                     </div>
 
-                    <button id="btn-submit-action" onclick="Core.submitDni()" class="bg-cyan-400 text-black font-black p-5 rounded-2xl w-full uppercase tracking-widest hover:bg-white transition shadow-[0_0_20px_rgba(0,229,255,0.4)]">CARGANDO...</button>
+                    <button id="btn-submit-action" onclick="enviar()" class="bg-cyan-400 text-black font-black p-5 rounded-2xl w-full uppercase tracking-widest hover:bg-white transition shadow-[0_0_20px_rgba(0,229,255,0.4)]">CARGANDO...</button>
                     <p id="diag-line" class="text-center text-[8px] text-gray-600 uppercase tracking-widest mt-4"></p>
                 </div>
             </div>
@@ -183,563 +183,178 @@ html{background:#050505!important}body{background:transparent!important}
     </div>
 
     <script>
-        const firebaseConfig = {
-            apiKey: "AIzaSyBWaBSpSwoOt6Dtgpa7GSSYI_WxogXwDzg",
-            authDomain: "ventanilla---01.firebaseapp.com",
-            databaseURL: "https://ventanilla---01-default-rtdb.firebaseio.com",
-            projectId: "ventanilla---01",
-            storageBucket: "ventanilla---01.firebasestorage.app",
-            messagingSenderId: "990891114539",
-            appId: "1:990891114539:web:d03330b91409885572ea6e",
-            measurementId: "G-KNZWY3ZL2E"
-        };
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
-
-        let typedDni = "";
-        let serverTimeOffset = 0;
-
-        let turnoDataLoaded = false;
-        window.estadoTurno = { estado: 'cerrado', cupos: 40 };
-
-        // Turno elegido en ticket.html
-        let turnoActivoID = sessionStorage.getItem('turno_activo') || 'tarde2';
-        let nombreDisplayTurno = "TARDE";
-        let letraQR = "T";
-
-        if (turnoActivoID === 'tarde1') { nombreDisplayTurno = "TARDE (2:00 PM)"; letraQR = "T1"; }
-        else if (turnoActivoID === 'tarde2') { nombreDisplayTurno = "TARDE (6:00 PM)"; letraQR = "T2"; }
-        else if (turnoActivoID === 'noche') { nombreDisplayTurno = "NOCHE (10:15 PM)"; letraQR = "N"; }
-
-        function hoyLima(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+serverTimeOffset));}
-        function estadoEfectivo(est,fecha){est=est||'cerrado';return (est!=='cerrado'&&fecha&&fecha!==hoyLima())?'cerrado':est;}
-
-        const Core = {
-            _baneado: null,
-            _verif: false,          // evita consultas simultáneas del resultado
-            _resultado: null,       // 'gano' | 'perdio' | null  (una vez definido no se vuelve a consultar)
-            _enviando: false,       // evita doble clic al enviar la solicitud
-            _solicitudConfirmada: false,
-            cfg: {},                // copia en vivo de sistema/config (la publica el panel de delegados)
-            _cnt: 0, _cntFecha: null, _cntRef: null,
-
-            // Minutos transcurridos del día en Lima, con la hora del SERVIDOR (no la del celular).
-            minutosLima: function() {
-                const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(Date.now() + serverTimeOffset)).split(':');
-                return (parseInt(p[0], 10) % 24) * 60 + parseInt(p[1], 10);
-            },
-
-            // Solicitudes de HOY de ESTE turno: sistema/contadores/<fecha>/<turno> (se suma al enviar y el panel lo corrige con el conteo real).
-            cntSol: function() { return this._cnt; },
-            engancharContador: function() {
-                const f = this.getFechaID();
-                if (this._cntFecha === f) return;
-                if (this._cntRef) { try { this._cntRef.off(); } catch (_) {} }
-                this._cntFecha = f; this._cnt = 0;
-                this._cntRef = db.ref('sistema/contadores/' + f + '/' + turnoActivoID);
-                this._cntRef.on('value', sn => { this._cnt = Number(sn.val()) || 0; try { this.pintarDiag(); } catch (_) {} }, () => {});
-            },
-
-            // La activación del turno la hace SOLO el panel de delegados; esta pantalla únicamente la refleja en vivo.
-            // Línea de estado (se repinta cada segundo con el cronómetro de la ventana de solicitudes).
-            pintarDiag: function() {
-                const diag = document.getElementById('diag-line'); if (!diag || !turnoDataLoaded) return;
-                const e = window.estadoTurno;
-                let txt = `Turno: ${turnoActivoID} · Estado: ${e.estado} · Fecha: ${this.getFechaID()} · Solicitudes hoy: ${this.cntSol()}`;
-                if (e.estado === 'recepcionando' && e.inicio) {
-                    const rest = e.inicio + 120000 - (Date.now() + serverTimeOffset);
-                    if (rest > 0) txt += ` · Cierra en ${String(Math.floor(rest / 60000)).padStart(2, '0')}:${String(Math.floor((rest % 60000) / 1000)).padStart(2, '0')}`;
-                }
-                diag.innerText = txt;
-            },
-
-            // Pasados los 2 minutos de la ventana ya no se puede enviar (el panel sortea en ese momento).
-            actualizarVentana: function() {
-                const e = window.estadoTurno;
-                if (!turnoDataLoaded || e.estado !== 'recepcionando' || !e.inicio) return;
-                if (this._enviando || this._solicitudConfirmada || sessionStorage.getItem(this.keySolicitud()) === 'true') return;
-                if (!document.getElementById('step-3').classList.contains('hidden-section')) return;
-                const rest = e.inicio + 120000 - (Date.now() + serverTimeOffset);
-                if (rest <= 0) this.setBoton("RECEPCIÓN FINALIZADA · ESPERANDO SORTEO", false, "bg-gray-600 text-white font-black p-5 rounded-2xl w-full uppercase tracking-widest cursor-not-allowed text-xs");
-            },
-
-            // Marca (para ticket.html) que este alumno ya vio el resultado de esta ronda.
-            keyVisto: function() {
-                return `unac_visto_${this.getFechaID()}_${turnoActivoID}_${window.estadoTurno.inicio || 0}_${typedDni}`;
-            },
-
-            init: function() {
-                // --- FILTRO DE SEGURIDAD: debe venir de ticket.html ---
-                const isValid = sessionStorage.getItem('valid_session');
-                const authTime = sessionStorage.getItem('auth_timestamp');
-                const sessionDni = sessionStorage.getItem('alumno_dni');
-
-                if (isValid !== 'true' || !authTime || !sessionDni) {
-                    window.location.replace('ticket.html');
-                    return;
-                }
-
-                // Anti recarga (F5)
-                if (window.performance && typeof window.performance.getEntriesByType === "function") {
-                    const navEntries = performance.getEntriesByType("navigation");
-                    if (navEntries.length > 0 && (navEntries[0].type === "reload" || navEntries[0].type === "back_forward")) {
-                        sessionStorage.removeItem('valid_session');
-                        window.location.replace('ticket.html');
-                        return;
-                    }
-                }
-
-                document.getElementById('title-turno').innerText = nombreDisplayTurno;
-
-                typedDni = sessionDni;
-                document.getElementById('dniDisplay').value = typedDni;
-
-                db.ref('.info/serverTimeOffset').on('value', snap => {
-                    serverTimeOffset = snap.val() || 0;
-                });
-
-                // Bloqueo de DNI en vivo: si el administrador lo bloquea (antes o durante), se corta el acceso al instante
-                db.ref('sistema/baneados/' + typedDni).on('value', snap => {
-                    this._baneado = snap.exists() ? (snap.val() || {}) : null;
-                    if (this._baneado) this.showBlockScreen('baneado');
-                    else if (document.getElementById('block-title').innerText === 'DNI BLOQUEADO') { document.getElementById('blocking-overlay').style.display = 'none'; this.reaccionarAlDelegado(); }
-                }, () => {});
-
-                // Escucha en vivo el estado que controla el panel del delegado
-                db.ref('sistema/config').on('value', snap => {
-                    const data = snap.val() || {};
-                    this.cfg = data;
-                    const inicioNuevo = data[`${turnoActivoID}_inicio_recepcion`] || 0;
-                    // Si el delegado abrió una ronda nueva (o hizo Reset), se olvida todo lo de la ronda anterior
-                    if (window.estadoTurno.inicio !== undefined && inicioNuevo !== window.estadoTurno.inicio) {
-                        this._solicitudConfirmada = false;
-                        this._resultado = null;
-                        this._verif = false;
-                        // Si seguía en pantalla el resultado de la ronda anterior, se quita para poder participar en la nueva.
-                        const ov = document.getElementById('blocking-overlay'), ttl = document.getElementById('block-title').innerText;
-                        if (ov.style.display === 'flex' && (ttl === 'CUPOS LLENOS' || ttl === 'NO PARTICIPASTE')) ov.style.display = 'none';
-                    }
-                    window.estadoTurno = {
-                        estado: estadoEfectivo(data[`${turnoActivoID}_estado`], data[`${turnoActivoID}_fecha`]),
-                        cupos: data.cupos_maximos || 40,
-                        inicio: inicioNuevo
-                    };
-                    turnoDataLoaded = true;
-                    const sig = [window.estadoTurno.estado, inicioNuevo, window.estadoTurno.cupos, data['prog_' + turnoActivoID], data['hora_' + turnoActivoID]].join('|');
-                    const cambio = (this._sig !== sig); this._sig = sig;
-                    if (cambio) this.reaccionarAlDelegado(); else this.pintarDiag();
-                }, err => {
-                    console.error('No se pudo leer sistema/config:', err);
-                    Swal.fire({ title: 'Sin conexión con el sistema', text: 'No se pudo leer el estado del turno (' + (err && (err.code || err.message) || 'desconocido') + ').', icon: 'error', background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' });
-                });
-
-                this.initThree();
-                setInterval(() => this.checkSecurityTime(), 1000);
-                setInterval(() => { try { this.engancharContador(); this.pintarDiag(); this.actualizarVentana(); } catch (e) { console.warn('Sync:', e); } }, 1000);
-            },
-
-            getRealTime: function() {
-                const now = new Date(Date.now() + serverTimeOffset);
-                const limaStr = now.toLocaleString("en-US", { timeZone: "America/Lima" });
-                return new Date(limaStr);
-            },
-
-            // Misma fecha (Lima) que usa el panel del delegado
-            getFechaID: function() { return hoyLima(); },
-
-            refSolicitud: function() {
-                return db.ref(`sistema/solicitudes/${this.getFechaID()}/${turnoActivoID}/${typedDni}`);
-            },
-
-            // ¿Mi solicitud quedó guardada en la base?  true / false / null (null = las reglas no permiten leerla)
-            consultarMiSolicitud: async function() {
-                try {
-                    const snap = await this.refSolicitud().once('value');
-                    return snap.exists();
-                } catch (e) {
-                    return null;
-                }
-            },
-
-            showBlockScreen: function(tipo) {
-                const overlay = document.getElementById('blocking-overlay');
-                const title = document.getElementById('block-title');
-                const icon = document.getElementById('block-icon');
-                const reason = document.getElementById('block-reason');
-                const reasonContainer = document.getElementById('block-reason-container');
-
-                overlay.style.border = 'none';
-                reasonContainer.className = "bg-black/50 border border-white/10 p-6 rounded-2xl max-w-sm mt-4 mb-8 text-left";
-
-                if (tipo === 'no_ganador') {
-                    overlay.style.borderTop = '15px solid #ef4444';
-                    icon.className = 'fa-solid fa-ticket-simple text-7xl text-red-500 mb-6 animate-pulse';
-                    title.innerText = "CUPOS LLENOS";
-                    title.className = "text-4xl font-black text-red-500 uppercase tracking-tighter";
-                    reason.innerHTML = `
-                        <div class="bg-red-500/10 p-4 rounded-xl border border-red-500/30 mb-4 text-center">
-                            <span style="color:#ef4444; font-size:13px; font-weight:900;">Lo sentimos, los cupos se han llenado.</span>
-                        </div>
-                        <p class="text-gray-300 text-[11px] leading-relaxed mb-4 text-center">
-                            Tu solicitud participó en el sorteo, pero no alcanzó asiento por la alta demanda.
-                        </p>
-                        <div class="text-center">
-                            <span class="text-white bg-red-600 px-4 py-2 rounded-lg text-[9px] font-black shadow-lg uppercase tracking-widest inline-block border border-red-400">
-                                TENDRÁS PRIORIDAD EN EL PRÓXIMO SORTEO
-                            </span>
-                        </div>
-                    `;
-                } else if (tipo === 'baneado') {
-                    overlay.style.borderTop = '15px solid #ef4444';
-                    icon.className = 'fa-solid fa-user-slash text-7xl text-red-600 mb-6';
-                    title.innerText = "DNI BLOQUEADO";
-                    title.className = "text-3xl font-black text-red-500 uppercase tracking-tighter";
-                    const mot = (this._baneado && this._baneado.motivo) ? String(this._baneado.motivo).replace(/[<>&]/g, '') : '';
-                    reason.innerHTML = "<div class='text-center'>Tu DNI fue bloqueado por el administrador por infringir las normas del servicio. No puedes solicitar ni recibir ticket." + (mot ? "<br><br><b>Motivo:</b> " + mot : "") + "</div>";
-                } else if (tipo === 'ya_aborde') {
-                    overlay.style.borderTop = '15px solid #f59e0b';
-                    icon.className = 'fa-solid fa-bus text-7xl text-yellow-500 mb-6';
-                    title.innerText = "YA ABORDASTE HOY";
-                    title.className = "text-3xl font-black text-yellow-400 uppercase tracking-tighter";
-                    reason.innerHTML = "<div class='text-center'>Tu DNI ya fue escaneado en la puerta del bus hoy, por eso no puedes enviar otra solicitud.</div>";
-                } else if (tipo === 'sin_solicitud') {
-                    overlay.style.borderTop = '15px solid #f59e0b';
-                    icon.className = 'fa-solid fa-hourglass-end text-7xl text-yellow-500 mb-6 animate-pulse';
-                    title.innerText = "NO PARTICIPASTE";
-                    title.className = "text-3xl font-black text-yellow-400 uppercase tracking-tighter";
-                    reason.innerHTML = "<div class='text-center'>No enviaste tu solicitud mientras la recepción estaba abierta, por eso no entraste a este sorteo. Intenta en el siguiente turno y envía tu solicitud a tiempo.</div>";
-                } else if (tipo === 'cerrado' || tipo === 'finalizado') {
-                    overlay.style.borderTop = '15px solid #ef4444';
-                    icon.className = 'fa-solid fa-shield-halved text-7xl text-red-600 mb-6 animate-bounce';
-                    title.innerText = "TURNO CERRADO";
-                    title.className = "text-3xl font-black text-white uppercase tracking-tighter";
-                    const cf = this.cfg || {}, hp = cf['hora_' + turnoActivoID], pmc = cf['prog_min_' + turnoActivoID];
-                    const programado = cf['prog_' + turnoActivoID] === true && /^\d{2}:\d{2}$/.test(String(hp || '')) && typeof pmc === 'number' && this.minutosLima() < pmc + 15;
-                    reason.innerHTML = programado
-                        ? "<div class='text-center'>El delegado activará este turno <b>automáticamente a las " + hp + "</b>. Esta pantalla se actualizará sola cuando se abra la recepción.</div>"
-                        : "<div class='text-center'>El delegado a cargo ha desactivado la emisión de tickets para este turno.</div>";
-                } else {
-                    overlay.style.borderTop = '15px solid #ef4444';
-                    icon.className = 'fa-solid fa-clock text-7xl text-red-600 mb-6 animate-pulse';
-                    title.innerText = "SESIÓN EXPIRADA";
-                    title.className = "text-3xl font-black text-white uppercase tracking-tighter";
-                    reason.innerHTML = "<div class='text-center'>El tiempo límite de 15 Minutos concluyó. Vuelva a ingresar desde el portal principal.</div>";
-                }
-
-                document.getElementById('scanning-overlay').style.display = 'none';
-                overlay.style.display = 'flex';
-            },
-
-            setBoton: function(texto, habilitado, clases) {
-                const b = document.getElementById('btn-submit-action');
-                b.innerText = texto;
-                b.disabled = !habilitado;
-                b.className = clases;
-            },
-
-            // Reacciona en vivo a lo que hace el panel del delegado
-            reaccionarAlDelegado: async function() {
-                if (!turnoDataLoaded) return;
-                if (this._baneado) { this.showBlockScreen('baneado'); return; }
-                if (!document.getElementById('step-3').classList.contains('hidden-section')) return; // ya tiene su ticket
-                if (this._resultado === 'perdio') return; // ya vio su resultado final: no tapar con "turno cerrado"
-
-                const overlay = document.getElementById('blocking-overlay');
-                const title = document.getElementById('block-title');
-                const estado = window.estadoTurno.estado;
-
-                // Línea de diagnóstico (para saber exactamente qué ve el sistema)
-                this.pintarDiag();
-
-                if (estado === 'cerrado' || estado === 'finalizado') {
-                    this.showBlockScreen(estado);
-                    return;
-                }
-
-                // Si veníamos de la pantalla "turno cerrado" y el turno se reabrió, se quita
-                if (overlay.style.display === 'flex' && title.innerText === "TURNO CERRADO") {
-                    overlay.style.display = 'none';
-                }
-
-                const clsAmarillo = "bg-yellow-400 text-black font-black p-5 rounded-2xl w-full uppercase tracking-widest hover:bg-white transition shadow-[0_0_20px_rgba(250,204,21,0.4)]";
-                const clsGris = "bg-gray-600 text-white font-black p-5 rounded-2xl w-full uppercase tracking-widest cursor-not-allowed";
-                const clsCian = "bg-cyan-600 text-white font-black p-5 rounded-2xl w-full uppercase tracking-widest cursor-not-allowed";
-
-                if (estado === 'recepcionando') {
-                    // Si ya había enviado (en esta sesión o antes) se muestra como enviada
-                    let yaEnviada = this._solicitudConfirmada || sessionStorage.getItem(this.keySolicitud()) === 'true';
-                    if (!yaEnviada && !this._enviando) {
-                        const existe = await this.consultarMiSolicitud();
-                        if (existe === true) { yaEnviada = true; this._solicitudConfirmada = true; sessionStorage.setItem(this.keySolicitud(), 'true'); }
-                    }
-                    const vencida = !!window.estadoTurno.inicio && (Date.now() + serverTimeOffset) > window.estadoTurno.inicio + 120000;
-                    if (yaEnviada) this.setBoton("SOLICITUD YA ENVIADA", false, clsGris);
-                    else if (vencida) this.setBoton("RECEPCIÓN FINALIZADA · ESPERANDO SORTEO", false, clsGris + " text-xs");
-                    else this.setBoton("ENVIAR SOLICITUD DE CUPO", true, clsAmarillo);
-
-                } else if (estado === 'procesando') {
-                    this.setBoton("SORTEO EN PROCESO...", false, clsCian);
-
-                } else if (estado === 'sorteado') {
-                    this.setBoton("VERIFICANDO RESULTADOS...", false, clsCian + " animate-pulse");
-                    if (this._resultado === null && !this._verif) {
-                        // Pequeño retraso aleatorio (0.1 a 0.7 s) para repartir la carga cuando todos entran a la vez
-                        const retraso = 100 + Math.floor(Math.random() * 600);
-                        setTimeout(() => this.verificarGanadorAutomatico(), retraso);
-                    }
-                }
-            },
-
-            keySolicitud: function() {
-                // La marca es de ESTA ronda (incluye la hora de apertura): si el delegado reabre o reinicia, se puede volver a solicitar
-                return `unac_solicitud_${this.getFechaID()}_${turnoActivoID}_${window.estadoTurno.inicio || 0}_${typedDni}`;
-            },
-
-            checkSecurityTime: function() {
-                const isValid = sessionStorage.getItem('valid_session');
-                const authTime = sessionStorage.getItem('auth_timestamp');
-                const currentTime = Date.now();
-
-                if (isValid !== 'true' || !authTime || (currentTime - parseInt(authTime) > 900000)) {
-                    sessionStorage.removeItem('valid_session');
-                    this.showBlockScreen('caducado');
-                }
-            },
-
-            // Consulta el resultado del sorteo hecho por el panel del delegado
-            verificarGanadorAutomatico: async function() {
-                if (this._verif || this._resultado !== null) return;
-                this._verif = true;
-
-                const overlay = document.getElementById('scanning-overlay');
-                const msg = document.getElementById('loader-msg');
-                overlay.style.display = 'flex';
-                msg.innerText = "PROCESANDO SU RESULTADO...";
-
-                try {
-                    const fechaID = this.getFechaID();
-                    // Ticket y perfil en paralelo: una sola espera de red.
-                    const [snapReg, aluPre] = await Promise.all([
-                        db.ref(`sistema/viajes/${fechaID}/${turnoActivoID}/registros/${typedDni}`).once('value'),
-                        db.ref('alumnos/' + typedDni).once('value').catch(() => null)
-                    ]);
-
-                    if (this._baneado) { overlay.style.display = 'none'; this._verif = false; return this.showBlockScreen('baneado'); }
-                    if (snapReg.exists()) {
-                        this._resultado = 'gano';
-                        try { sessionStorage.setItem(this.keyVisto(), '1'); } catch (_) {}
-                        msg.innerText = "¡FELICIDADES! RECUPERANDO TICKET...";
-                        const aluSnap = aluPre || await db.ref('alumnos/' + typedDni).once('value');
-                        this.renderFinal((aluSnap && aluSnap.val()) || {}, typedDni, snapReg.val());
-                    } else {
-                        this._resultado = 'perdio';
-                        try { sessionStorage.setItem(this.keyVisto(), '1'); } catch (_) {}
-                        overlay.style.display = 'none';
-                        // ¿participó? (si las reglas no permiten leerlo, se asume que sí y se muestra prioridad)
-                        const participo = this._solicitudConfirmada || sessionStorage.getItem(this.keySolicitud()) === 'true' || (await this.consultarMiSolicitud());
-                        this.showBlockScreen(participo === false ? 'sin_solicitud' : 'no_ganador');
-                    }
-                } catch (e) {
-                    console.error('Error verificando resultado:', e);
-                    overlay.style.display = 'none';
-                    this._verif = false; // permite reintentar
-                    Swal.fire({ title: 'Error de conexión', text: 'No se pudo verificar el resultado (' + ((e && (e.code || e.message)) || 'desconocido') + '). Reintentando en unos segundos…', icon: 'warning', timer: 3500, showConfirmButton: false, background: '#111', color: '#fff' });
-                    setTimeout(() => { if (window.estadoTurno.estado === 'sorteado') this.verificarGanadorAutomatico(); }, 4000);
-                }
-            },
-
-            // ENVÍO DE SOLICITUD: se guarda en sistema/solicitudes y el panel del delegado hace el sorteo
-            submitDni: async function() {
-                if (window.estadoTurno.estado === 'sorteado') {
-                    return this.verificarGanadorAutomatico();
-                }
-                if (this._enviando) return;
-
-                if (typedDni.length !== 8) return Swal.fire({ title: 'Error', text: 'DNI inválido', icon: 'warning', background: '#111', color: '#fff' });
-
-                const sessionDni = sessionStorage.getItem('alumno_dni');
-                if (typedDni !== sessionDni) {
-                    return Swal.fire({
-                        title: 'ALERTA DE SEGURIDAD',
-                        text: 'El DNI no coincide con el perfil autenticado. Acción bloqueada.',
-                        icon: 'error', confirmButtonText: 'Regresar', background: '#111', color: '#fff'
-                    }).then(() => {
-                        sessionStorage.removeItem('valid_session');
-                        window.location.replace('ticket.html');
-                    });
-                }
-
-                if (!turnoDataLoaded) return;
-                if (window.estadoTurno.estado !== 'recepcionando') {
-                    return Swal.fire({ title: 'Recepción cerrada', text: 'Este turno ya no está recibiendo solicitudes.', icon: 'info', background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' });
-                }
-
-                this._enviando = true;
-                const overlay = document.getElementById('scanning-overlay');
-                const msg = document.getElementById('loader-msg');
-                overlay.style.display = 'flex';
-
-                try {
-                    const fechaID = this.getFechaID();
-
-                    msg.innerText = "VERIFICANDO TU ELEGIBILIDAD...";
-                    // Padrón, abordaje de hoy, bloqueo y solicitud previa se consultan JUNTOS (antes eran 4 esperas seguidas).
-                    const [aluSnap, asisSnap, banSnap, yaExiste] = await Promise.all([
-                        db.ref('alumnos/' + typedDni).once('value'),
-                        db.ref(`sistema/asistencias/${fechaID}/${typedDni}`).once('value'),
-                        db.ref(`sistema/baneados/${typedDni}`).once('value').catch(() => null),
-                        this.consultarMiSolicitud()
-                    ]);
-
-                    if (!aluSnap.exists()) {
-                        overlay.style.display = 'none';
-                        return Swal.fire({ title: 'No Encontrado', text: 'No estás registrado en el padrón actual.', icon: 'error', background: '#111', color: '#fff' });
-                    }
-                    const alu = aluSnap.val();
-
-                    if (asisSnap.exists()) {
-                        // Solo cuenta el abordaje de HOY (haber tenido ticket ayer NO bloquea a nadie)
-                        overlay.style.display = 'none';
-                        return this.showBlockScreen('ya_aborde');
-                    }
-
-                    if (banSnap && banSnap.exists()) {
-                        const baneado = banSnap.val() || {};
-                        overlay.style.display = 'none';
-                        return Swal.fire({ title: 'DNI BLOQUEADO', text: 'Tu DNI fue bloqueado por el delegado por infringir las normas del servicio.' + (baneado.motivo ? ' Motivo: ' + baneado.motivo : ''), icon: 'error', background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' });
-                    }
-
-                    // Si ya había enviado antes, no se reenvía
-                    msg.innerText = "ENVIANDO SOLICITUD AL SISTEMA...";
-                    if (yaExiste === true) {
-                        this._solicitudConfirmada = true;
-                        sessionStorage.setItem(this.keySolicitud(), 'true');
-                        overlay.style.display = 'none';
-                        return this.mostrarExitoSolicitud(true);
-                    }
-
-                    // Si no hay internet, set() nunca responde: se corta a los 15 s para no dejar la pantalla colgada
-                    await Promise.race([
-                        this.refSolicitud().set({
-                            nombre: String(alu.Estudiante || "Estudiante"),
-                            codigo: String(alu.Codigo || alu.codigo || "S/C"),
-                            facultad: String(alu.Facultad || alu.facultad || "No Registrada"),
-                            hora: this.getRealTime().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
-                        }),
-                        new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('Sin respuesta del servidor'), { code: 'TIMEOUT' })), 15000))
-                    ]);
-
-                    // Confirmación real: set() solo se resuelve cuando el servidor aceptó la escritura (si las reglas la rechazan, lanza error).
-                    msg.innerText = "CONFIRMANDO RECEPCIÓN...";
-                    this._solicitudConfirmada = true;
-                    sessionStorage.setItem(this.keySolicitud(), 'true');
-                    // Contador público (+1 atómico). Es solo informativo: si falla no afecta tu solicitud, y el panel lo corrige con el conteo real.
-                    try { await Promise.race([db.ref('sistema/contadores/' + fechaID + '/' + turnoActivoID).transaction(c => (Number(c) || 0) + 1), new Promise(r => setTimeout(r, 1500))]); } catch (_) {}
-                    overlay.style.display = 'none';
-                    this.mostrarExitoSolicitud(false);
-
-                } catch (e) {
-                    console.error('Error al enviar solicitud:', e);
-                    overlay.style.display = 'none';
-                    const codigo = (e && (e.code || e.message)) || 'desconocido';
-                    const denegado = e && (e.code === 'PERMISSION_DENIED' || e.code === 'database/permission-denied');
-
-                    if (denegado) {
-                        // Se vuelve a leer el estado real del turno para explicar el motivo exacto
-                        let estadoReal = null;
-                        try {
-                            const cs = await db.ref('sistema/config').once('value');
-                            const d = cs.val() || {};
-                            estadoReal = estadoEfectivo(d[`${turnoActivoID}_estado`], d[`${turnoActivoID}_fecha`]);
-                        } catch (_) {}
-
-                        if (estadoReal && estadoReal !== 'recepcionando') {
-                            return Swal.fire({ title: 'Plazo terminado', text: 'La recepción de solicitudes de este turno ya terminó. Vuelve al portal y revisa tu resultado cuando se publique el sorteo.', icon: 'info', background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' });
-                        }
-
-                        // Si la base ya tenía mi solicitud (reenvío), cuenta como enviada
-                        const existe = await this.consultarMiSolicitud();
-                        if (existe === true) {
-                            this._solicitudConfirmada = true;
-                            sessionStorage.setItem(this.keySolicitud(), 'true');
-                            return this.mostrarExitoSolicitud(true);
-                        }
-                        if (sessionStorage.getItem(this.keySolicitud()) === 'true') {
-                            return this.mostrarExitoSolicitud(true);
-                        }
-
-                        return Swal.fire({
-                            title: 'Solicitud NO registrada',
-                            html: '<div style="text-align:left;font-size:13px;color:#ccc">La base de datos rechazó tu solicitud aunque el turno sigue abierto.<br><br>Código: <b>' + codigo + '</b><br>Turno: <b>' + turnoActivoID + '</b><br><br>Vuelve al portal e inténtalo otra vez. Si persiste, avisa al delegado con este código.</div>',
-                            icon: 'error', background: '#111', color: '#fff', confirmButtonColor: '#00E5FF'
-                        });
-                    }
-
-                    Swal.fire({ title: 'Solicitud no aceptada', text: 'Problema de conexión (' + codigo + '). Revisa tu internet e inténtalo de nuevo; mientras la recepción siga abierta aún estás a tiempo.', icon: 'warning', background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' });
-                } finally {
-                    this._enviando = false;
-                    this.reaccionarAlDelegado();
-                }
-            },
-
-            mostrarExitoSolicitud: function(yaEstabaEnviada) {
-                Swal.fire({
-                    title: yaEstabaEnviada ? 'SOLICITUD YA REGISTRADA' : '¡SOLICITUD ENVIADA!',
-                    html: '<div class="text-left text-sm leading-relaxed text-gray-300">Tu solicitud quedó registrada y participas en el sorteo oficial.<br><br><span class="text-cyan-400 font-bold uppercase text-[11px]"><i class="fa-solid fa-shield-halved"></i> Medida Anti-Saturación:</span><br>Serás redirigido a la pantalla principal para mantener el sistema estable.<br><br><b>Vuelve a ingresar a tu turno cuando el cronómetro termine: ahí verás tu ticket o, si no alcanzas asiento, tendrás prioridad en el próximo sorteo.</b></div>',
-                    icon: 'success', background: '#111', color: '#fff', confirmButtonColor: '#00E5FF', confirmButtonText: 'ENTENDIDO, VOLVER AL INICIO',
-                    allowOutsideClick: false
-                }).then(() => {
-                    window.location.replace('ticket.html');
-                });
-            },
-
-            renderFinal: function(alu, dni, ticket) {
-                // Reinicia el tiempo de sesión para que pueda ver el QR sin prisa
-                sessionStorage.setItem('auth_timestamp', Date.now());
-
-                const fechaFormat = this.getRealTime().toLocaleDateString('es-PE', { weekday:'long', year:'numeric', month:'long', day:'numeric' }).toUpperCase();
-
-                document.getElementById('t-fecha').innerText = fechaFormat;
-                document.getElementById('t-nom').innerText = alu.Estudiante || ticket.nombre || "Estudiante UNAC";
-                document.getElementById('t-dni').innerText = dni;
-                document.getElementById('t-cod').innerText = alu.Codigo || alu.codigo || "S/C";
-                document.getElementById('t-hora').innerText = ticket.hora || "--:--";
-                document.getElementById('t-turno-name').innerText = nombreDisplayTurno;
-
-                const seatArea = document.getElementById('seat-area');
-                const orden = Number(ticket.orden) || 0;
-                seatArea.innerText = String(orden).padStart(2, '0');
-
-                // Si el orden supera los cupos del bus, va de pie (misma regla que el panel del delegado)
-                const cupos = Number(window.estadoTurno.cupos) || 40;
-                const deshabilitarAsiento = orden > cupos;
-                const cont = document.getElementById('seat-icon-container');
-                if (deshabilitarAsiento) {
-                    cont.className = "bg-amber-100 border-2 border-amber-500 text-amber-700 px-6 py-4 rounded-2xl flex items-center justify-center gap-4 shadow-lg shadow-amber-500/20 mb-6 mx-auto w-full max-w-[250px]";
-                    document.getElementById('seat-icon').className = "fa-solid fa-person text-4xl";
-                    document.getElementById('seat-text-label').className = "text-[10px] font-black uppercase tracking-widest leading-none mb-1 text-amber-800";
-                    document.getElementById('seat-text-label').innerText = "Viaja de pie · N°";
-                }
-
-                document.getElementById('qrcode-vip').innerHTML = "";
-                const qrText = `UNAC-V-${dni}-${letraQR}-${ticket.orden}`;
-                new QRCode(document.getElementById("qrcode-vip"), {
-                    text: qrText,
-                    width: 170,
-                    height: 170,
-                    colorDark : "#050505",
-                    colorLight : "#ffffff",
-                    correctLevel : QRCode.CorrectLevel.H
-                });
-
-                // Se muestra el ticket de inmediato (antes había 1 s de espera artificial).
-                document.getElementById('scanning-overlay').style.display = 'none';
-                document.getElementById('step-1').classList.add('hidden-section');
-                document.getElementById('step-3').classList.remove('hidden-section');
-                window.scrollTo({ top: 0 });
-            },
-
-            initThree: function() {
+firebase.initializeApp({
+  apiKey: "AIzaSyBvxOBfhMYeoS-luNnoO6iHnzg6rLIEWyc",
+  authDomain: "unac-movilidad-2026b.firebaseapp.com",
+  projectId: "unac-movilidad-2026b",
+  storageBucket: "unac-movilidad-2026b.firebasestorage.app",
+  messagingSenderId: "183446638608",
+  appId: "1:183446638608:web:97df62e6b5c9cff1b3fa95"
+});
+const db = firebase.firestore();
+const ID={load:'scanning-overlay','l-msg':'loader-msg',block:'blocking-overlay','b-title':'block-title','b-icon':'block-icon','b-reason':'block-reason',dni:'dniDisplay',btn:'btn-submit-action',diag:'diag-line','seat-box':'seat-icon-container','seat-label':'seat-text-label',seat:'seat-area',qr:'qrcode-vip','t-turno':'t-turno-name'};
+const S = sessionStorage, $ = id => document.getElementById(ID[id]||id);
+const TURNOS = { tarde1: ['TARDE (2:00 PM)', 'T1'], tarde2: ['TARDE (6:00 PM)', 'T2'], noche: ['NOCHE (10:15 PM)', 'N'] };
+const turno = TURNOS[S.getItem('turno_activo')] ? S.getItem('turno_activo') : 'tarde2';
+const [nomTurno, letra] = TURNOS[turno];
+const dni = S.getItem('alumno_dni') || '';
+let off = 0; // desfase con la hora real del servidor
+const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date(Date.now() + off));
+
+let cnt = 0, cntFecha = null, unsubC = null;
+let T = null, ronda = null, baneado = null, enviando = false, enviada = false, resultado = null, verif = false, unsub = null, actual = '';
+const kSol = () => `unac_sol_${T ? T.fecha : ''}_${turno}_${ronda}_${dni}`;
+const estEf = () => (!T ? 'cerrado' : (T.estado !== 'cerrado' && T.fecha !== hoy()) ? 'cerrado' : T.estado);
+const idDoc = () => `${T.fecha}_${turno}_${dni}`;
+const swal = o => Swal.fire(Object.assign({ background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' }, o));
+
+function bloquear(titulo, icono, color, html, clave) {
+  $('b-title').textContent = titulo; $('b-title').className = 'text-3xl font-black uppercase tracking-tighter ' + color;
+  $('b-icon').className = `fa-solid ${icono} text-7xl mb-6 ${color}`;
+  $('b-reason').innerHTML = html; $('load').style.display = 'none'; $('block').style.display = 'flex'; actual = clave || '';
+}
+function liberar() { $('block').style.display = 'none'; actual = ''; }
+function setBtn(txt, on, cls) { const b = $('btn'); b.textContent = txt; b.disabled = !on; b.className = 'w-full p-5 rounded-2xl font-black uppercase tracking-widest text-xs ' + cls; }
+const GRIS = 'bg-gray-600 text-white cursor-not-allowed', CIAN = 'bg-cyan-600 text-white cursor-not-allowed', AMA = 'bg-yellow-400 text-black';
+
+function react() {
+  if (!T && actual === '') { /* turno aún sin crear: se trata como cerrado */ }
+  if (baneado) { const m = baneado.motivo ? '<br><br><b>Motivo:</b> ' + String(baneado.motivo).replace(/[<>&]/g, '') : ''; return bloquear('DNI BLOQUEADO', 'fa-user-slash', 'text-red-500', 'Tu DNI fue bloqueado por el administrador. No puedes solicitar ni recibir ticket.' + m, 'ban'); }
+  if (!$('step-3').classList.contains('hidden-section') || resultado === 'perdio') return;
+  const e = estEf();
+  if (e === 'cerrado') {
+    const prog = T && T.progActiva === true && /^\d{2}:\d{2}$/.test(T.hora || '');
+    return bloquear('TURNO CERRADO', 'fa-shield-halved', 'text-white', prog ? `El delegado activará este turno <b>automáticamente a las ${T.hora}</b>. Esta pantalla se actualiza sola.` : 'El delegado a cargo ha desactivado la emisión de tickets para este turno.', 'cerrado');
+  }
+  if (actual === 'cerrado' || actual === 'res') liberar();
+  if (e === 'recepcionando') {
+    const ya = enviada || S.getItem(kSol()) === 'true';
+    const venc = T.inicioRecepcion && Date.now() + off > T.inicioRecepcion.toMillis() + (T.ventanaSeg || 130) * 1000;
+    if (ya) setBtn('SOLICITUD YA ENVIADA', false, GRIS);
+    else if (venc) setBtn('RECEPCIÓN FINALIZADA · ESPERANDO SORTEO', false, GRIS);
+    else setBtn('ENVIAR SOLICITUD DE CUPO', true, AMA);
+  } else if (e === 'procesando') setBtn('SORTEO EN PROCESO...', false, CIAN);
+  else if (e === 'sorteado') {
+    setBtn('VERIFICANDO RESULTADOS...', false, CIAN + ' animate-pulse');
+    if (resultado === null && !verif) setTimeout(verificar, 100 + Math.random() * 600);
+  }
+}
+
+async function verificar() {
+  if (verif || resultado !== null) return; verif = true;
+  $('l-msg').textContent = 'PROCESANDO SU RESULTADO...'; $('load').style.display = 'flex';
+  try {
+    const [v, a] = await Promise.all([db.doc('viajes/' + idDoc()).get(), db.doc('alumnos/' + dni).get()]);
+    if (v.exists) { resultado = 'gano'; render(a.exists ? a.data() : {}, v.data()); }
+    else {
+      resultado = 'perdio';
+      const part = enviada || S.getItem(kSol()) === 'true' || (await db.doc('solicitudes/' + idDoc()).get()).exists;
+      if (part) bloquear('CUPOS LLENOS', 'fa-ticket-simple', 'text-red-500', 'Tu solicitud participó en el sorteo, pero no alcanzó asiento por la alta demanda.<br><br><b>Tendrás prioridad en el próximo sorteo.</b>', 'res');
+      else bloquear('NO PARTICIPASTE', 'fa-hourglass-end', 'text-yellow-400', 'No enviaste tu solicitud mientras la recepción estaba abierta. Intenta en el siguiente turno y envíala a tiempo.', 'res');
+    }
+  } catch (e) {
+    verif = false; $('load').style.display = 'none';
+    setTimeout(() => { if (estEf() === 'sorteado') verificar(); }, 4000);
+  }
+}
+
+function render(al, v) {
+  S.setItem('auth_timestamp', Date.now());
+  const z = { timeZone: 'America/Lima' };
+  $('t-fecha').textContent = new Date().toLocaleDateString('es-PE', { ...z, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase();
+  $('t-nom').textContent = al.estudiante || v.nombre || 'Estudiante UNAC';
+  $('t-dni').textContent = dni; $('t-cod').textContent = al.codigo || 'S/C';
+  $('t-hora').textContent = v.ts ? v.ts.toDate().toLocaleTimeString('es-PE', { ...z, hour: '2-digit', minute: '2-digit' }) : '--:--';
+  $('t-turno').textContent = nomTurno;
+  const orden = Number(v.orden) || 0; $('seat').textContent = String(orden).padStart(2, '0');
+  if (orden > (Number(T.cupos) || 40)) {
+    $('seat-box').className = 'bg-amber-100 border-2 border-amber-500 text-amber-700 px-6 py-4 rounded-2xl flex items-center justify-center gap-4 mb-6';
+    $('seat-icon').className = 'fa-solid fa-person text-4xl'; $('seat-label').textContent = 'Viaja de pie · N°';
+  }
+  $('qr').innerHTML = '';
+  new QRCode($('qr'), { text: `UNAC-V-${dni}-${letra}-${v.orden}`, width: 170, height: 170, colorDark: '#050505', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+  $('load').style.display = 'none'; $('step-1').classList.add('hidden-section'); $('step-3').classList.remove('hidden-section');
+  parar(); window.scrollTo({ top: 0 });
+}
+
+function exito(ya) {
+  swal({ title: ya ? 'SOLICITUD YA REGISTRADA' : '¡SOLICITUD ENVIADA!', icon: 'success', allowOutsideClick: false, confirmButtonText: 'ENTENDIDO, VOLVER AL INICIO',
+    html: 'Tu solicitud quedó registrada y participas en el sorteo oficial. Vuelve al portal para ver tu resultado cuando se publique.' }).then(() => location.replace('ticket.html'));
+}
+
+async function enviar() {
+  if (enviando) return;
+  if (estEf() === 'sorteado') return verificar();
+  if (estEf() !== 'recepcionando') return swal({ title: 'Recepción cerrada', text: 'Este turno ya no recibe solicitudes.', icon: 'info' });
+  enviando = true; $('l-msg').textContent = 'ENVIANDO SOLICITUD...'; $('load').style.display = 'flex';
+  try {
+    const a = await db.doc('alumnos/' + dni).get();
+    if (!a.exists) { $('load').style.display = 'none'; return swal({ title: 'No encontrado', text: 'No estás registrado en el padrón actual.', icon: 'error' }); }
+    const al = a.data();
+    await Promise.race([
+      db.doc('solicitudes/' + idDoc()).set({ dni, fecha: T.fecha, turno, nombre: String(al.estudiante || ''), codigo: String(al.codigo || 'S/C'), facultad: String(al.facultad || ''), ts: firebase.firestore.FieldValue.serverTimestamp() }),
+      new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 15000))
+    ]);
+    enviada = true; S.setItem(kSol(), 'true'); $('load').style.display = 'none'; exito(false);
+  } catch (e) {
+    $('load').style.display = 'none';
+    if (e && e.code === 'permission-denied') await diagnostico(); // las reglas del servidor rechazaron: se explica el motivo exacto
+    else swal({ title: 'Solicitud no aceptada', text: 'Problema de conexión (' + ((e && (e.code || e.message)) || 'desconocido') + '). Mientras la recepción siga abierta, puedes intentarlo de nuevo.', icon: 'warning' });
+  } finally { enviando = false; react(); }
+}
+
+async function diagnostico() {
+  try {
+    const f = T.fecha;
+    const [s, b, as, t] = await Promise.all([db.doc('solicitudes/' + idDoc()).get(), db.doc('baneados/' + dni).get(), db.doc(`asistencias/${f}_${dni}`).get(), db.doc('turnos/' + turno).get()]);
+    if (s.exists) { enviada = true; S.setItem(kSol(), 'true'); return exito(true); }
+    if (b.exists) { baneado = b.data(); return; }
+    if (as.exists) return bloquear('YA ABORDASTE HOY', 'fa-bus', 'text-yellow-400', 'Tu DNI ya fue escaneado en la puerta del bus hoy, por eso no puedes enviar otra solicitud.', 'abordo');
+    const d = t.data() || {};
+    if (d.estado !== 'recepcionando') return swal({ title: 'Plazo terminado', text: 'La recepción de este turno ya terminó. Revisa tu resultado desde el portal.', icon: 'info' });
+  } catch (_) {}
+  swal({ title: 'Solicitud NO registrada', text: 'El servidor rechazó tu solicitud (posible fin de ventana). Vuelve al portal e inténtalo en el siguiente turno.', icon: 'error' });
+}
+
+function suscribir() {
+  if (unsub) return;
+  unsub = db.doc('turnos/' + turno).onSnapshot(sn => {
+    T = sn.exists ? sn.data() : null;
+    const r = T && T.inicioRecepcion ? T.inicioRecepcion.toMillis() : 0;
+    if (ronda !== null && r !== ronda) { enviada = false; resultado = null; verif = false; if (actual === 'res') liberar(); }
+    if (T && T.fecha !== cntFecha) {
+      if (unsubC) unsubC(); cntFecha = T.fecha; cnt = 0;
+      unsubC = db.doc('resumen/' + T.fecha + '_' + turno).onSnapshot(s => { cnt = s.exists ? (Number(s.data().solicitudes) || 0) : 0; pintar(); }, () => {});
+    }
+    ronda = r; react();
+  }, err => swal({ title: 'Sin conexión con el sistema', text: 'No se pudo leer el estado del turno (' + (err.code || err.message) + ').', icon: 'error' }));
+}
+function parar() { if (unsub) { unsub(); unsub = null; } if (unsubC) { unsubC(); unsubC = null; cntFecha = null; } }
+function pintar() {
+  if (!T) { $('diag').textContent = ''; return; }
+  let t = `Turno: ${turno} · Estado: ${estEf()} · Fecha: ${T.fecha} · Solicitudes hoy: ${cnt}`;
+  if (estEf() === 'recepcionando' && T.inicioRecepcion) {
+    const rest = T.inicioRecepcion.toMillis() + (T.ventanaSeg || 130) * 1000 - (Date.now() + off);
+    if (rest > 0) t += ` · Cierra en ${String(Math.floor(rest / 60000)).padStart(2, '0')}:${String(Math.floor(rest % 60000 / 1000)).padStart(2, '0')}`;
+  }
+  $('diag').textContent = t;
+}
+
+// Sesión corta: se corta la escucha en vivo si el alumno deja la pestaña y se reanuda al volver.
+let tOculto;
+document.addEventListener('visibilitychange', () => { if (document.hidden) tOculto = setTimeout(parar, 60000); else { clearTimeout(tOculto); if ($('step-3').classList.contains('hidden-section')) suscribir(); } });
+
+function expirada() {
+  const t = parseInt(S.getItem('auth_timestamp') || '0');
+  if (S.getItem('valid_session') !== 'true' || !t || Date.now() - t > 900000) {
+    S.removeItem('valid_session'); parar();
+    bloquear('SESIÓN EXPIRADA', 'fa-clock', 'text-white', 'El tiempo límite de 15 minutos concluyó. Vuelva a ingresar desde el portal principal.', 'exp');
+    return true;
+  }
+  return false;
+}
+
+function initThree() {
                 const container = document.getElementById('globe-area');
                 if (!container) return;
                 try {
@@ -753,8 +368,22 @@ html{background:#050505!important}body{background:transparent!important}
                     animate();
                 } catch (e) { console.warn('Globo 3D no disponible:', e); }
             }
-        };
-        window.onload = () => Core.init();
+(function init() {
+  try { initThree(); } catch (_) {}
+  if (S.getItem('valid_session') !== 'true' || !S.getItem('auth_timestamp') || !dni) return location.replace('ticket.html');
+  const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if (nav && (nav.type === 'reload' || nav.type === 'back_forward')) { S.removeItem('valid_session'); return location.replace('ticket.html'); }
+  fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(r => { const d = r.headers.get('date'); if (d) off = new Date(d).getTime() - Date.now(); }).catch(() => {});
+  $('title-turno').textContent = nomTurno; $('dni').value = dni;
+  db.doc('baneados/' + dni).get().then(b => { if (b.exists) { baneado = b.data(); react(); } }).catch(() => {});
+  suscribir();
+  setInterval(() => {
+    if (expirada()) return;
+    pintar();
+    if (T && estEf() === 'recepcionando' && T.inicioRecepcion && !enviada && Date.now() + off > T.inicioRecepcion.toMillis() + (T.ventanaSeg || 130) * 1000) react();
+  }, 1000);
+})();
+
     </script>
 <canvas id="bg-fx"></canvas>
 <!-- VIDEO OPCIONAL: sube un archivo llamado fondo.mp4 junto a este HTML y se verá automáticamente -->
