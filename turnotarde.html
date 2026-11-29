@@ -202,7 +202,7 @@ const dni = S.getItem('alumno_dni') || '';
 let off = 0; // desfase con la hora real del servidor
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date(Date.now() + off));
 
-let cnt = 0, cntFecha = null, unsubC = null;
+let cnt = 0;
 let T = null, ronda = null, baneado = null, enviando = false, enviada = false, resultado = null, verif = false, unsub = null, actual = '';
 let reglas = {}, mi = { sol: {}, ctl: null, prev: null }; // interruptores del admin y situación de hoy
 const dur = () => ((T.ventanaSeg || 120) + ((T.extraRonda && T.inicioRecepcion && T.extraRonda.toMillis() === T.inicioRecepcion.toMillis()) ? (T.extraSeg || 0) : 0)) * 1000;
@@ -308,7 +308,7 @@ function vigilarEscaneo() {
 function escucharMiDia() {
   const f = hoy(), refrescar = () => { if (T) react(); };
   db.doc('config/reglas').onSnapshot(sn => { reglas = sn.exists ? sn.data() : {}; refrescar(); }, () => {});
-  Object.keys(TURNOS).forEach(t => db.doc(`solicitudes/${f}_${t}_${dni}`).onSnapshot(sn => { mi.sol[t] = sn.exists; if (t !== turno) refrescar(); }, () => {}));
+  Object.keys(TURNOS).filter(t => t !== turno).forEach(t => db.doc(`solicitudes/${f}_${t}_${dni}`).onSnapshot(sn => { mi.sol[t] = sn.exists; refrescar(); }, () => {}));
   db.doc('control/' + dni).onSnapshot(sn => {
     const c = mi.ctl = sn.exists ? sn.data() : null; mi.prev = null;
     if (!c || c.bloquea !== f) return refrescar();
@@ -331,10 +331,11 @@ async function enviar() {
     const a = await db.doc('alumnos/' + dni).get();
     if (!a.exists) { $('load').style.display = 'none'; return swal({ title: 'No encontrado', text: 'No estás registrado en el padrón actual.', icon: 'error' }); }
     const al = a.data();
-    await Promise.race([
-      db.doc('solicitudes/' + idDoc()).set({ dni, fecha: T.fecha, turno, nombre: String(al.estudiante || ''), codigo: String(al.codigo || 'S/C'), facultad: String(al.facultad || ''), ts: firebase.firestore.FieldValue.serverTimestamp() }),
-      new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 15000))
-    ]);
+    const escritura = db.doc('solicitudes/' + idDoc()).set({ dni, fecha: T.fecha, turno, nombre: String(al.estudiante || ''), codigo: String(al.codigo || 'S/C'), facultad: String(al.facultad || ''), ts: firebase.firestore.FieldValue.serverTimestamp() });
+    // La escritura queda en cola y Firebase la reintenta solo; se espera hasta 25 s.
+    const lento = setTimeout(() => { $('l-msg').textContent = 'RED LENTA · NO CIERRES LA PÁGINA...'; }, 7000);
+    try { await Promise.race([escritura, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 25000))]); }
+    finally { clearTimeout(lento); }
     enviada = true; S.setItem(kSol(), 'true'); $('load').style.display = 'none'; exito(false);
   } catch (e) {
     $('load').style.display = 'none';
@@ -367,14 +368,36 @@ function suscribir() {
     T = sn.exists ? sn.data() : null;
     const r = T && T.inicioRecepcion ? T.inicioRecepcion.toMillis() : 0;
     if (ronda !== null && r !== ronda) { enviada = false; resultado = null; verif = false; if (actual === 'res') liberar(); }
-    if (T && T.fecha !== cntFecha) {
-      if (unsubC) unsubC(); cntFecha = T.fecha; cnt = 0;
-      unsubC = db.doc('resumen/' + T.fecha + '_' + turno).onSnapshot(s => { cnt = s.exists ? (Number(s.data().solicitudes) || 0) : 0; pintar(); }, () => {});
-    }
     ronda = r; react();
   }, err => swal({ title: 'Sin conexión con el sistema', text: 'No se pudo leer el estado del turno (' + (err.code || err.message) + ').', icon: 'error' }));
 }
-function parar() { if (unsub) { unsub(); unsub = null; } if (unsubC) { unsubC(); unsubC = null; cntFecha = null; } }
+function parar() { if (unsub) { unsub(); unsub = null; } }
+// Contador de solicitudes: se consulta cada 20 s (en vivo gastaba una lectura por alumno por cada solicitud nueva).
+let cntTs = 0;
+function leerContador() {
+  if (!T || !unsub || document.hidden || estEf() !== 'recepcionando' || Date.now() - cntTs < 20000) return;
+  cntTs = Date.now();
+  db.doc('resumen/' + T.fecha + '_' + turno).get().then(s => { cnt = s.exists ? (Number(s.data().solicitudes) || 0) : 0; pintar(); }).catch(() => {});
+}
+// Activación programada: la página pide abrir el turno a su hora; el servidor (reglas) decide si corresponde.
+let apN = 0, apTs = 0;
+function intentarAperturaProgramada() {
+  if (!T || !unsub || document.hidden || !T.progActiva || typeof T.progMin !== 'number' || reglas.recepcion === false || !activado()) return;
+  const f = hoy(), ahora = Date.now() + off, desde = Date.parse(f + 'T00:00:00-05:00') + T.progMin * 60000;
+  const lim = T.limite ? Date.parse(f + 'T' + T.limite + ':00-05:00') : 0;
+  if (ahora < desde + 1000 || ahora >= Math.min(desde + 3600000, lim > desde ? lim : Infinity)) return;
+  if (estEf() !== 'cerrado' || (T.inicioRecepcion && T.inicioRecepcion.toMillis() >= desde) || apN >= 4 || Date.now() - apTs < 15000) return;
+  apN++; apTs = Date.now();
+  setTimeout(() => {
+    if (estEf() !== 'cerrado') return;
+    const ref = db.doc('turnos/' + turno);
+    db.runTransaction(async tx => {
+      const d = (await tx.get(ref)).data();
+      if (!d || (d.estado !== 'cerrado' && d.fecha === f)) return;
+      tx.update(ref, { estado: 'recepcionando', fecha: f, inicioRecepcion: firebase.firestore.FieldValue.serverTimestamp() });
+    }).catch(e => console.warn('Apertura programada:', e.code || e.message));
+  }, Math.random() * 2500);
+}
 function pintar() {
   if (!T) { $('diag').textContent = ''; return; }
   let t = `Turno: ${turno} · Estado: ${estEf()} · Fecha: ${T.fecha} · Solicitudes hoy: ${cnt}`;
@@ -387,7 +410,7 @@ function pintar() {
 
 // Sesión corta: se corta la escucha en vivo si el alumno deja la pestaña y se reanuda al volver.
 let tOculto;
-document.addEventListener('visibilitychange', () => { if (document.hidden) tOculto = setTimeout(parar, 60000); else { clearTimeout(tOculto); if ($('step-3').classList.contains('hidden-section')) suscribir(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) tOculto = setTimeout(parar, 180000); else { clearTimeout(tOculto); if ($('step-3').classList.contains('hidden-section')) suscribir(); } });
 
 function expirada() {
   const t = parseInt(S.getItem('auth_timestamp') || '0');
@@ -425,6 +448,7 @@ function initThree() {
   escucharMiDia();
   setInterval(() => {
     if (expirada()) return;
+    intentarAperturaProgramada(); leerContador();
     pintar();
     if (T && estEf() === 'recepcionando' && T.inicioRecepcion && !enviada && Date.now() + off > fin()) react();
   }, 1000);
