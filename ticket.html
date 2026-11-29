@@ -217,6 +217,12 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     </div>
                 </div>
 
+                <!-- AVISO DEL DÍA: ticket por escanear / suspensión / solicitud ya enviada -->
+                <div id="aviso-dia" class="hidden-section p-5 rounded-[25px] mb-6 border text-left flex gap-4 items-start" role="status">
+                    <i id="aviso-icono" class="fa-solid fa-circle-info text-2xl mt-1"></i>
+                    <div><p id="aviso-titulo" class="text-sm font-black uppercase tracking-wider"></p><p id="aviso-texto" class="text-[11px] font-bold text-gray-200 mt-1 leading-relaxed"></p></div>
+                </div>
+
                 <!-- TARJETAS DE TURNOS -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <!-- TARDE 2:00 PM -->
@@ -297,6 +303,74 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             comunicado: null,
             _cnt: {}, _cntFecha: null, _cntRefs: [],
             _misSol: {}, _consultando: {}, _ultCons: {}, _avisado: {},
+            reglas: {},                       // config/reglas (interruptores del administrador)
+            mi: null, _miSubs: [], _miClave: '',   // datos de HOY del alumno verificado
+
+            // ---------- Situación de HOY del alumno: solicitudes, tickets, escaneo y sanción ----------
+            soltarMiDia: function() { this._miSubs.forEach(u => { try { u(); } catch (_) {} }); this._miSubs = []; this._miClave = ''; this.mi = null; },
+            engancharMiDia: function() {
+                if (!this.enPaso2()) return;
+                const dni = this.alumno.dni, f = hoyLima(), clave = f + '|' + dni;
+                if (this._miClave === clave) return;
+                this.soltarMiDia(); this._miClave = clave;
+                const mi = this.mi = { fecha: f, dni: dni, sol: {}, via: {}, asis: null, ctl: null, prev: null };
+                const oir = (ruta, fn) => this._miSubs.push(db.doc(ruta).onSnapshot(sn => { fn(sn); try { this.checkSchedules(); } catch (_) {} }, () => {}));
+                ['tarde1', 'tarde2', 'noche'].forEach(t => {
+                    oir('solicitudes/' + f + '_' + t + '_' + dni, sn => { mi.sol[t] = sn.exists; });
+                    oir('viajes/' + f + '_' + t + '_' + dni, sn => { mi.via[t] = sn.exists ? sn.data() : null; });
+                });
+                oir('asistencias/' + f + '_' + dni, sn => { mi.asis = sn.exists; });
+                oir('control/' + dni, sn => {
+                    const c = mi.ctl = sn.exists ? sn.data() : null;
+                    mi.prev = null;
+                    if (!c || c.bloquea !== f) return;
+                    Promise.all([db.doc('asistencias/' + c.fecha + '_' + dni).get(), db.doc('embarques/' + c.fecha + '_' + c.turno).get()])
+                        .then(r => { mi.prev = { asis: r[0].exists, emb: r[1].exists }; this.checkSchedules(); }).catch(() => {});
+                });
+            },
+            suspendido: function() {
+                const m = this.mi, c = m && m.ctl;
+                return this.reglas.suspension !== false && !!c && c.bloquea === hoyLima() && c.perdonado !== true && !!m.prev && !m.prev.asis && m.prev.emb;
+            },
+            // Turno en el que ya solicitó hoy (distinto de "t"), si rige "una solicitud por día".
+            otraSolicitud: function(t) {
+                if (this.reglas.unaPorDia === false || !this.mi) return null;
+                return ['tarde1', 'tarde2', 'noche'].find(x => x !== t && this.mi.sol[x] === true) || null;
+            },
+            activado: function(t) { return !(this.reglas.habilitado && this.reglas.habilitado[t] === false); },
+            nombreTurno: function(t) { return { tarde1: 'TARDE 2:00 PM', tarde2: 'TARDE 6:00 PM', noche: 'NOCHE 10:15 PM' }[t]; },
+            pintarAviso: function() {
+                const box = document.getElementById('aviso-dia'); if (!box) return;
+                const m = this.mi;
+                if (!this.enPaso2() || !m) { box.classList.add('hidden-section'); return; }
+                const conTicket = ['tarde1', 'tarde2', 'noche'].filter(t => m.via[t]);
+                const pidio = ['tarde1', 'tarde2', 'noche'].find(t => m.sol[t] === true);
+                const dia = f => f.split('-').reverse().join('/');
+                let tipo = null;
+                if (conTicket.length && m.asis === false) {
+                    const cuando = (m.ctl && m.ctl.fecha === m.fecha) ? 'el ' + dia(m.ctl.bloquea) : 'el siguiente día de servicio';
+                    const sancion = this.reglas.suspension !== false && !(m.ctl && m.ctl.perdonado === true);
+                    tipo = ['#f59e0b', 'fa-qrcode', 'Tienes ticket hoy: debes ser escaneado',
+                        'Turno: ' + conTicket.map(t => this.nombreTurno(t)).join(', ') + '. Presenta tu código QR al delegado en la puerta del bus.' +
+                        (sancion ? ' Caso contrario quedarás SUSPENDIDO ' + cuando + ' y no podrás solicitar tickets.' : '')];
+                } else if (conTicket.length && m.asis === true) tipo = ['#10b981', 'fa-circle-check', 'Abordaje verificado', 'El delegado ya escaneó tu ticket de hoy.'];
+                else if (this.suspendido()) tipo = ['#ef4444', 'fa-user-clock', 'Estás suspendido hoy', 'Tuviste ticket el ' + dia(m.ctl.fecha) + ' y no fuiste escaneado. Hoy no puedes solicitar tickets. Si es un error, comunícate con el administrador.'];
+                else if (pidio && this.reglas.unaPorDia !== false) tipo = ['#00E5FF', 'fa-paper-plane', 'Ya solicitaste tu ticket de hoy', 'Tu solicitud es para ' + this.nombreTurno(pidio) + '. Solo se permite una solicitud por día.'];
+                else if (this.reglas.recepcion === false) tipo = ['#f59e0b', 'fa-pause', 'Recepción pausada', 'El administrador pausó temporalmente las solicitudes.'];
+                if (!tipo) { box.classList.add('hidden-section'); return; }
+                box.style.borderColor = tipo[0]; box.style.background = tipo[0] + '1f';
+                const ic = document.getElementById('aviso-icono'); ic.className = 'fa-solid ' + tipo[1] + ' text-2xl mt-1'; ic.style.color = tipo[0];
+                document.getElementById('aviso-titulo').textContent = tipo[2]; document.getElementById('aviso-titulo').style.color = tipo[0];
+                document.getElementById('aviso-texto').textContent = tipo[3];
+                box.classList.remove('hidden-section');
+                // Notificación emergente (una vez por visita) para quien tiene ticket sin escanear o está suspendido.
+                if (tipo[1] !== 'fa-qrcode' && tipo[1] !== 'fa-user-clock') return;
+                const marca = tipo[1] + '|' + m.fecha + '|' + m.dni;
+                const com = document.getElementById('comunicado-box');
+                if (this._notificado === marca || (com && !com.classList.contains('hidden-section')) || Swal.isVisible()) return;
+                this._notificado = marca;
+                Swal.fire({ title: tipo[2], text: tipo[3], icon: 'warning', confirmButtonText: 'ENTENDIDO', confirmButtonColor: '#00E5FF', background: '#050505', color: '#fff' });
+            },
             // La activación de los turnos (manual o programada) la hace SOLO el panel de delegados; esta pantalla únicamente la refleja en vivo.
             // ¿El alumno ya ingresó su DNI y está viendo las tres tarjetas?
             enPaso2: function() {
@@ -435,6 +509,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             listenFirebase: function() {
                 this.config = this.config || {}; this._subs = [];
                 const ms = x => (x && x.toMillis) ? x.toMillis() : (Number(x) || 0);
+                this._subs.push(db.doc('config/reglas').onSnapshot(sn => { this.reglas = sn.exists ? sn.data() : {}; this.checkSchedules(); }, () => {}));
                 this._subs.push(db.doc('comunicado/actual').onSnapshot(sn => { this.comunicado = sn.exists ? sn.data() : null; try { this.renderComunicado(); } catch (e) { console.warn('Comunicado:', e); } }, () => {}));
                 ['tarde1', 'tarde2', 'noche'].forEach(t => this._subs.push(db.doc('turnos/' + t).onSnapshot(sn => {
                     const d = sn.exists ? sn.data() : {};
@@ -442,13 +517,15 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         [t + '_estado']: d.estado || 'cerrado', [t + '_fecha']: d.fecha || '',
                         [t + '_inicio_recepcion']: ms(d.inicioRecepcion), [t + '_sorteo_ts']: ms(d.sorteoTs),
                         ['prog_' + t]: d.progActiva === true, ['hora_' + t]: d.hora || '', ['limite_' + t]: d.limite || '',
-                        ['prog_min_' + t]: (typeof d.progMin === 'number') ? d.progMin : null
+                        ['prog_min_' + t]: (typeof d.progMin === 'number') ? d.progMin : null,
+                        // duración de la recepción + ampliación del administrador (solo vale para la ronda actual)
+                        [t + '_duracion']: ((d.ventanaSeg || 120) + ((d.extraRonda && ms(d.extraRonda) === ms(d.inicioRecepcion)) ? (d.extraSeg || 0) : 0)) * 1000
                     });
                     if (d.cupos) this.config.cupos_maximos = d.cupos;
                     this.checkSchedules();
                 }, () => {})));
             },
-            detenerFirebase: function() { (this._subs || []).forEach(u => { try { u(); } catch (_) {} }); this._subs = []; },
+            detenerFirebase: function() { (this._subs || []).forEach(u => { try { u(); } catch (_) {} }); this._subs = []; this.soltarMiDia(); },
 
             checkSchedules: function() {
                 if (!this.config) return;
@@ -466,6 +543,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 try { this.renderComunicado(); } catch (e) { console.warn('Comunicado:', e); }
                 // Contador de solicitudes + aviso automático del resultado (aislados igual que el comunicado).
                 try { this.renderSolicitudes(); this.verificarMisSolicitudes(); this.evaluarAvisoResultado(); } catch (e) { console.warn('Sync:', e); }
+                try { if ((this._subs || []).length) this.engancharMiDia(); this.pintarAviso(); } catch (e) { console.warn('Mi día:', e); }
             },
 
             updateCardUI: function(turno, bid, cid, tid) {
@@ -489,8 +567,8 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         return;
                     }
 
-                    // CRONÓMETRO AJUSTADO A 2 MINUTOS (120,000 ms)
-                    let timeDiff = (inicioRecepcion + 120000) - currentTime; 
+                    // CRONÓMETRO: duración configurada por el administrador (incluye ampliaciones)
+                    let timeDiff = (inicioRecepcion + (this.config[`${turno}_duracion`] || 120000)) - currentTime; 
                     
                     if (timeDiff > 0) {
                         let m = Math.floor(timeDiff / 60000).toString().padStart(2, '0');
@@ -504,6 +582,8 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         } else {
                             b.innerText = "🟡 PARTICIPAR";
                             b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-yellow-500/20 text-yellow-400 border border-yellow-500";
+                            const motivo = this.reglas.recepcion === false || !this.activado(turno) ? "⏸ PAUSADO" : this.suspendido() ? "⛔ SUSPENDIDO HOY" : this.otraSolicitud(turno) ? "✔ YA SOLICITASTE HOY" : "";
+                            if (motivo) { b.innerText = motivo; b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-red-900/50 text-red-300 border border-red-500"; }
                         }
                     } else {
                         t.innerText = "ESPERANDO RESULTADOS...";
@@ -542,6 +622,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     }
                     
                     b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-red-900/50 text-red-400 border border-red-500";
+                    if (!this.activado(turno)) { t.innerText = "NO DISPONIBLE"; b.innerText = "⛔ DESACTIVADO"; }
                 }
             },
 
@@ -598,6 +679,8 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     document.getElementById('step-2').classList.remove('hidden-section');
                     overlay.style.display = 'none';
                     window.scrollTo({ top: 0 });
+
+                    this._notificado = null;
 
                     // Estado en vivo del DNI (si lo bloquean mientras está dentro, se le corta el acceso al instante).
                     this.escucharBaneo(dni);
@@ -660,7 +743,16 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 if (turnoId === 'tarde2') isActive = this.currentTarde2Active;
                 if (turnoId === 'noche') isActive = this.currentNocheActive;
 
+                // Para SOLICITAR (recepción abierta) se respetan la sanción y el límite de una solicitud por día.
+                if (this.alumno && this.mi && this.est(turnoId) === 'recepcionando' && this.mi.sol[turnoId] !== true) {
+                    const aviso = (title, text) => Swal.fire({ icon: 'warning', title: title, text: text, background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' });
+                    if (this.suspendido()) return aviso('Suspendido hoy', 'No fuiste escaneado en tu último viaje con ticket. Hoy no puedes solicitar.');
+                    const otro = this.otraSolicitud(turnoId);
+                    if (otro) return aviso('Ya solicitaste hoy', 'Tu solicitud de hoy es para ' + this.nombreTurno(otro) + '. Solo se permite una por día.');
+                }
+
                 if (isActive && this.alumno) {
+                    if (this.est(turnoId) === 'sorteado') sessionStorage.setItem('unac_visto_' + this.keyRonda(turnoId).replace(/\|/g, '_') + '_' + this.alumno.dni, '1');
                     sessionStorage.setItem('valid_session', 'true'); 
                     sessionStorage.setItem('auth_timestamp', Date.now());
                     
