@@ -6,6 +6,7 @@
     <title>UNAC | Panel Control Pro 2026-B</title>
     
     <!-- LIBRERÍAS EXTERNAS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -84,6 +85,18 @@ html{background:#050505!important}body{background:transparent!important}
 #bg-fx{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
 #bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.35;pointer-events:none}
 .main-wrapper{background:radial-gradient(circle at 50% 50%,rgba(5,5,5,.10) 0%,rgba(5,5,5,.60) 100%)!important}
+/* ===== Control Total ===== */
+.ct-lbl{display:block;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:#9ca3af;margin-bottom:6px}
+.ct-h{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:#00E5FF;margin-bottom:10px}
+.ct-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:11px;font-weight:700;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.ct-row .switch{flex:none}
+.ct-btn{font-size:9px;font-weight:900;text-transform:uppercase;border:1px solid rgba(0,229,255,.5);color:#67e8f9;border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.03);cursor:pointer}
+.ct-verde{border-color:#16a34a;color:#4ade80}.ct-rojo{border-color:#dc2626;color:#f87171}
+.ct-lista{max-height:220px;overflow-y:auto}
+.ct-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;background:rgba(255,255,255,.04);border-radius:10px;user-select:text}
+.ct-tabla{width:100%;font-size:10px;border-collapse:collapse;text-align:center}
+.ct-tabla th,.ct-tabla td{border:1px solid rgba(255,255,255,.12);padding:6px;white-space:nowrap}
+.ct-tabla th{color:#00E5FF;text-transform:uppercase;font-size:9px}
 </style>
 </head>
 <body>
@@ -244,6 +257,65 @@ html{background:#050505!important}body{background:transparent!important}
         </div>
     </div>
 
+    <!-- ===== CONTROL TOTAL (solo administrador principal) ===== -->
+    <div id="control-total" style="position:fixed;inset:0;background:#050505;z-index:1050;display:none;flex-direction:column">
+        <header class="p-4 border-b border-white/10 flex justify-between items-center bg-black">
+            <div>
+                <h3 class="text-xl font-black text-cyan-400 uppercase italic leading-none">Control Total</h3>
+                <p class="text-[9px] text-gray-400 uppercase tracking-widest mt-1">Solo administrador · <span id="ct-fecha"></span></p>
+            </div>
+            <button onclick="cerrarControlTotal()" aria-label="Cerrar" class="bg-white/10 w-11 h-11 rounded-xl text-white text-xl hover:bg-red-600 transition"><i class="fa-solid fa-xmark"></i></button>
+        </header>
+        <div class="flex-grow overflow-y-auto p-4 pb-24">
+            <div class="max-w-5xl mx-auto space-y-4">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+                    <div class="glass p-4"><span class="ct-lbl">Solicitaron hoy</span><b id="ct-tot-sol" class="text-3xl text-yellow-400">0</b></div>
+                    <div class="glass p-4"><span class="ct-lbl">Con ticket</span><b id="ct-tot-tic" class="text-3xl text-cyan-400">0</b></div>
+                    <div class="glass p-4"><span class="ct-lbl">Abordaron</span><b id="ct-tot-abo" class="text-3xl text-green-500">0</b></div>
+                    <div class="glass p-4"><span class="ct-lbl">Falta escanear</span><b id="ct-tot-fal" class="text-3xl text-red-400">0</b></div>
+                </div>
+
+                <div id="ct-turnos" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+                <section class="glass p-4">
+                    <h4 class="ct-h">Reglas del sistema</h4>
+                    <div class="ct-row"><span>Recepción de solicitudes (interruptor general)</span><label class="switch"><input type="checkbox" id="rg-recepcion" onchange="guardarRegla('recepcion', this.checked)"><span class="slider"></span></label></div>
+                    <div class="ct-row"><span>Una sola solicitud por alumno al día</span><label class="switch"><input type="checkbox" id="rg-unaPorDia" onchange="guardarRegla('unaPorDia', this.checked)"><span class="slider"></span></label></div>
+                    <div class="ct-row"><span>Suspender un día a quien tuvo ticket y no fue escaneado</span><label class="switch"><input type="checkbox" id="rg-suspension" onchange="guardarRegla('suspension', this.checked)"><span class="slider"></span></label></div>
+                    <div class="ct-row"><span>Prioridad a quien no tuvo ticket el último día de servicio</span><label class="switch"><input type="checkbox" id="rg-prioridad" onchange="guardarRegla('prioridad', this.checked)"><span class="slider"></span></label></div>
+                    <p class="ct-lbl mt-3">Días con servicio (la sanción cae en el siguiente día marcado)</p>
+                    <div id="rg-dias" class="flex flex-wrap gap-2"></div>
+                </section>
+
+                <section class="glass p-4">
+                    <h4 class="ct-h">Sanciones</h4>
+                    <div class="flex justify-between items-center gap-2 mb-2"><p class="ct-lbl">Suspendidos HOY</p><span class="flex gap-2"><button class="ct-btn" onclick="cargarSuspendidos()">Actualizar</button><button class="ct-btn ct-verde" onclick="perdonarTodos('hoy')">Perdonar a todos</button></span></div>
+                    <div id="ct-suspendidos" class="ct-lista"></div>
+                    <div class="flex justify-between items-center gap-2 mt-4 mb-2"><p class="ct-lbl">Tickets de hoy sin escanear (<span id="ct-prox"></span> quedarían suspendidos)</p><button class="ct-btn ct-verde" onclick="perdonarTodos('pend')">Perdonar a todos</button></div>
+                    <div id="ct-pendientes" class="ct-lista"></div>
+                </section>
+
+                <section class="glass p-4">
+                    <h4 class="ct-h">Quiénes solicitaron hoy (<span id="ct-n-sol">0</span>)</h4>
+                    <input type="text" id="ct-buscar" placeholder="Buscar por DNI o nombre" oninput="pintarSolicitudesCT()">
+                    <div id="ct-solicitudes" class="ct-lista" style="max-height:320px"></div>
+                </section>
+
+                <section class="glass p-4">
+                    <h4 class="ct-h">Reportes</h4>
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <input type="date" id="ct-rep-fecha" style="background:#000;border:1px solid rgba(0,229,255,.3);color:#fff;padding:10px;border-radius:10px;color-scheme:dark">
+                        <button class="ct-btn" onclick="verReporte()">Ver reporte</button>
+                        <button class="ct-btn ct-verde" onclick="descargarReporte()"><i class="fa-solid fa-file-excel"></i> Descargar Excel</button>
+                    </div>
+                    <div id="ct-reporte" class="mt-3 overflow-x-auto"></div>
+                </section>
+
+                <button onclick="reiniciarFirebase()" class="w-full bg-red-900/30 text-red-400 border border-red-500/50 font-black py-4 rounded-xl uppercase text-[10px] tracking-widest"><i class="fa-solid fa-trash-can mr-1"></i> Reset Total del día</button>
+            </div>
+        </div>
+    </div>
+
     <!-- VISTA LISTA MAESTRA -->
     <div id="master-list-view">
         <header class="p-5 border-b border-white/10 flex justify-between items-center bg-black sticky top-0 z-50">
@@ -305,7 +377,14 @@ html{background:#050505!important}body{background:transparent!important}
                 </button>
             </div>
 
+            <div id="admin-resumen" class="hidden w-full max-w-2xl mx-auto mb-4 glass p-4 text-center">
+                <p class="ct-lbl">Alumnos que solicitaron ticket hoy</p>
+                <p class="text-4xl font-black text-yellow-400" id="res-total">0</p>
+                <p class="text-[10px] font-bold uppercase text-gray-300 mt-1">2:00 PM <b id="res-tarde1" class="text-cyan-400">0</b> · 6:00 PM <b id="res-tarde2" class="text-cyan-400">0</b> · 10:15 PM <b id="res-noche" class="text-cyan-400">0</b></p>
+            </div>
+
             <div id="master-extra-btns" class="hidden w-full max-w-2xl mx-auto mb-6 grid grid-cols-2 gap-3">
+                <button onclick="abrirControlTotal()" class="col-span-2 bg-cyan-400 text-black font-black py-4 rounded-xl uppercase text-xs tracking-widest hover:bg-white transition shadow-lg"><i class="fa-solid fa-sliders"></i> Control Total · Reglas, tiempos, sanciones y reportes</button>
                 <button onclick="abrirComunicado()" class="bg-yellow-900/40 text-yellow-400 border border-yellow-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-yellow-700 hover:text-white transition shadow-lg"><i class="fa-solid fa-bullhorn"></i> Comunicado</button>
                 <button onclick="cambiarMiClave()" class="bg-white/5 text-gray-200 border border-white/20 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-white/15 transition shadow-lg"><i class="fa-solid fa-key"></i> Mi contraseña</button>
                 <button onclick="abrirBaneos()" class="col-span-2 bg-red-900/40 text-red-400 border border-red-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-red-700 hover:text-white transition shadow-lg"><i class="fa-solid fa-user-slash"></i> Bloquear DNI (infractores)</button>
@@ -482,6 +561,8 @@ html{background:#050505!important}body{background:transparent!important}
                 o[t + '_inicio_recepcion'] = ms(d.inicioRecepcion) || 0; o[t + '_sorteo_ts'] = ms(d.sorteoTs) || 0;
                 o['prog_' + t] = d.progActiva === true; o['hora_' + t] = d.hora || ''; o['limite_' + t] = d.limite || '';
                 o['prog_min_' + t] = (typeof d.progMin === 'number') ? d.progMin : null;
+                o[t + '_ventana'] = d.ventanaSeg || 120;
+                o[t + '_extra'] = (d.extraRonda && ms(d.extraRonda) === ms(d.inicioRecepcion)) ? (d.extraSeg || 0) : 0;
                 if (d.cupos) o.cupos_maximos = d.cupos;
             });
             return o;
@@ -587,7 +668,13 @@ html{background:#050505!important}body{background:transparent!important}
                 case 'asisF': return borrarConsulta(colQ('asistencias', d.f));
                 case 'viajesT': {   // tickets del sorteo: un documento por alumno + marca "sorteos" al final (si falla a medias, se reintenta sin duplicar)
                     const regs = Object.keys(v).filter(k => k.startsWith('registros/'));
-                    await conLimite(regs, k => { const dni = k.split('/')[1], r = v[k]; return fs.doc(`viajes/${d.f}_${d.t}_${dni}`).set({ dni, fecha: d.f, turno: d.t, nombre: String(r.nombre || 'Estudiante'), orden: Number(r.orden), hora: String(r.hora || '--:--') }); });
+                    await conLimite(regs, async k => {
+                        const dni = k.split('/')[1], r = v[k];
+                        await fs.doc(`viajes/${d.f}_${d.t}_${dni}`).set({ dni, fecha: d.f, turno: d.t, nombre: String(r.nombre || 'Estudiante'), orden: Number(r.orden), hora: String(r.hora || '--:--') });
+                        // Control de abordaje: si no es escaneado, ese día de servicio no podrá solicitar.
+                        await fs.doc('control/' + dni).set({ fecha: d.f, turno: d.t, bloquea: siguienteDiaServicio(d.f), ts: FVts() })
+                            .catch(e => logSorteo(d.t, `No se registró el control de abordaje de ${dni}: ${e.code || e.message}`));
+                    });
                     if (v.contador !== undefined) await fs.doc(`sorteos/${d.f}_${d.t}`).set({ contador: Number(v.contador), ts: FVts() });
                     return;
                 }
@@ -642,7 +729,7 @@ html{background:#050505!important}body{background:transparent!important}
         }
         // Apertura atómica: primero inicio+fecha (sin que nadie vea el turno abierto con hora vieja) y luego el estado.
         async function abrirRecepcion(t) {
-            if ((configGlobal[`${t}_estado`] || 'cerrado') !== 'cerrado') return false;
+            if ((configGlobal[`${t}_estado`] || 'cerrado') !== 'cerrado' || !turnoActivado(t)) return false;
             await db.ref('sistema/config').update({
                 [`${t}_inicio_recepcion`]: SV_TS,
                 [`${t}_fecha`]: getFechaID(),
@@ -1053,6 +1140,365 @@ html{background:#050505!important}body{background:transparent!important}
             cerrarAjustes();
         }
 
+        /* =====================================================================
+           REGLAS DEL SISTEMA (config/reglas) · las lee todo el panel; solo el admin las cambia
+           ===================================================================== */
+        const REGLAS_DEF = { recepcion: true, unaPorDia: true, suspension: true, prioridad: true,
+            habilitado: { tarde1: true, tarde2: true, noche: true }, sorteoAuto: { tarde1: true, tarde2: true, noche: true },
+            diasServicio: [1, 2, 3, 4, 5, 6] };   // 0 = domingo
+        let reglas = JSON.parse(JSON.stringify(REGLAS_DEF)), reglasCargadas = false;
+        const NOMBRE_T = { tarde1: 'Tarde 2:00 PM', tarde2: 'Tarde 6:00 PM', noche: 'Noche 10:15 PM' };
+
+        function fusionarReglas(d) {
+            d = d || {};
+            return Object.assign({}, REGLAS_DEF, d, {
+                habilitado: Object.assign({}, REGLAS_DEF.habilitado, d.habilitado || {}),
+                sorteoAuto: Object.assign({}, REGLAS_DEF.sorteoAuto, d.sorteoAuto || {}),
+                diasServicio: (Array.isArray(d.diasServicio) && d.diasServicio.length) ? d.diasServicio : REGLAS_DEF.diasServicio
+            });
+        }
+        const turnoActivado = t => reglas.habilitado[t] !== false;
+        const sorteoAutomatico = t => reglas.sorteoAuto[t] !== false;
+        const duracionSeg = t => (Number(configGlobal[`${t}_ventana`]) || 120) + (Number(configGlobal[`${t}_extra`]) || 0);
+        const finRecepcion = t => (configGlobal[`${t}_inicio_recepcion`] || 0) + duracionSeg(t) * 1000;
+        const sumarDias = (f, n) => { const [y, m, d] = f.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+        function siguienteDiaServicio(f) {
+            for (let i = 1; i <= 7; i++) { const g = sumarDias(f, i); if (reglas.diasServicio.includes(new Date(g + 'T12:00:00Z').getUTCDay())) return g; }
+            return sumarDias(f, 1);
+        }
+        const fechaCorta = f => f.split('-').reverse().join('/');
+
+        function escucharReglas() {
+            fs.doc('config/reglas').onSnapshot(s => {
+                reglas = fusionarReglas(s.exists ? s.data() : null); reglasCargadas = true;
+                if (configCargada) actualizarUI_Tarjetas();
+                pintarControlTotal();
+            }, err => {
+                reglasCargadas = true;
+                console.warn('config/reglas:', err);
+                Swal.fire({ icon: 'warning', title: 'Faltan las reglas nuevas', text: 'Publica el archivo firestore.rules nuevo en Firebase Console → Firestore → Reglas.', background: '#111', color: '#fff' });
+            });
+        }
+        const soyAdmin1 = () => esAdminAutenticado() && delegadoActivo === ADMIN_DNI;
+        function exigirAdmin() { if (soyAdmin1()) return true; notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal'); return false; }
+        function errorFirebase(titulo, e) {
+            console.error(titulo, e);
+            const sinPermiso = e && e.code === 'permission-denied';
+            Swal.fire({ icon: 'error', title: titulo, background: '#111', color: '#fff',
+                text: sinPermiso ? 'Firebase negó el permiso. Revisa que publicaste las reglas nuevas y que existe staff/{tu UID} con rol "admin" y activo true.' : ((e && e.message) || String(e)) });
+        }
+
+        // Contador de solicitudes visible en el panel principal (solo admin). Usa las escuchas que ya existen.
+        function pintarResumenAdmin() {
+            const el = document.getElementById('admin-resumen'); if (!el || !soyAdmin1()) return;
+            let total = 0;
+            TUR.forEach(t => { const n = (contSol[t] && contSol[t].n) || 0; total += n; document.getElementById('res-' + t).textContent = n; });
+            document.getElementById('res-total').textContent = total;
+        }
+
+        /* ---------- Pantalla Control Total ---------- */
+        let ct = { subs: [], sol: [], via: [], asi: [], ctl: [], sus: [], fecha: '' };
+        function abrirControlTotal() {
+            if (!exigirAdmin()) return;
+            cerrarSuscripcionesCT();
+            const hoy = getFechaID(); ct.fecha = hoy;
+            document.getElementById('control-total').style.display = 'flex';
+            document.getElementById('ct-fecha').textContent = fechaCorta(hoy);
+            const rf = document.getElementById('ct-rep-fecha'); if (!rf.value) rf.value = hoy;
+            const sub = (coleccion, clave) => ct.subs.push(fs.collection(coleccion).where('fecha', '==', hoy).onSnapshot(
+                qs => { ct[clave] = qs.docs.map(x => Object.assign({ id: x.id }, x.data())); pintarControlTotal(); },
+                e => errorFirebase('No se pudo leer ' + coleccion, e)));
+            sub('solicitudes', 'sol'); sub('viajes', 'via'); sub('asistencias', 'asi'); sub('control', 'ctl');
+            ct.reloj = setInterval(pintarRelojesCT, 1000);
+            pintarControlTotal(); cargarSuspendidos();
+        }
+        function cerrarSuscripcionesCT() { ct.subs.forEach(u => u()); ct.subs = []; clearInterval(ct.reloj); }
+        function cerrarControlTotal() { cerrarSuscripcionesCT(); document.getElementById('control-total').style.display = 'none'; }
+
+        function crearTarjetasCT() {
+            const box = document.getElementById('ct-turnos'); if (box.children.length) return;
+            box.innerHTML = TUR.map(t => `
+                <div class="glass p-4" id="ct-card-${t}">
+                    <div class="flex justify-between items-center mb-1"><b class="uppercase text-sm">${NOMBRE_T[t]}</b><span id="ct-est-${t}" class="text-[9px] font-black uppercase text-cyan-400"></span></div>
+                    <p id="ct-rel-${t}" class="font-mono text-2xl text-yellow-400 text-center my-1">--:--</p>
+                    <p class="text-[10px] text-gray-300 text-center mb-2">Solicitudes <b id="ct-s-${t}">0</b> · Tickets <b id="ct-v-${t}">0</b> · Abordaron <b id="ct-a-${t}">0</b></p>
+                    <div class="ct-row"><span>Turno activado</span><label class="switch"><input type="checkbox" id="ct-hab-${t}" onchange="guardarReglaTurno('habilitado','${t}',this.checked)"><span class="slider"></span></label></div>
+                    <div class="ct-row"><span>Sorteo automático</span><label class="switch"><input type="checkbox" id="ct-auto-${t}" onchange="guardarReglaTurno('sorteoAuto','${t}',this.checked)"><span class="slider"></span></label></div>
+                    <p class="ct-lbl mt-2">Duración de la recepción (minutos)</p>
+                    <div class="flex gap-2 items-center"><input type="number" id="ct-dur-${t}" min="0.5" max="60" step="0.5" style="margin:0;padding:8px"><button class="ct-btn" onclick="guardarDuracion('${t}')">Guardar</button></div>
+                    <p class="ct-lbl mt-2">Ampliar la recepción en curso</p>
+                    <div class="grid grid-cols-3 gap-2">${[1, 2, 5].map(n => `<button class="ct-btn ct-amp-${t}" onclick="ampliarTiempo('${t}',${n})">+${n} min</button>`).join('')}</div>
+                    <div class="grid grid-cols-3 gap-2 mt-2">
+                        <button class="ct-btn ct-verde" onclick="cambiarEstadoTurno('${t}','recepcionando')">Abrir</button>
+                        <button class="ct-btn" style="border-color:#f59e0b;color:#fbbf24" onclick="cambiarEstadoTurno('${t}','sortear')">Sortear</button>
+                        <button class="ct-btn ct-rojo" onclick="cambiarEstadoTurno('${t}','cerrar')">Cerrar</button>
+                    </div>
+                    <button class="ct-btn ct-rojo w-full mt-2" onclick="reiniciarTurno('${t}')"><i class="fa-solid fa-rotate-left"></i> Reset de este turno (hoy)</button>
+                </div>`).join('');
+            const dias = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+            document.getElementById('rg-dias').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(n => `<label class="ct-btn" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rg-dia-${n}" onchange="guardarDias()"> ${dias[n]}</label>`).join('');
+        }
+        function pintarRelojesCT() {
+            const now = Date.now() + serverTimeOffset;
+            TUR.forEach(t => {
+                const el = document.getElementById('ct-rel-' + t); if (!el) return;
+                const rec = configGlobal[`${t}_estado`] === 'recepcionando' && configGlobal[`${t}_inicio_recepcion`];
+                if (!rec) { el.textContent = '--:--'; return; }
+                const r = Math.max(0, finRecepcion(t) - now);
+                el.textContent = r ? `${String(Math.floor(r / 60000)).padStart(2, '0')}:${String(Math.floor(r % 60000 / 1000)).padStart(2, '0')}` : (sorteoAutomatico(t) ? '00:00' : 'SORTEA TÚ');
+            });
+        }
+        function pintarControlTotal() {
+            const v = document.getElementById('control-total'); if (!v || v.style.display !== 'flex') return;
+            crearTarjetasCT();
+            const set = (id, x) => { const e = document.getElementById(id); if (e) e.textContent = x; };
+            const chk = (id, x) => { const e = document.getElementById(id); if (e) e.checked = !!x; };
+            const escaneados = new Set(ct.asi.map(a => a.dni));
+            set('ct-tot-sol', new Set(ct.sol.map(x => x.dni)).size);
+            const conTicket = new Set(ct.via.map(x => x.dni));
+            set('ct-tot-tic', conTicket.size); set('ct-tot-abo', escaneados.size);
+            set('ct-tot-fal', [...conTicket].filter(d => !escaneados.has(d)).length);
+            TUR.forEach(t => {
+                const via = ct.via.filter(x => x.turno === t), est = configGlobal[`${t}_estado`] || 'cerrado';
+                set('ct-est-' + t, turnoActivado(t) ? est : 'desactivado');
+                set('ct-s-' + t, ct.sol.filter(x => x.turno === t).length); set('ct-v-' + t, via.length);
+                set('ct-a-' + t, via.filter(x => escaneados.has(x.dni)).length);
+                chk('ct-hab-' + t, turnoActivado(t)); chk('ct-auto-' + t, sorteoAutomatico(t));
+                const dur = document.getElementById('ct-dur-' + t);
+                if (dur && document.activeElement !== dur) dur.value = Math.round((Number(configGlobal[`${t}_ventana`]) || 120) / 60 * 100) / 100;
+                document.querySelectorAll('.ct-amp-' + t).forEach(b => { b.disabled = est !== 'recepcionando'; b.style.opacity = b.disabled ? '.35' : '1'; });
+            });
+            ['recepcion', 'unaPorDia', 'suspension', 'prioridad'].forEach(k => chk('rg-' + k, reglas[k] !== false));
+            [0, 1, 2, 3, 4, 5, 6].forEach(n => chk('rg-dia-' + n, reglas.diasServicio.includes(n)));
+            set('ct-prox', 'el ' + fechaCorta(siguienteDiaServicio(ct.fecha)));
+            pintarRelojesCT(); pintarPendientesCT(escaneados); pintarSolicitudesCT();
+        }
+        const filaCT = (titulo, sub, boton) => `<div class="ct-item"><div class="min-w-0"><p class="text-[11px] font-black uppercase">${escHtml(titulo)}</p><p class="text-[9px] text-gray-400">${sub}</p></div>${boton || ''}</div>`;
+        const vacioCT = t => `<p class="text-[10px] text-gray-500 italic text-center py-3">${t}</p>`;
+        function listaPendientes() {
+            const escaneados = new Set(ct.asi.map(a => a.dni));
+            const perdonados = new Set(ct.ctl.filter(c => c.perdonado === true).map(c => c.id));
+            return ct.via.filter(x => !escaneados.has(x.dni) && !perdonados.has(x.dni));
+        }
+        function pintarPendientesCT() {
+            const l = listaPendientes().sort((a, b) => a.turno.localeCompare(b.turno) || a.orden - b.orden);
+            document.getElementById('ct-pendientes').innerHTML = l.length ? l.map(x => filaCT(x.nombre, `DNI ${x.dni} · ${NOMBRE_T[x.turno]} · N° ${Number(x.orden)}`,
+                `<button class="ct-btn ct-verde" onclick="perdonar('${x.dni}')">Perdonar</button>`)).join('') : vacioCT('Nadie pendiente.');
+        }
+        function pintarSolicitudesCT() {
+            const q = (document.getElementById('ct-buscar').value || '').trim().toLowerCase();
+            const l = ct.sol.filter(x => !q || String(x.dni).includes(q) || String(x.nombre).toLowerCase().includes(q))
+                .sort((a, b) => (ms(b.ts) || 0) - (ms(a.ts) || 0));
+            document.getElementById('ct-n-sol').textContent = ct.sol.length;
+            const tickets = {}; ct.via.forEach(x => tickets[x.turno + x.dni] = x);
+            const escaneados = new Set(ct.asi.map(a => a.dni));
+            document.getElementById('ct-solicitudes').innerHTML = l.length ? l.slice(0, 300).map(x => {
+                const t = tickets[x.turno + x.dni], sorteado = configGlobal[`${x.turno}_estado`] === 'sorteado' || ct.via.some(v => v.turno === x.turno);
+                const r = t ? `Ticket N° ${Number(t.orden)} · ${escaneados.has(x.dni) ? 'ABORDÓ' : 'sin escanear'}` : (sorteado ? 'sin cupo' : 'en espera del sorteo');
+                return filaCT(x.nombre, `DNI ${escHtml(x.dni)} · ${NOMBRE_T[x.turno] || ''} · ${hhmm(x.ts)} · ${r}`);
+            }).join('') : vacioCT('Sin solicitudes.');
+        }
+
+        /* ---------- Reglas y tiempos ---------- */
+        async function escribirReglas(cambio) {
+            if (!exigirAdmin()) return pintarControlTotal();
+            const nuevo = Object.assign({}, reglas, cambio);
+            const doc = {}; Object.keys(REGLAS_DEF).forEach(k => doc[k] = nuevo[k]); doc.ts = FVts();
+            try { await fs.doc('config/reglas').set(doc); notificarFlash('GUARDADO', 'success', 'Regla actualizada'); }
+            catch (e) { errorFirebase('No se guardó la regla', e); pintarControlTotal(); }
+        }
+        function guardarRegla(k, v) { escribirReglas({ [k]: !!v }); }
+        function guardarReglaTurno(k, t, v) { escribirReglas({ [k]: Object.assign({}, reglas[k], { [t]: !!v }) }); }
+        function guardarDias() {
+            const dias = [0, 1, 2, 3, 4, 5, 6].filter(n => document.getElementById('rg-dia-' + n).checked);
+            if (!dias.length) { notificarFlash('ERROR', 'error', 'Marca al menos un día'); return pintarControlTotal(); }
+            escribirReglas({ diasServicio: dias });
+        }
+        async function guardarDuracion(t) {
+            if (!exigirAdmin()) return;
+            const seg = Math.round(parseFloat(document.getElementById('ct-dur-' + t).value) * 60);
+            if (!(seg >= 30 && seg <= 3600)) return notificarFlash('TIEMPO INVÁLIDO', 'error', 'Entre 0.5 y 60 minutos');
+            try { await fs.doc('turnos/' + t).update({ ventanaSeg: seg }); notificarFlash('GUARDADO', 'success', `${NOMBRE_T[t]}: ${seg / 60} min`); }
+            catch (e) { errorFirebase('No se guardó la duración', e); }
+        }
+        // Amplía SOLO la ronda en curso. Si el tiempo ya venció y aún no se sorteó, los minutos cuentan desde ahora.
+        async function ampliarTiempo(t, min) {
+            if (!exigirAdmin()) return;
+            try {
+                const ref = fs.doc('turnos/' + t);
+                await fs.runTransaction(async tx => {
+                    const d = (await tx.get(ref)).data();
+                    if (!d || d.estado !== 'recepcionando' || d.fecha !== getFechaID() || !d.inicioRecepcion) throw new Error('Ese turno no está recibiendo solicitudes (ábrelo primero).');
+                    const ini = d.inicioRecepcion.toMillis();
+                    const prev = (d.extraRonda && d.extraRonda.toMillis() === ini) ? (d.extraSeg || 0) : 0;
+                    const base = Math.max(ini + (d.ventanaSeg + prev) * 1000, Date.now() + serverTimeOffset);
+                    const extra = Math.ceil((base - ini) / 1000) + min * 60 - d.ventanaSeg;
+                    tx.update(ref, { extraSeg: extra, extraRonda: d.inicioRecepcion });
+                });
+                logSorteo(t, `Recepción ampliada +${min} min`);
+                notificarFlash('TIEMPO AMPLIADO', 'success', `+${min} min · ${NOMBRE_T[t]}`);
+            } catch (e) { errorFirebase('No se pudo ampliar', e); }
+        }
+
+        /* ---------- Sanciones ---------- */
+        async function cargarSuspendidos() {
+            const box = document.getElementById('ct-suspendidos'); box.innerHTML = vacioCT('Cargando…');
+            try {
+                const hoy = getFechaID();
+                const qs = await fs.collection('control').where('bloquea', '==', hoy).get();
+                const regs = qs.docs.map(x => Object.assign({ dni: x.id }, x.data())).filter(c => !c.perdonado);
+                const asis = new Set(), embarque = {}, nombres = {};
+                for (const f of [...new Set(regs.map(c => c.fecha))]) {
+                    (await fs.collection('asistencias').where('fecha', '==', f).get()).forEach(x => asis.add(x.id));
+                    (await fs.collection('viajes').where('fecha', '==', f).get()).forEach(x => { nombres[x.id] = x.data().nombre; });
+                    for (const t of TUR) embarque[f + '_' + t] = (await fs.doc(`embarques/${f}_${t}`).get()).exists;
+                }
+                ct.sus = regs.filter(c => !asis.has(c.fecha + '_' + c.dni) && embarque[c.fecha + '_' + c.turno]);
+                const aviso = reglas.suspension === false ? vacioCT('La suspensión está DESACTIVADA: nadie está bloqueado.') : '';
+                box.innerHTML = aviso || (ct.sus.length ? ct.sus.map(c => filaCT(nombres[`${c.fecha}_${c.turno}_${c.dni}`] || 'Estudiante', `DNI ${c.dni} · no abordó ${NOMBRE_T[c.turno]} del ${fechaCorta(c.fecha)}`,
+                    `<button class="ct-btn ct-verde" onclick="perdonar('${c.dni}')">Perdonar</button>`)).join('') : vacioCT('Nadie está suspendido hoy.'));
+            } catch (e) { box.innerHTML = vacioCT('No se pudo cargar.'); errorFirebase('No se pudieron leer las sanciones', e); }
+        }
+        async function perdonar(dni) {
+            if (!exigirAdmin()) return;
+            try { await fs.doc('control/' + dni).set({ perdonado: true }, { merge: true }); notificarFlash('PERDONADO', 'success', dni); cargarSuspendidos(); }
+            catch (e) { errorFirebase('No se pudo perdonar', e); }
+        }
+        async function perdonarTodos(cual) {
+            if (!exigirAdmin()) return;
+            const dnis = [...new Set((cual === 'hoy' ? ct.sus : listaPendientes()).map(x => x.dni))];
+            if (!dnis.length) return notificarFlash('SIN CAMBIOS', 'warning', 'No hay a quién perdonar');
+            const r = await Swal.fire({ title: `¿Perdonar a ${dnis.length} alumno(s)?`, icon: 'question', showCancelButton: true, confirmButtonText: 'Sí, perdonar', cancelButtonText: 'Cancelar', background: '#111', color: '#fff' });
+            if (!r.isConfirmed) return;
+            try {
+                const conControl = [];
+                await conLimite(dnis, async d => { if ((await fs.doc('control/' + d).get()).exists) conControl.push(d); });
+                await conLimite(conControl, d => fs.doc('control/' + d).set({ perdonado: true }, { merge: true }));
+                notificarFlash('LISTO', 'success', `${conControl.length} perdonado(s)`); cargarSuspendidos();
+            } catch (e) { errorFirebase('No se pudo perdonar', e); }
+        }
+
+        /* ---------- Reportes ---------- */
+        // DNIs con ticket en el último día con servicio anterior a "fecha" (máximo 7 días atrás).
+        async function ticketsUltimoServicio(fecha) {
+            for (let i = 1; i <= 7; i++) {
+                const qs = await fs.collection('viajes').where('fecha', '==', sumarDias(fecha, -i)).get();
+                if (!qs.empty) return new Set(qs.docs.map(x => x.data().dni));
+            }
+            return new Set();
+        }
+        async function armarReporte(fecha) {
+            const q = c => fs.collection(c).where('fecha', '==', fecha).get().then(s => s.docs.map(x => x.data()));
+            const [sol, via, asi, ctl, previos] = await Promise.all([q('solicitudes'), q('viajes'), q('asistencias'), fs.collection('control').where('fecha', '==', fecha).get(), ticketsUltimoServicio(fecha)]);
+            const emb = {}, rep = {};
+            for (const t of TUR) {
+                emb[t] = (await fs.doc(`embarques/${fecha}_${t}`).get()).exists;
+                const r = await fs.doc(`reportes/${fecha}_${t}`).get(); rep[t] = r.exists ? r.data() : null;
+            }
+            const asis = {}; asi.forEach(a => asis[a.dni] = a);
+            const pdni = {}; ctl.docs.forEach(x => { if (x.data().perdonado === true) pdni[x.id] = true; });
+            const filas = {};
+            sol.forEach(s => filas[s.turno + '|' + s.dni] = { s });
+            via.forEach(v => { (filas[v.turno + '|' + v.dni] = filas[v.turno + '|' + v.dni] || {}).v = v; });
+            const cupos = Number(configGlobal.cupos) || 40;
+            const detalle = Object.keys(filas).map(k => {
+                const { s, v } = filas[k], x = s || v, a = asis[x.dni];
+                let sancion = '';
+                if (v && !a) sancion = pdni[x.dni] ? 'PERDONADO' : (emb[x.turno] ? 'SUSPENSIÓN ' + fechaCorta(siguienteDiaServicio(fecha)) : (fecha === getFechaID() ? 'PENDIENTE' : 'NO (turno sin escaneos)'));
+                if (reglas.suspension === false && sancion.startsWith('SUSP')) sancion = 'NO (suspensión desactivada)';
+                return {
+                    turnoKey: x.turno, orden: v ? Number(v.orden) : 9999,
+                    Turno: NOMBRE_T[x.turno] || x.turno, DNI: x.dni, 'Código': (s && s.codigo) || '', Estudiante: x.nombre || '', Facultad: (s && s.facultad) || '',
+                    'Hora solicitud': s ? hhmm(s.ts) : '', Resultado: v ? (Number(v.orden) <= cupos ? 'ASIENTO' : 'DE PIE') : 'SIN CUPO', 'N°': v ? Number(v.orden) : '',
+                    'Tuvo ticket el día anterior': previos.has(x.dni) ? 'SÍ' : 'NO', 'Abordó': v ? (a ? 'SÍ' : 'NO') : '', 'Hora escaneo': a ? (a.hora || hhmm(a.ts)) : '', 'Escaneado por': a ? a.delegado : '', 'Sanción': sancion
+                };
+            }).sort((a, b) => TUR.indexOf(a.turnoKey) - TUR.indexOf(b.turnoKey) || a.orden - b.orden || a.Estudiante.localeCompare(b.Estudiante));
+            const resumen = TUR.map(t => {
+                const f = detalle.filter(d => d.turnoKey === t), conT = f.filter(d => d.Resultado !== 'SIN CUPO'), r = rep[t];
+                return { Fecha: fechaCorta(fecha), Turno: NOMBRE_T[t], Solicitudes: f.filter(d => d['Hora solicitud']).length, Tickets: conT.length,
+                    'Sin cupo': f.length - conT.length, 'Con prioridad': conT.filter(d => d['Tuvo ticket el día anterior'] === 'NO').length,
+                    'Abordaron': conT.filter(d => d['Abordó'] === 'SÍ').length, 'No abordaron': conT.filter(d => d['Abordó'] === 'NO').length,
+                    'Sanciones': f.filter(d => d['Sanción'].startsWith('SUSP')).length,
+                    'Sorteo': r ? `${r.modo === 'auto' ? 'Automático' : 'Manual'} · ${hhmm(r.ts)} · ${r.por}${r.prioridad ? '' : ' · sin prioridad'}` : '—' };
+            });
+            detalle.forEach(d => { delete d.turnoKey; delete d.orden; });
+            return { resumen, detalle };
+        }
+        async function verReporte() {
+            if (!exigirAdmin()) return;
+            const f = document.getElementById('ct-rep-fecha').value, box = document.getElementById('ct-reporte'); if (!f) return;
+            box.innerHTML = vacioCT('Generando…');
+            try {
+                const { resumen } = await armarReporte(f);
+                const cols = Object.keys(resumen[0]).filter(c => c !== 'Fecha');
+                box.innerHTML = `<table class="ct-tabla"><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${resumen.map(r => `<tr>${cols.map(c => `<td>${escHtml(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+            } catch (e) { box.innerHTML = ''; errorFirebase('No se pudo generar el reporte', e); }
+        }
+        async function descargarReporte() {
+            if (!exigirAdmin()) return;
+            const f = document.getElementById('ct-rep-fecha').value; if (!f) return;
+            try {
+                notificarFlash('PROCESANDO...', 'success', 'Preparando reporte');
+                const { resumen, detalle } = await armarReporte(f);
+                if (!detalle.length) return Swal.fire({ icon: 'info', title: 'Sin datos', text: 'No hay solicitudes ni tickets en esa fecha.', background: '#111', color: '#fff' });
+                if (!window.XLSX) throw new Error('No cargó la librería de Excel. Revisa tu conexión y recarga.');
+                const wb = XLSX.utils.book_new();
+                const hoja = (datos, nombre) => { const h = XLSX.utils.json_to_sheet(datos); h['!cols'] = Object.keys(datos[0]).map(k => ({ wch: Math.min(45, Math.max(k.length, ...datos.map(d => String(d[k]).length)) + 2) })); XLSX.utils.book_append_sheet(wb, h, nombre); };
+                hoja(resumen, 'Resumen'); hoja(detalle, 'Detalle');
+                const sanc = detalle.filter(d => d['Abordó'] === 'NO'); if (sanc.length) hoja(sanc, 'No abordaron');
+                XLSX.writeFile(wb, `Reporte_UNAC_${f}.xlsx`);
+            } catch (e) { errorFirebase('No se pudo descargar', e); }
+        }
+
+        /* ---------- Reinicios (solo administrador) ---------- */
+        async function borrarDelDia(fecha, turno) {
+            let paso = '';
+            const consulta = async c => (await fs.collection(c).where('fecha', '==', fecha).get()).docs.filter(x => !turno || x.data().turno === turno);
+            try {
+                const turnos = turno ? [turno] : TUR;
+                paso = 'leer tickets'; const viajes = await consulta('viajes');
+                paso = 'borrar escaneos';
+                let asis = (await fs.collection('asistencias').where('fecha', '==', fecha).get()).docs;
+                if (turno) { const d = new Set(viajes.map(x => x.data().dni)); asis = asis.filter(x => d.has(x.data().dni)); }
+                await conLimite(asis, x => x.ref.delete());
+                paso = 'borrar solicitudes'; await conLimite(await consulta('solicitudes'), x => x.ref.delete());
+                paso = 'borrar control de abordaje'; await conLimite(await consulta('control'), x => x.ref.delete());
+                paso = 'borrar tickets'; await conLimite(viajes, x => x.ref.delete());
+                for (const col of ['sorteos', 'resumen', 'embarques', 'reportes']) { paso = 'borrar ' + col; await Promise.all(turnos.map(t => fs.doc(`${col}/${fecha}_${t}`).delete())); }
+                paso = 'cerrar turnos';
+                const del = firebase.firestore.FieldValue.delete();
+                for (const t of turnos) {
+                    const ref = fs.doc('turnos/' + t), s = await ref.get(), base = { estado: 'cerrado', fecha };
+                    if (!s.exists) await ref.set(Object.assign({ ventanaSeg: 120, cupos: 40 }, base));
+                    else await ref.update(Object.assign({ inicioRecepcion: del, sorteoTs: del, extraSeg: del, extraRonda: del }, base));
+                    sorteadoCache[t] = null; abriendo[t] = 0;
+                }
+            } catch (e) { throw Object.assign(new Error(`Falló al ${paso}: ${(e && (e.code || e.message)) || e}`), { code: e && e.code }); }
+        }
+        async function confirmarReset(titulo, texto) {
+            const r = await Swal.fire({ title: titulo, text: texto, icon: 'warning', input: 'text', inputPlaceholder: 'Escribe RESET para confirmar', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#374151', confirmButtonText: 'RESETEAR', cancelButtonText: 'Cancelar', background: '#111', color: '#fff',
+                preConfirm: v => { if (String(v).trim().toUpperCase() !== 'RESET') { Swal.showValidationMessage('Escribe RESET'); return false; } return true; } });
+            return r.isConfirmed;
+        }
+        async function reiniciarFirebase() {
+            if (!exigirAdmin()) return;
+            if (!await confirmarReset('¿REINICIO TOTAL?', 'Borra las solicitudes, tickets, escaneos y reportes de HOY en los 3 turnos. No toca alumnos, bloqueados, delegados ni la configuración.')) return;
+            try {
+                await borrarDelDia(getFechaID(), null);
+                notificarFlash('SISTEMA REINICIADO', 'success', 'Todo en 0');
+                setTimeout(() => location.reload(), 1500);
+            } catch (e) {
+                console.error(e);
+                Swal.fire({ icon: 'error', title: 'No se completó el reset', text: e.message + (e.code === 'permission-denied' ? ' — publica las reglas nuevas y revisa staff/{tu UID} (rol admin, activo true).' : ''), background: '#111', color: '#fff' });
+            }
+        }
+        async function reiniciarTurno(t) {
+            if (!exigirAdmin()) return;
+            if (!await confirmarReset(`¿Reset de ${NOMBRE_T[t]}?`, 'Borra solo las solicitudes, tickets, escaneos y reporte de HOY de este turno.')) return;
+            try { await borrarDelDia(getFechaID(), t); notificarFlash('TURNO REINICIADO', 'success', NOMBRE_T[t]); actualizarListaMaestraEnVivo(); cargarSuspendidos(); }
+            catch (e) { errorFirebase('No se completó el reset del turno', e); }
+        }
+
         // EVALUACIÓN DE APERTURAS (SÓLO ABRE AUTO, NO BORRA NADA)
         function evaluarTurnosAutomaticos() {
             if (!configCargada) return;
@@ -1099,7 +1545,7 @@ html{background:#050505!important}body{background:transparent!important}
             el.style.color = color || '#9ca3af';
         }
         function abrirProgramados() {
-            if (!configCargada) return;
+            if (!configCargada || !reglasCargadas) return;
             const hoy = getFechaID();
             const nowMs = Date.now() + serverTimeOffset;
             const iniDia = nowMs - ((nowMs - 18000000) % 86400000);
@@ -1107,6 +1553,7 @@ html{background:#050505!important}body{background:transparent!important}
             ['tarde1', 'tarde2', 'noche'].forEach(t => {
                 if (!misPermisos.includes(t)) return;
                 const h = configGlobal[`hora_${t}`];
+                if (!turnoActivado(t)) { pintarAuto(t, 'Turno desactivado por el administrador', '#f87171'); return; }
                 if (!configGlobal[`prog_${t}`] || !h) { pintarAuto(t, ''); return; }
                 const hm = parseInt(h.split(':')[0], 10) * 60 + parseInt(h.split(':')[1], 10);
                 let fin = hm + VENTANA_AUTO_MIN;
@@ -1165,7 +1612,7 @@ html{background:#050505!important}body{background:transparent!important}
                             .catch(err => console.warn('No se pudo corregir el contador de ' + t + ':', err && (err.code || err.message)));
                     }, 800);
                 };
-                e.fnS = sn => { e.n = sn.numChildren(); reconciliar(); };
+                e.fnS = sn => { e.n = sn.numChildren(); reconciliar(); pintarResumenAdmin(); };
                 e.fnC = sn => { e.pub = Number(sn.val()) || 0; reconciliar(); };
                 contSol[t] = e;
                 e.refS.on('value', e.fnS, err => console.warn('Solicitudes ' + t + ':', err && (err.code || err.message)));
@@ -1188,19 +1635,25 @@ html{background:#050505!important}body{background:transparent!important}
                 }
 
                 const now = new Date(Date.now() + serverTimeOffset).getTime();
-                let diff = (inicioTimestamp + 120000) - now; // 120000 = 2 Minutos
+                let diff = finRecepcion(turno) - now;   // tiempo base + ampliación
 
-                if (diff <= 0) {
+                if (diff <= -3000 && !sorteoAutomatico(turno)) {
+                    timerEl.innerText = "TIEMPO CUMPLIDO · SORTEO MANUAL";
+                    timerEl.style.fontSize = "13px";
+                    timerEl.style.color = "#ef4444";
+                } else if (diff <= -3000) {
                     detenerCronometro(turno);
                     timerEl.innerText = "00:00";
                     timerEl.style.color = "#ef4444";
                     
-                    if (configGlobal[`${turno}_estado`] === 'recepcionando') {
+                    if (reglasCargadas && configGlobal[`${turno}_estado`] === 'recepcionando') {
                         // La protección contra doble ejecución es drawing[turno] dentro de ejecutarSorteoJusto.
                         // (Antes se marcaba 'procesando' solo en local: si el bloqueo en Firebase fallaba, el panel dejaba de reintentar y el turno quedaba colgado.)
-                        ejecutarSorteoJusto(turno);
+                        ejecutarSorteoJusto(turno, true);
                     }
                 } else {
+                    diff = Math.max(0, diff);
+                    timerEl.style.color = "#facc15";
                     timerEl.style.fontSize = "28px";
                     let m = Math.floor(diff / 60000).toString().padStart(2, '0');
                     let s = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
@@ -1296,7 +1749,8 @@ html{background:#050505!important}body{background:transparent!important}
                     badge.className = 'badge-status badge-off'; 
                     badge.innerText = '🔴 CERRADO';
                     
-                    btnAbrir.style.display = 'flex';
+                    btnAbrir.style.display = turnoActivado(t) ? 'flex' : 'none';
+                    if (!turnoActivado(t)) badge.innerText = '⛔ DESACTIVADO';
                     btnSortear.style.display = 'none';
                     btnCerrar.style.display = 'none';
 
@@ -1304,14 +1758,18 @@ html{background:#050505!important}body{background:transparent!important}
                     timerEl.style.display = 'none';
                 }
             });
+            pintarResumenAdmin(); pintarControlTotal();
         }
 
         function cambiarEstadoTurno(t, accion) {
             let estadoActual = configGlobal[`${t}_estado`] || 'cerrado';
 
             if (accion === 'recepcionando') {
+                if (!turnoActivado(t)) return notificarFlash('TURNO DESACTIVADO', 'error', 'El administrador lo desactivó');
+                if (estadoActual !== 'cerrado') return notificarFlash('NO SE PUDO ABRIR', 'error', 'Primero cierra o reinicia el turno');
+                const dur = Number(configGlobal[`${t}_ventana`]) || 120;
                 Swal.fire({
-                    title: '¿Abrir Recepción?', text: 'Se abrirá la ventana para recibir solicitudes por 2 minutos.', icon: 'question',
+                    title: '¿Abrir Recepción?', text: `Se abrirá la ventana para recibir solicitudes por ${Math.floor(dur / 60)} min ${dur % 60} s.`, icon: 'question',
                     showCancelButton: true, confirmButtonColor: '#10b981', confirmButtonText: 'Sí, Abrir', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
                 }).then((res) => {
                     if(res.isConfirmed) {
@@ -1323,6 +1781,7 @@ html{background:#050505!important}body{background:transparent!important}
                 });
             } 
             else if (accion === 'sortear') {
+                if (estadoActual === 'cerrado') return notificarFlash('SIN RECEPCIÓN', 'error', 'Ese turno está cerrado');
                 if (estadoActual === 'sorteado') {
                     return Swal.fire({title: 'Ya Sorteado', text: 'El sorteo para este turno ya se realizó y no se puede repetir.', icon: 'error', background: '#111', color: '#fff'});
                 }
@@ -1376,7 +1835,7 @@ html{background:#050505!important}body{background:transparent!important}
         //  1) Cierra la recepción (procesando)  2) lee solicitudes  3) primero los que NO tuvieron ticket el último día con servicio,
         //  luego se completa con los que sí  4) guarda los tickets  5) publica "sorteado".
         // Es idempotente: si dos paneles lo ejecutan a la vez, producen el mismo resultado y no se duplica nada.
-        async function ejecutarSorteoJusto(turno) {
+        async function ejecutarSorteoJusto(turno, automatico = false) {
             if (drawing[turno]) return;
             drawing[turno] = true;
             drawingSince[turno] = Date.now();
@@ -1393,6 +1852,15 @@ html{background:#050505!important}body{background:transparent!important}
                 logSorteo(turno, `Estado actual en la base: ${actual}`);
                 if (actual === 'sorteado') { logSorteo(turno, 'Ya estaba sorteado'); return; }
                 if (actual !== 'recepcionando' && actual !== 'procesando') { logSorteo(turno, 'El turno no está en recepción: no se sortea'); return; }
+                if (automatico && actual === 'recepcionando') {
+                    // Se vuelve a leer del servidor: el tiempo pudo haberse ampliado o el sorteo automático apagado.
+                    const d = (await conTimeout(fs.doc('turnos/' + turno).get({ source: 'server' }), 12000, paso)).data() || {};
+                    const r = (await conTimeout(fs.doc('config/reglas').get({ source: 'server' }), 12000, paso).catch(() => null));
+                    if (r && r.exists && fusionarReglas(r.data()).sorteoAuto[turno] === false) { logSorteo(turno, 'Sorteo automático desactivado'); return; }
+                    const ini = ms(d.inicioRecepcion) || 0;
+                    const extra = (d.extraRonda && ms(d.extraRonda) === ini) ? (d.extraSeg || 0) : 0;
+                    if (ini && Date.now() + serverTimeOffset < ini + ((d.ventanaSeg || 120) + extra) * 1000) { logSorteo(turno, 'Aún queda tiempo (recepción ampliada)'); return; }
+                }
                 if (actual === 'recepcionando') await conTimeout(estadoRef.set('procesando'), 12000, paso);
                 logSorteo(turno, 'Recepción cerrada (procesando)');
 
@@ -1405,7 +1873,7 @@ html{background:#050505!important}body{background:transparent!important}
                     notificarFlash('SORTEO PUBLICADO', 'success', 'Este turno ya estaba sorteado');
                     return;
                 }
-                notificarFlash('CALCULANDO...', 'warning', 'Prioridad a quienes no fueron sentados ayer');
+                notificarFlash('CALCULANDO...', 'warning', reglas.prioridad !== false ? 'Prioridad a quienes no tuvieron ticket ayer' : 'Sorteo sin prioridad');
 
                 paso = 'leer solicitudes';
                 const snapSol = await conTimeout(db.ref(`sistema/solicitudes/${fechaID}/${turno}`).once('value'), 20000, paso);
@@ -1419,7 +1887,7 @@ html{background:#050505!important}body{background:transparent!important}
                 logSorteo(turno, `Solicitudes recibidas: ${Object.keys(solicitudesTodas).length}`);
 
                 paso = 'leer bloqueados e historial';
-                const fechasPrevias = [1, 2, 3, 4, 5, 6, 7].map(getFechaHaceID);
+                const fechasPrevias = [1, 2, 3, 4, 5, 6, 7].map(n => sumarDias(fechaID, -n));
                 const [baneados, ...snapsPrevios] = await Promise.all([
                     conTimeout(db.ref('sistema/baneados').once('value'), 10000, 'leer bloqueados').then(sn => sn.val() || {}).catch(() => ({})),
                     ...fechasPrevias.map(f => conTimeout(db.ref(`sistema/viajes/${f}`).once('value'), 10000, 'leer historial ' + f).catch(() => null))
@@ -1447,10 +1915,11 @@ html{background:#050505!important}body{background:transparent!important}
                     dni,
                     data: solicitudes[dni] || {},
                     tuvoTicketAyer: dnisConTicketAyer.has(dni),
+                    relegado: reglas.prioridad !== false && dnisConTicketAyer.has(dni),
                     puntaje: hash32(semilla + '|' + dni)
                 }));
                 // 1º los que NO tuvieron ticket ayer, 2º los que sí; dentro de cada grupo, orden aleatorio determinista.
-                arrayCompetencia.sort((a, b) => Number(a.tuvoTicketAyer) - Number(b.tuvoTicketAyer) || a.puntaje - b.puntaje || (a.dni < b.dni ? -1 : 1));
+                arrayCompetencia.sort((a, b) => Number(a.relegado) - Number(b.relegado) || a.puntaje - b.puntaje || (a.dni < b.dni ? -1 : 1));
 
                 const cuposDisponibles = Math.max(0, Number(configGlobal.cupos) || 40);
                 const ganadores = arrayCompetencia.slice(0, cuposDisponibles);
@@ -1491,6 +1960,11 @@ html{background:#050505!important}body{background:transparent!important}
 
                 const priorizados = ganadores.filter(g => !g.tuvoTicketAyer).length;
                 const conTicketAyer = ganadores.length - priorizados;
+                await fs.doc(`reportes/${fechaID}_${turno}`).set({
+                    fecha: fechaID, turno, solicitudes: Object.keys(solicitudesTodas).length, bloqueados: excluidosPorBaneo, cupos: cuposDisponibles,
+                    tickets: ganadores.length, priorizados, repetidores: conTicketAyer, sinCupo: arrayCompetencia.length - ganadores.length,
+                    prioridad: reglas.prioridad !== false, modo: automatico ? 'auto' : 'manual', por: delegadoActivo, ts: FVts()
+                }).catch(e => logSorteo(turno, `No se guardó el reporte: ${e.code || e.message}`));
                 const resultado = Swal.fire({
                     title: '¡Sorteo finalizado!',
                     html: `Tickets asignados: <b>${ganadores.length}</b><br>Sin ticket el último día (prioridad): <b>${priorizados}</b><br>Completados con quienes sí tuvieron ticket: <b>${conTicketAyer}</b>${excluidosPorBaneo > 0 ? `<br>DNI bloqueados excluidos: <b>${excluidosPorBaneo}</b>` : ''}<br><br>Turno bloqueado para evitar un segundo sorteo.`,
@@ -1515,6 +1989,7 @@ html{background:#050505!important}body{background:transparent!important}
 
         function iniciarSistema() {
             document.getElementById('header-user-dni').innerText = `DNI: ${delegadoActivo}`;
+            escucharReglas();
 
             db.ref(`sistema/delegados_auth/sesiones/${delegadoActivo}/token`).on('value', snap => {
                 const firebaseToken = snap.val();
@@ -1532,6 +2007,9 @@ html{background:#050505!important}body{background:transparent!important}
                 misPermisos = ['tarde1', 'tarde2', 'noche'];
                 document.getElementById('master-control-btn').classList.remove('hidden');
                 document.getElementById('master-extra-btns').classList.remove('hidden');
+                document.getElementById('admin-resumen').classList.remove('hidden');
+                // Primera vez: se crea la configuración con todas las reglas activadas.
+                (async () => { try { const r = fs.doc('config/reglas'); if (!(await r.get()).exists) await r.set(Object.assign({}, REGLAS_DEF, { ts: FVts() })); } catch (e) { console.warn('config/reglas:', e); } })();
                 
                 fs.collection('staff').where('rol', '==', 'delegado').onSnapshot(snap => {
                     subDelegadosData = {};
@@ -1539,7 +2017,7 @@ html{background:#050505!important}body{background:transparent!important}
                     renderListaDelegados();
                 });
                 // Primera vez: el administrador crea los 3 documentos de turno que leen los alumnos.
-                TUR.forEach(async tt => { try { const r = fs.doc('turnos/' + tt); if (!(await r.get()).exists) await r.set({ estado: 'cerrado', fecha: getFechaID(), ventanaSeg: 130, cupos: 40 }); } catch (_) {} });
+                TUR.forEach(async tt => { try { const r = fs.doc('turnos/' + tt); if (!(await r.get()).exists) await r.set({ estado: 'cerrado', fecha: getFechaID(), ventanaSeg: 120, cupos: 40 }); } catch (_) {} });
 
                 actualizarUI_Tarjetas();
             } else {
@@ -1592,6 +2070,7 @@ html{background:#050505!important}body{background:transparent!important}
                 configGlobal.noche_estado_raw = d.noche_estado || 'cerrado'; configGlobal.noche_fecha = d.noche_fecha || ''; configGlobal.noche_estado = estadoEfectivo(d.noche_estado, d.noche_fecha);
                 configGlobal.limite_noche = d.limite_noche || '';
                 configGlobal.noche_inicio_recepcion = d.noche_inicio_recepcion || 0;
+                TUR.forEach(t => { configGlobal[t + '_ventana'] = d[t + '_ventana'] || 120; configGlobal[t + '_extra'] = d[t + '_extra'] || 0; });
 
                 // Última hora de sorteo de cada turno.
                 configGlobal.tarde1_sorteo_ts = d.tarde1_sorteo_ts || 0;
@@ -1844,6 +2323,15 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         async function onScanSuccess(text) {
+            if (isScannerCooldown) return;
+            try { await procesarEscaneo(text); }
+            catch (e) {
+                console.error('Escaneo:', e);
+                notificarFlash('NO SE REGISTRÓ', 'error', 'Revisa la conexión y vuelve a escanear');
+                isScannerCooldown = false; document.getElementById('scanner-cooldown-overlay').style.display = 'none';
+            }
+        }
+        async function procesarEscaneo(text) {
             if (isScannerCooldown) return; 
             isScannerCooldown = true; document.getElementById('scanner-cooldown-overlay').style.display = 'flex'; 
             
@@ -1899,6 +2387,8 @@ html{background:#050505!important}body{background:transparent!important}
             if(snapAsis.exists()) { notificarFlash("YA ESCANEADO", "warning", "El alumno ya subió al bus"); if(soundError.readyState) soundError.play(); return liberarCamara(); }
 
             await db.ref(`sistema/asistencias/${fechaHoy}/${dniScanned}`).set({ nombre: nombreAlumno, hora: new Date().toLocaleTimeString(), delegado: delegadoActivo });
+            // Marca que en este turno sí se escaneó: solo así se sanciona a quienes no abordaron.
+            fs.doc(`embarques/${fechaHoy}_${turnoDelTicket}`).set({ ts: FVts() }).catch(e => console.warn('Marca de embarque:', e));
             soundOk.play(); notificarFlash("VERIFICADO ✅", "success", nombreAlumno); liberarCamara();
         }
 
@@ -1954,48 +2444,8 @@ html{background:#050505!important}body{background:transparent!important}
 
         async function borrarEscaneos() {
             if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return Swal.fire('Permiso Denegado', 'Solo el administrador principal puede borrar todos los escaneos.', 'error');
-            Swal.fire({ title: '¿Borrar Historial?', text: 'Se eliminarán todos los escaneos (asistencias) de hoy. Los tickets emitidos NO se borrarán.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#374151', confirmButtonText: 'Sí, borrar', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
-            }).then(async (result) => { if (result.isConfirmed) { await db.ref(`sistema/asistencias/${getFechaID()}`).remove(); notificarFlash("ESCANEOS BORRADOS", "success", "Historial limpio"); } });
-        }
-
-        async function reiniciarFirebase() {
-            if (delegadoActivo !== "71886034") {
-                return Swal.fire('Permiso Denegado', 'Solo el administrador principal (DNI 71886034) puede hacer un reinicio total de la base de datos.', 'error');
-            }
-
-            Swal.fire({ 
-                title: '¿REINICIO TOTAL?', 
-                text: '¡Peligro! Esto borrará TODOS los tickets, escaneos y SOLICITUDES de hoy en los 3 turnos.', 
-                icon: 'error', 
-                showCancelButton: true, 
-                confirmButtonColor: '#ef4444', 
-                cancelButtonColor: '#374151', 
-                confirmButtonText: 'RESETEAR SISTEMA', 
-                cancelButtonText: 'Cancelar', 
-                background: '#111', color: '#fff'
-            }).then(async (result) => {
-                if (result.isConfirmed) {
-                    try {
-                        const fecha = getFechaID(); 
-                        await db.ref(`sistema/viajes/${fecha}`).remove(); 
-                        await db.ref(`sistema/asistencias/${fecha}`).remove();
-                        await db.ref(`sistema/solicitudes/${fecha}`).remove();
-                        await db.ref(`sistema/contadores/${fecha}`).remove();
-                        
-                        // Cerrar los turnos activos en Firebase para que inicie limpio
-                        await db.ref('sistema/config').update({
-                            tarde1_estado: 'cerrado', tarde1_inicio_recepcion: 0, tarde1_sorteo_ts: 0,
-                            tarde2_estado: 'cerrado', tarde2_inicio_recepcion: 0, tarde2_sorteo_ts: 0,
-                            noche_estado: 'cerrado', noche_inicio_recepcion: 0, noche_sorteo_ts: 0
-                        });
-
-                        notificarFlash("SISTEMA REINICIADO", "success", "Todo en 0"); 
-                        setTimeout(() => location.reload(), 1500);
-                    } catch(error) {
-                        Swal.fire('Error Firebase', 'Tu cuenta no tiene permisos directos. Revisa las reglas en Firebase Console.', 'error');
-                    }
-                }
-            });
+            Swal.fire({ title: '¿Borrar Historial?', text: 'Se eliminarán todos los escaneos de hoy (y con ellos las sanciones que generarían). Los tickets emitidos NO se borrarán.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#374151', confirmButtonText: 'Sí, borrar', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
+            }).then(async (result) => { if (result.isConfirmed) { try { const f = getFechaID(); await db.ref(`sistema/asistencias/${f}`).remove(); await Promise.all(TUR.map(t => fs.doc(`embarques/${f}_${t}`).delete())); } catch (e) { return errorFirebase('No se pudieron borrar los escaneos', e); } notificarFlash("ESCANEOS BORRADOS", "success", "Historial limpio"); } });
         }
 
         function renderHistorial(lista) {
@@ -2237,7 +2687,7 @@ html{background:#050505!important}body{background:transparent!important}
         // VIGILANTE: dispara el sorteo apenas pasan los 2 minutos, usando la hora del servidor.
         function tickSorteo() {
             try { pintarMotor(); } catch (_) {}
-            if (!configCargada) return;
+            if (!configCargada || !reglasCargadas) return;
             try { abrirProgramados(); } catch (_) {}
             const now = Date.now() + serverTimeOffset;
             ['tarde1', 'tarde2', 'noche'].forEach(t => {
@@ -2249,9 +2699,9 @@ html{background:#050505!important}body{background:transparent!important}
                     if (configGlobal[`${t}_estado`] === 'procesando') db.ref(`sistema/config/${t}_estado`).set('recepcionando').catch(() => {});
                 }
                 if (configGlobal[`${t}_estado`] !== 'recepcionando') { tries[t] = 0; return; }
-                if (ini > 0 && now >= ini + 120000 && !drawing[t] && Date.now() - (lastTry[t] || 0) > ((tries[t] || 0) < 4 ? 6000 : 20000)) {
+                if (ini > 0 && sorteoAutomatico(t) && now >= finRecepcion(t) + 3000 && !drawing[t] && Date.now() - (lastTry[t] || 0) > ((tries[t] || 0) < 4 ? 6000 : 20000)) {
                     lastTry[t] = Date.now(); tries[t] = (tries[t] || 0) + 1;
-                    ejecutarSorteoJusto(t);
+                    ejecutarSorteoJusto(t, true);
                 }
             });
         }
