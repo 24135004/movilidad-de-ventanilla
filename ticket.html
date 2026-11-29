@@ -315,11 +315,17 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 this.soltarMiDia(); this._miClave = clave;
                 const mi = this.mi = { fecha: f, dni: dni, sol: {}, via: {}, asis: null, ctl: null, prev: null };
                 const oir = (ruta, fn) => this._miSubs.push(db.doc(ruta).onSnapshot(sn => { fn(sn); try { this.checkSchedules(); } catch (_) {} }, () => {}));
+                // El ticket y el escaneo solo se consultan si el alumno solicitó (ahorra lecturas).
+                const seguidos = {};
                 ['tarde1', 'tarde2', 'noche'].forEach(t => {
-                    oir('solicitudes/' + f + '_' + t + '_' + dni, sn => { mi.sol[t] = sn.exists; });
-                    oir('viajes/' + f + '_' + t + '_' + dni, sn => { mi.via[t] = sn.exists ? sn.data() : null; });
+                    oir('solicitudes/' + f + '_' + t + '_' + dni, sn => {
+                        mi.sol[t] = sn.exists;
+                        if (!sn.exists || seguidos[t]) return;
+                        seguidos[t] = true;
+                        oir('viajes/' + f + '_' + t + '_' + dni, v => { mi.via[t] = v.exists ? v.data() : null; });
+                        if (!seguidos.asis) { seguidos.asis = true; oir('asistencias/' + f + '_' + dni, a => { mi.asis = a.exists; }); }
+                    });
                 });
-                oir('asistencias/' + f + '_' + dni, sn => { mi.asis = sn.exists; });
                 oir('control/' + dni, sn => {
                     const c = mi.ctl = sn.exists ? sn.data() : null;
                     mi.prev = null;
@@ -425,12 +431,13 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 if (this._cntFecha === f) return;
                 this._cntFecha = f; this._cnt = {};
                 const leer = () => ['tarde1', 'tarde2', 'noche'].forEach(t => {
+                    if (document.hidden || this.est(t) === 'cerrado') return;
                     if (this.est(t) !== 'recepcionando' && this._cnt[t] !== undefined) return;
                     db.doc('resumen/' + f + '_' + t).get()
                         .then(sn => { this._cnt[t] = sn.exists ? (Number(sn.data().solicitudes) || 0) : 0; try { this.renderSolicitudes(); } catch (_) {} })
                         .catch(() => {});
                 });
-                leer(); clearInterval(this._cntTimer); this._cntTimer = setInterval(leer, 20000);
+                setTimeout(leer, 2500); clearInterval(this._cntTimer); this._cntTimer = setInterval(leer, 30000);
             },
             renderSolicitudes: function() {
                 const a = this.cntSol('tarde1'), b = this.cntSol('tarde2'), c = this.cntSol('noche');
@@ -443,22 +450,8 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 
             // ¿Este alumno ya envió su solicitud en la ronda actual? (lectura de UN solo nodo: solicitudes/fecha/turno/dni)
             verificarMisSolicitudes: function() {
-                if (!this.enPaso2()) return;
-                const dni = this.alumno.dni, fecha = hoyLima();
-                ['tarde1', 'tarde2', 'noche'].forEach(t => {
-                    const st = this.est(t);
-                    if (st !== 'recepcionando' && st !== 'procesando' && st !== 'sorteado') return;
-                    const k = this.keyRonda(t);
-                    if (this._consultando[k]) return;
-                    const previo = this._misSol[k];
-                    const reconsultar = previo === false && st === 'recepcionando' && (Date.now() - (this._ultCons[k] || 0) > 8000);
-                    if (previo !== undefined && !reconsultar) return;
-                    this._consultando[k] = true; this._ultCons[k] = Date.now();
-                    db.doc('solicitudes/' + fecha + '_' + t + '_' + dni).get()
-                        .then(sn => { this._misSol[k] = sn.exists; })
-                        .catch(() => {})
-                        .then(() => { this._consultando[k] = false; try { this.evaluarAvisoResultado(); } catch (e) {} });
-                });
+                if (!this.enPaso2() || !this.mi) return;
+                ['tarde1', 'tarde2', 'noche'].forEach(t => { if (this.mi.sol[t] !== undefined) this._misSol[this.keyRonda(t)] = this.mi.sol[t]; });
             },
 
             // Cuando el panel publica el sorteo y el alumno participó, se le avisa y se le lleva a su resultado (sin recargar nada).
@@ -493,7 +486,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 
                 this.listenFirebase();
                 // Sesión liviana: si la pestaña queda oculta más de 1 minuto se cortan las escuchas en vivo y se reanudan al volver.
-                let th; document.addEventListener('visibilitychange', () => { if (document.hidden) th = setTimeout(() => this.detenerFirebase(), 60000); else { clearTimeout(th); if (!(this._subs || []).length) this.listenFirebase(); } });
+                let th; document.addEventListener('visibilitychange', () => { if (document.hidden) th = setTimeout(() => this.detenerFirebase(), 180000); else { clearTimeout(th); if (!(this._subs || []).length) this.listenFirebase(); } });
 
                 // Actualiza cada segundo para que el cronómetro baje en vivo
                 setInterval(() => this.checkSchedules(), 1000);
@@ -527,8 +520,36 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             },
             detenerFirebase: function() { (this._subs || []).forEach(u => { try { u(); } catch (_) {} }); this._subs = []; this.soltarMiDia(); },
 
+            // Activación programada: si llegó la hora y nadie abrió el turno, esta página pide al servidor abrirlo.
+            // El servidor (reglas) decide: solo acepta si el admin lo programó y es la hora correcta.
+            _apertura: {},
+            intentarAperturaProgramada: function() {
+                ['tarde1', 'tarde2', 'noche'].forEach(t => {
+                    const c = this.config, min = c['prog_min_' + t];
+                    if (!c['prog_' + t] || typeof min !== 'number' || this.reglas.recepcion === false || !this.activado(t)) return;
+                    const f = hoyLima(), ahora = Date.now() + serverTimeOffset;
+                    const desde = Date.parse(f + 'T00:00:00-05:00') + min * 60000;
+                    const lim = c['limite_' + t] ? Date.parse(f + 'T' + c['limite_' + t] + ':00-05:00') : 0;
+                    if (ahora < desde + 1000 || ahora >= Math.min(desde + 3600000, lim > desde ? lim : Infinity)) return;
+                    if (this.est(t) !== 'cerrado' || (c[t + '_inicio_recepcion'] || 0) >= desde) return;
+                    const a = this._apertura[f + t] = this._apertura[f + t] || { n: 0, ts: 0 };
+                    if (a.n >= 4 || Date.now() - a.ts < 15000) return;
+                    a.n++; a.ts = Date.now();
+                    setTimeout(() => {
+                        if (this.est(t) !== 'cerrado') return;
+                        const ref = db.doc('turnos/' + t);
+                        db.runTransaction(async tx => {
+                            const d = (await tx.get(ref)).data();
+                            if (!d || (d.estado !== 'cerrado' && d.fecha === f)) return;
+                            tx.update(ref, { estado: 'recepcionando', fecha: f, inicioRecepcion: firebase.firestore.FieldValue.serverTimestamp() });
+                        }).catch(e => console.warn('Apertura programada ' + t + ':', e.code || e.message));
+                    }, Math.random() * 2500);
+                });
+            },
+
             checkSchedules: function() {
                 if (!this.config) return;
+                try { if ((this._subs || []).length && !document.hidden) this.intentarAperturaProgramada(); } catch (e) { console.warn('Programado:', e); }
                 this.engancharContadores();
 
                 this.currentTarde1Active = ['recepcionando','procesando','sorteado'].includes(this.est('tarde1'));
@@ -647,13 +668,21 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 const t0 = Date.now();
 
                 try {
-                    // Padrón + bloqueo en PARALELO (una sola espera de red en vez de dos seguidas).
-                    const lectura = Promise.all([
-                        db.doc('alumnos/' + dni).get(),
-                        db.doc('baneados/' + dni).get().catch(() => null)
+                    // Padrón + bloqueo en PARALELO, con 3 intentos si la red del alumno falla.
+                    const intentar = () => Promise.race([
+                        Promise.all([db.doc('alumnos/' + dni).get(), db.doc('baneados/' + dni).get().catch(() => null)]),
+                        new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('Tiempo agotado'), { code: 'tiempo-agotado' })), 10000))
                     ]);
-                    const tope = new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('Tiempo agotado'), { code: 'TIMEOUT' })), 12000));
-                    const [snap, banSnap] = await Promise.race([lectura, tope]);
+                    let datos = null;
+                    for (let n = 1; !datos; n++) {
+                        try { datos = await intentar(); }
+                        catch (e) {
+                            if (n >= 3 || e.code === 'permission-denied' || e.code === 'resource-exhausted') throw e;
+                            clearInterval(anim); msg.innerText = 'RED LENTA · REINTENTANDO (' + (n + 1) + ' DE 3)...';
+                            await new Promise(r => setTimeout(r, 800 * n + Math.random() * 700));
+                        }
+                    }
+                    const [snap, banSnap] = datos;
 
                     // Duración mínima del HUD para que no parpadee si la red es muy rápida.
                     const falta = 380 - (Date.now() - t0);
@@ -693,7 +722,10 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     setTimeout(() => this.initThree('globe-box-2'), 150);
                 } catch (err) {
                     console.error('startScan:', err);
-                    Swal.fire('Error de Conexión', 'No se pudo contactar con la base de datos. Revisa tu internet e inténtalo de nuevo.', 'error');
+                    const codigo = (err && (err.code || err.message)) || 'desconocido';
+                    Swal.fire('Error de Conexión', (codigo === 'resource-exhausted'
+                        ? 'El sistema alcanzó su límite diario de consultas. Avisa al administrador.'
+                        : 'No se pudo contactar con la base de datos. Revisa tu internet (prueba cambiar entre Wi-Fi y datos) e inténtalo de nuevo.') + ' [Código: ' + codigo + ']', 'error');
                 } finally {
                     clearInterval(anim);
                     overlay.style.display = 'none';
