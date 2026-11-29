@@ -1584,6 +1584,7 @@ html{background:#050505!important}body{background:transparent!important}
                 pintarAuto(t, `AUTO ${h} · activando…`, '#facc15');
                 abrirRecepcion(t)
                     .then(ok => { if (ok) logSorteo(t, 'Activación automática a la hora programada'); else abriendo[t] = 0; })
+                    .catch(e => { pintarAuto(t, `AUTO ${h} · Firebase la rechazó: ${(e && (e.code || e.message)) || e}`, '#f87171'); throw e; })
                     .catch(e => { logSorteo(t, 'Firebase rechazó la activación automática: ' + ((e && (e.code || e.message)) || e) + ' (reintento en 15 s)'); });
             });
         }
@@ -1887,27 +1888,16 @@ html{background:#050505!important}body{background:transparent!important}
                 logSorteo(turno, `Solicitudes recibidas: ${Object.keys(solicitudesTodas).length}`);
 
                 paso = 'leer bloqueados e historial';
-                const fechasPrevias = [1, 2, 3, 4, 5, 6, 7].map(n => sumarDias(fechaID, -n));
-                const [baneados, ...snapsPrevios] = await Promise.all([
+                // El historial se lee solo hasta el último día con servicio (antes se leían siempre los 7 días).
+                const [baneados, dnisConTicketAyer] = await Promise.all([
                     conTimeout(db.ref('sistema/baneados').once('value'), 10000, 'leer bloqueados').then(sn => sn.val() || {}).catch(() => ({})),
-                    ...fechasPrevias.map(f => conTimeout(db.ref(`sistema/viajes/${f}`).once('value'), 10000, 'leer historial ' + f).catch(() => null))
+                    conTimeout(ticketsUltimoServicio(fechaID), 20000, 'leer historial').catch(e => { logSorteo(turno, 'Sin historial: sorteo sin prioridad (' + (e.code || e.message) + ')'); return new Set(); })
                 ]);
 
                 const solicitudes = {};
                 Object.keys(solicitudesTodas).forEach(d => { if (!baneados[d]) solicitudes[d] = solicitudesTodas[d]; });
                 const excluidosPorBaneo = Object.keys(solicitudesTodas).length - Object.keys(solicitudes).length;
 
-                // Último día anterior con servicio (máx. 7 días atrás): quiénes tuvieron ticket.
-                const dnisConTicketAyer = new Set();
-                for (const snapPrev of snapsPrevios) {
-                    const v = (snapPrev && snapPrev.val()) || {};
-                    let hay = false;
-                    ['tarde1', 'tarde2', 'noche'].forEach(tn => {
-                        const regs = v[tn] && v[tn].registros ? v[tn].registros : {};
-                        Object.keys(regs).forEach(dni => { dnisConTicketAyer.add(dni); hay = true; });
-                    });
-                    if (hay) break;
-                }
                 logSorteo(turno, `Con ticket en el último día de servicio: ${dnisConTicketAyer.size} · bloqueados excluidos: ${excluidosPorBaneo}`);
 
                 const semilla = `${fechaID}|${turno}|${inicio}`;
