@@ -264,7 +264,7 @@ function render(al, v) {
   $('t-fecha').textContent = new Date().toLocaleDateString('es-PE', { ...z, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase();
   $('t-nom').textContent = al.estudiante || v.nombre || 'Estudiante UNAC';
   $('t-dni').textContent = dni; $('t-cod').textContent = al.codigo || 'S/C';
-  $('t-hora').textContent = v.ts ? v.ts.toDate().toLocaleTimeString('es-PE', { ...z, hour: '2-digit', minute: '2-digit' }) : '--:--';
+  $('t-hora').textContent = v.ts ? v.ts.toDate().toLocaleTimeString('es-PE', { ...z, hour: '2-digit', minute: '2-digit' }) : (v.hora || '--:--');
   $('t-turno').textContent = nomTurno;
   const orden = Number(v.orden) || 0; $('seat').textContent = String(orden).padStart(2, '0');
   if (orden > (Number(T.cupos) || 40)) {
