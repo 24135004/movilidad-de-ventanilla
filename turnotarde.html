@@ -172,6 +172,7 @@ html{background:#050505!important}body{background:transparent!important}
                                 </p>
                             </div>
                         </div>
+                        <div id="t-escaneo" class="hidden-section mt-4 p-4 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed" role="status"></div>
                     </div>
                 </div>
 
@@ -203,6 +204,13 @@ const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' })
 
 let cnt = 0, cntFecha = null, unsubC = null;
 let T = null, ronda = null, baneado = null, enviando = false, enviada = false, resultado = null, verif = false, unsub = null, actual = '';
+let reglas = {}, mi = { sol: {}, ctl: null, prev: null }; // interruptores del admin y situación de hoy
+const dur = () => ((T.ventanaSeg || 120) + ((T.extraRonda && T.inicioRecepcion && T.extraRonda.toMillis() === T.inicioRecepcion.toMillis()) ? (T.extraSeg || 0) : 0)) * 1000;
+const fin = () => T.inicioRecepcion.toMillis() + dur();
+const activado = () => !(reglas.habilitado && reglas.habilitado[turno] === false);
+const suspendido = () => { const c = mi.ctl; return reglas.suspension !== false && !!c && c.bloquea === hoy() && c.perdonado !== true && !!mi.prev && !mi.prev.asis && mi.prev.emb; };
+const otraSolicitud = () => reglas.unaPorDia === false ? null : (Object.keys(mi.sol).find(t => t !== turno && mi.sol[t]) || null);
+const diaCorto = f => f.split('-').reverse().join('/');
 const kSol = () => `unac_sol_${T ? T.fecha : ''}_${turno}_${ronda}_${dni}`;
 const estEf = () => (!T ? 'cerrado' : (T.estado !== 'cerrado' && T.fecha !== hoy()) ? 'cerrado' : T.estado);
 const idDoc = () => `${T.fecha}_${turno}_${dni}`;
@@ -226,11 +234,15 @@ function react() {
     const prog = T && T.progActiva === true && /^\d{2}:\d{2}$/.test(T.hora || '');
     return bloquear('TURNO CERRADO', 'fa-shield-halved', 'text-white', prog ? `El delegado activará este turno <b>automáticamente a las ${T.hora}</b>. Esta pantalla se actualiza sola.` : 'El delegado a cargo ha desactivado la emisión de tickets para este turno.', 'cerrado');
   }
-  if (actual === 'cerrado' || actual === 'res') liberar();
+  if (['cerrado', 'res', 'susp', 'otro'].includes(actual)) liberar();
   if (e === 'recepcionando') {
     const ya = enviada || S.getItem(kSol()) === 'true';
-    const venc = T.inicioRecepcion && Date.now() + off > T.inicioRecepcion.toMillis() + (T.ventanaSeg || 130) * 1000;
+    const venc = T.inicioRecepcion && Date.now() + off > fin();
+    if (!ya && suspendido()) return bloquear('SUSPENDIDO HOY', 'fa-user-clock', 'text-red-500', `Tuviste ticket el <b>${diaCorto(mi.ctl.fecha)}</b> y no fuiste escaneado por el delegado. Hoy no puedes solicitar tickets.`, 'susp');
+    const otro = otraSolicitud();
+    if (!ya && otro) return bloquear('YA SOLICITASTE HOY', 'fa-paper-plane', 'text-yellow-400', `Tu solicitud de hoy es para <b>${TURNOS[otro][0]}</b>. Solo se permite una solicitud por día.`, 'otro');
     if (ya) setBtn('SOLICITUD YA ENVIADA', false, GRIS);
+    else if (!activado() || reglas.recepcion === false) setBtn('RECEPCIÓN PAUSADA POR EL ADMINISTRADOR', false, GRIS);
     else if (venc) setBtn('RECEPCIÓN FINALIZADA · ESPERANDO SORTEO', false, GRIS);
     else setBtn('ENVIAR SOLICITUD DE CUPO', true, AMA);
   } else if (e === 'procesando') setBtn('SORTEO EN PROCESO...', false, CIAN);
@@ -275,6 +287,34 @@ function render(al, v) {
   new QRCode($('qr'), { text: `UNAC-V-${dni}-${letra}-${v.orden}`, width: 170, height: 170, colorDark: '#050505', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
   $('load').style.display = 'none'; $('step-1').classList.add('hidden-section'); $('step-3').classList.remove('hidden-section');
   parar(); window.scrollTo({ top: 0 });
+  vigilarEscaneo();
+}
+
+// Aviso obligatorio en el ticket: se pone verde en cuanto el delegado lo escanea.
+let unsubEsc = null, avisado = false;
+function vigilarEscaneo() {
+  if (unsubEsc || !T) return;
+  const f = T.fecha;
+  unsubEsc = db.doc(`asistencias/${f}_${dni}`).onSnapshot(sn => {
+    const el = $('t-escaneo'); el.classList.remove('hidden-section');
+    if (sn.exists) { el.className = 'mt-4 p-4 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed bg-green-100 border-green-500 text-green-800'; el.textContent = '✔ Abordaje verificado por el delegado'; return; }
+    const c = mi.ctl, cuando = (c && c.fecha === f) ? 'el ' + diaCorto(c.bloquea) : 'el siguiente día de servicio';
+    const msg = 'Tienes que ser escaneado por el delegado.' + (reglas.suspension !== false ? ` Caso contrario serás suspendido ${cuando} y no podrás solicitar tickets.` : '');
+    el.className = 'mt-4 p-4 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed bg-red-100 border-red-500 text-red-700'; el.textContent = '⚠ ' + msg;
+    if (!avisado) { avisado = true; swal({ title: '¡Tienes ticket hoy!', text: msg, icon: 'warning', confirmButtonText: 'ENTENDIDO' }); }
+  }, () => {});
+}
+
+function escucharMiDia() {
+  const f = hoy(), refrescar = () => { if (T) react(); };
+  db.doc('config/reglas').onSnapshot(sn => { reglas = sn.exists ? sn.data() : {}; refrescar(); }, () => {});
+  Object.keys(TURNOS).forEach(t => db.doc(`solicitudes/${f}_${t}_${dni}`).onSnapshot(sn => { mi.sol[t] = sn.exists; if (t !== turno) refrescar(); }, () => {}));
+  db.doc('control/' + dni).onSnapshot(sn => {
+    const c = mi.ctl = sn.exists ? sn.data() : null; mi.prev = null;
+    if (!c || c.bloquea !== f) return refrescar();
+    Promise.all([db.doc(`asistencias/${c.fecha}_${dni}`).get(), db.doc(`embarques/${c.fecha}_${c.turno}`).get()])
+      .then(r => { mi.prev = { asis: r[0].exists, emb: r[1].exists }; refrescar(); }).catch(() => {});
+  }, () => {});
 }
 
 function exito(ya) {
@@ -307,6 +347,11 @@ async function diagnostico() {
   try {
     const f = T.fecha;
     const [s, b, as, t] = await Promise.all([db.doc('solicitudes/' + idDoc()).get(), db.doc('baneados/' + dni).get(), db.doc(`asistencias/${f}_${dni}`).get(), db.doc('turnos/' + turno).get()]);
+    if (!s.exists && !b.exists) {
+      if (suspendido()) return react();
+      if (otraSolicitud()) return react();
+      if (reglas.recepcion === false || !activado()) return swal({ title: 'Recepción pausada', text: 'El administrador pausó las solicitudes.', icon: 'info' });
+    }
     if (s.exists) { enviada = true; S.setItem(kSol(), 'true'); return exito(true); }
     if (b.exists) { baneado = b.data(); return; }
     if (as.exists) return bloquear('YA ABORDASTE HOY', 'fa-bus', 'text-yellow-400', 'Tu DNI ya fue escaneado en la puerta del bus hoy, por eso no puedes enviar otra solicitud.', 'abordo');
@@ -334,7 +379,7 @@ function pintar() {
   if (!T) { $('diag').textContent = ''; return; }
   let t = `Turno: ${turno} · Estado: ${estEf()} · Fecha: ${T.fecha} · Solicitudes hoy: ${cnt}`;
   if (estEf() === 'recepcionando' && T.inicioRecepcion) {
-    const rest = T.inicioRecepcion.toMillis() + (T.ventanaSeg || 130) * 1000 - (Date.now() + off);
+    const rest = fin() - (Date.now() + off);
     if (rest > 0) t += ` · Cierra en ${String(Math.floor(rest / 60000)).padStart(2, '0')}:${String(Math.floor(rest % 60000 / 1000)).padStart(2, '0')}`;
   }
   $('diag').textContent = t;
@@ -377,10 +422,11 @@ function initThree() {
   $('title-turno').textContent = nomTurno; $('dni').value = dni;
   db.doc('baneados/' + dni).get().then(b => { if (b.exists) { baneado = b.data(); react(); } }).catch(() => {});
   suscribir();
+  escucharMiDia();
   setInterval(() => {
     if (expirada()) return;
     pintar();
-    if (T && estEf() === 'recepcionando' && T.inicioRecepcion && !enviada && Date.now() + off > T.inicioRecepcion.toMillis() + (T.ventanaSeg || 130) * 1000) react();
+    if (T && estEf() === 'recepcionando' && T.inicioRecepcion && !enviada && Date.now() + off > fin()) react();
   }, 1000);
 })();
 
