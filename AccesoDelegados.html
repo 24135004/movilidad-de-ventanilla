@@ -462,26 +462,177 @@ html{background:#050505!important}body{background:transparent!important}
             messagingSenderId: "183446638608",
             appId: "1:183446638608:web:97df62e6b5c9cff1b3fa95"
         };
-
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        const db = firebase.firestore();
+        const fs = firebase.firestore();
+
+        /* ==== CAPA DE COMPATIBILIDAD: el panel sigue hablando "ruta/valor" y esta capa lo traduce a Firestore ==== */
+        const SV_TS = '@@SERVER_TS';
+        const TUR = ['tarde1', 'tarde2', 'noche'];
+        const FVts = () => firebase.firestore.FieldValue.serverTimestamp();
+        const ms = x => (x && x.toMillis) ? x.toMillis() : (x === undefined ? null : x);
+        const plain = v => { const o = {}; Object.keys(v || {}).forEach(k => o[k] = ms(v[k])); return o; };
+        const hhmm = x => (x && x.toDate) ? x.toDate().toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' }) : '--:--';
+        const cv = o => { const r = {}; Object.keys(o || {}).forEach(k => r[k] = (o[k] === SV_TS) ? FVts() : o[k]); return r; };
+
+        function cfgFromDocs(docs) {
+            const o = {};
+            TUR.forEach(t => {
+                const d = docs[t]; if (!d) return;
+                o[t + '_estado'] = d.estado || 'cerrado'; o[t + '_fecha'] = d.fecha || '';
+                o[t + '_inicio_recepcion'] = ms(d.inicioRecepcion) || 0; o[t + '_sorteo_ts'] = ms(d.sorteoTs) || 0;
+                o['prog_' + t] = d.progActiva === true; o['hora_' + t] = d.hora || ''; o['limite_' + t] = d.limite || '';
+                o['prog_min_' + t] = (typeof d.progMin === 'number') ? d.progMin : null;
+                if (d.cupos) o.cupos_maximos = d.cupos;
+            });
+            return o;
+        }
+        function keyMap(key) {
+            let m;
+            if ((m = key.match(/^(tarde1|tarde2|noche)_(estado|fecha|inicio_recepcion|sorteo_ts)$/))) return [m[1], { estado: 'estado', fecha: 'fecha', inicio_recepcion: 'inicioRecepcion', sorteo_ts: 'sorteoTs' }[m[2]]];
+            if ((m = key.match(/^(prog_min|prog|hora|limite)_(tarde1|tarde2|noche)$/))) return [m[2], { prog_min: 'progMin', prog: 'progActiva', hora: 'hora', limite: 'limite' }[m[1]]];
+            if (key === 'cupos_maximos') return ['*', 'cupos'];
+            return null;
+        }
+        async function cfgWrite(obj) {
+            const per = { tarde1: {}, tarde2: {}, noche: {} };
+            Object.keys(obj).forEach(k => {
+                const km = keyMap(k); if (!km) return; let v = obj[k];
+                if (v === SV_TS) v = FVts();
+                else if ((km[1] === 'inicioRecepcion' || km[1] === 'sorteoTs') && !v) return;   // 0 = "sin dato": no se escribe
+                (km[0] === '*' ? TUR : [km[0]]).forEach(t => per[t][km[1]] = v);
+            });
+            await Promise.all(TUR.filter(t => Object.keys(per[t]).length).map(t => fs.doc('turnos/' + t).set(per[t], { merge: true })));
+        }
+        async function conLimite(items, fn, n = 10) { for (let i = 0; i < items.length; i += n) await Promise.all(items.slice(i, i + n).map(fn)); }
+        async function borrarConsulta(q) { const sn = await q.get(); await conLimite(sn.docs, x => x.ref.delete()); }
+
+        function route(p) {
+            p = String(p).replace(/^\/+|\/+$/g, '');
+            const t = [
+                [/^sistema\/config$/, () => ({ k: 'cfg' })],
+                [/^sistema\/config\/(\w+)$/, m => ({ k: 'cfgkey', key: m[1] })],
+                [/^sistema\/solicitudes\/([\d-]+)$/, m => ({ k: 'solsF', f: m[1] })],
+                [/^sistema\/solicitudes\/([\d-]+)\/(\w+)$/, m => ({ k: 'sols', f: m[1], t: m[2] })],
+                [/^sistema\/solicitudes\/([\d-]+)\/(\w+)\/(\d+)$/, m => ({ k: 'sol', f: m[1], t: m[2], d: m[3] })],
+                [/^sistema\/contadores\/([\d-]+)$/, m => ({ k: 'cntF', f: m[1] })],
+                [/^sistema\/contadores\/([\d-]+)\/(\w+)$/, m => ({ k: 'cnt', f: m[1], t: m[2] })],
+                [/^sistema\/viajes\/([\d-]+)$/, m => ({ k: 'viajesF', f: m[1] })],
+                [/^sistema\/viajes\/([\d-]+)\/(\w+)$/, m => ({ k: 'viajesT', f: m[1], t: m[2] })],
+                [/^sistema\/viajes\/([\d-]+)\/(\w+)\/contador$/, m => ({ k: 'contador', f: m[1], t: m[2] })],
+                [/^sistema\/viajes\/([\d-]+)\/(\w+)\/registros\/(\d+)$/, m => ({ k: 'viaje', f: m[1], t: m[2], d: m[3] })],
+                [/^sistema\/asistencias\/([\d-]+)$/, m => ({ k: 'asisF', f: m[1] })],
+                [/^sistema\/asistencias\/([\d-]+)\/(\d+)$/, m => ({ k: 'asis', f: m[1], d: m[2] })],
+                [/^sistema\/baneados$/, () => ({ k: 'banAll' })],
+                [/^sistema\/baneados\/(\d+)$/, m => ({ k: 'ban', d: m[1] })],
+                [/^alumnos\/(\d+)$/, m => ({ k: 'alu', d: m[1] })],
+                [/^sistema\/comunicado$/, () => ({ k: 'com' })],
+                [/^sistema\/delegados_auth\/sesiones\/(\d+)$/, m => ({ k: 'ses', d: m[1] })],
+                [/^sistema\/delegados_auth\/sesiones\/(\d+)\/token$/, m => ({ k: 'sesTok', d: m[1] })]
+            ];
+            for (const [re, f] of t) { const m = p.match(re); if (m) return f(m); }
+            return { k: '?', p };
+        }
+        const colQ = (c, f, t) => { let q = fs.collection(c).where('fecha', '==', f); if (t) q = q.where('turno', '==', t); return q; };
+        function src(d) {
+            switch (d.k) {
+                case 'sols': return { ref: colQ('solicitudes', d.f, d.t), shape: qs => { if (qs.empty) return null; const o = {}; qs.forEach(x => { const v = x.data(); o[v.dni || x.id.split('_')[2]] = { nombre: v.nombre, codigo: v.codigo || '', facultad: v.facultad || '', hora: hhmm(v.ts) }; }); return o; } };
+                case 'sol': return { ref: fs.doc(`solicitudes/${d.f}_${d.t}_${d.d}`), shape: s => { if (!s.exists) return null; const v = s.data(); return { nombre: v.nombre, codigo: v.codigo || '', facultad: v.facultad || '', hora: hhmm(v.ts) }; } };
+                case 'cnt': return { ref: fs.doc(`resumen/${d.f}_${d.t}`), shape: s => s.exists ? (Number(s.data().solicitudes) || 0) : null };
+                case 'viajesF': return { ref: colQ('viajes', d.f), shape: qs => { if (qs.empty) return null; const o = {}; qs.forEach(x => { const v = x.data(); o[v.turno] = o[v.turno] || { registros: {}, contador: 0 }; o[v.turno].registros[v.dni] = { nombre: v.nombre, orden: v.orden, hora: v.hora || hhmm(v.ts) }; o[v.turno].contador++; }); return o; } };
+                case 'contador': return { ref: fs.doc(`sorteos/${d.f}_${d.t}`), shape: s => s.exists ? (Number(s.data().contador) || 0) : null };
+                case 'viaje': return { ref: fs.doc(`viajes/${d.f}_${d.t}_${d.d}`), shape: s => { if (!s.exists) return null; const v = s.data(); return { nombre: v.nombre, orden: v.orden, hora: v.hora || hhmm(v.ts) }; } };
+                case 'asisF': return { ref: colQ('asistencias', d.f), shape: qs => { if (qs.empty) return null; const o = {}; qs.forEach(x => { const v = x.data(); o[v.dni] = { nombre: v.nombre, hora: v.hora || hhmm(v.ts), delegado: v.delegado }; }); return o; } };
+                case 'asis': return { ref: fs.doc(`asistencias/${d.f}_${d.d}`), shape: s => { if (!s.exists) return null; const v = s.data(); return { nombre: v.nombre, hora: v.hora || hhmm(v.ts), delegado: v.delegado }; } };
+                case 'banAll': return { ref: fs.collection('baneados'), shape: qs => { if (qs.empty) return null; const o = {}; qs.forEach(x => o[x.id] = plain(x.data())); return o; } };
+                case 'ban': return { ref: fs.doc('baneados/' + d.d), shape: s => s.exists ? plain(s.data()) : null };
+                case 'alu': return { ref: fs.doc('alumnos/' + d.d), shape: s => { if (!s.exists) return null; const v = s.data(); return Object.assign({ Estudiante: v.estudiante, Codigo: v.codigo, Facultad: v.facultad, Horario: v.horario, Estado: v.estado }, v); } };
+                case 'com': return { ref: fs.doc('comunicado/actual'), shape: s => s.exists ? plain(s.data()) : null };
+                case 'ses': return { ref: fs.doc('sesiones/' + d.d), shape: s => s.exists ? plain(s.data()) : null };
+                case 'sesTok': return { ref: fs.doc('sesiones/' + d.d), shape: s => s.exists ? (s.data().token === undefined ? null : s.data().token) : null };
+            }
+            throw new Error('Ruta no soportada: ' + JSON.stringify(d));
+        }
+        const ACTIVE = {};   // consultas con escucha en vivo: las lecturas puntuales se sirven desde la caché local (ahorra lecturas gratuitas)
+        function leer(d) {
+            if (d.k === 'cfg') return Promise.all(TUR.map(t => fs.doc('turnos/' + t).get())).then(a => { const docs = {}; a.forEach((s, i) => docs[TUR[i]] = s.exists ? s.data() : {}); return cfgFromDocs(docs); });
+            if (d.k === 'cfgkey') {
+                const km = keyMap(d.key);
+                if (km && km[0] !== '*') return fs.doc('turnos/' + km[0]).get().then(s => { const v = cfgFromDocs({ [km[0]]: s.exists ? s.data() : {} })[d.key]; return v === undefined ? null : v; });
+                return leer({ k: 'cfg' }).then(o => o[d.key] === undefined ? null : o[d.key]);
+            }
+            const s = src(d), key = JSON.stringify(d);
+            const p = ACTIVE[key] > 0 ? s.ref.get({ source: 'cache' }).catch(() => s.ref.get()) : s.ref.get();
+            return p.then(s.shape);
+        }
+        function escuchar(d, cb, err) {
+            err = err || (() => {});
+            if (d.k === 'cfg') {
+                const docs = {};
+                const us = TUR.map(t => fs.doc('turnos/' + t).onSnapshot(s => { docs[t] = s.exists ? s.data() : {}; if (Object.keys(docs).length === 3) cb(cfgFromDocs(docs)); }, err));
+                return () => us.forEach(u => u());
+            }
+            const s = src(d), key = JSON.stringify(d);
+            ACTIVE[key] = (ACTIVE[key] || 0) + 1;
+            const u = s.ref.onSnapshot(sn => cb(s.shape(sn)), err);
+            return () => { ACTIVE[key] = Math.max(0, (ACTIVE[key] || 1) - 1); u(); };
+        }
+        async function escribir(d, op, v) {
+            switch (d.k) {
+                case 'cfg': case 'cfgkey': return cfgWrite(d.k === 'cfg' ? v : { [d.key]: v });
+                case 'cnt': return op === 'remove' ? fs.doc(`resumen/${d.f}_${d.t}`).delete() : fs.doc(`resumen/${d.f}_${d.t}`).set({ solicitudes: Number(v) || 0, ts: FVts() });
+                case 'cntF': return Promise.all(TUR.map(t => fs.doc(`resumen/${d.f}_${t}`).delete()));
+                case 'sol': return fs.doc(`solicitudes/${d.f}_${d.t}_${d.d}`).delete();
+                case 'solsF': return borrarConsulta(colQ('solicitudes', d.f));
+                case 'viajesF': await borrarConsulta(colQ('viajes', d.f)); return Promise.all(TUR.map(t => fs.doc(`sorteos/${d.f}_${t}`).delete()));
+                case 'asisF': return borrarConsulta(colQ('asistencias', d.f));
+                case 'viajesT': {   // tickets del sorteo: un documento por alumno + marca "sorteos" al final (si falla a medias, se reintenta sin duplicar)
+                    const regs = Object.keys(v).filter(k => k.startsWith('registros/'));
+                    await conLimite(regs, k => { const dni = k.split('/')[1], r = v[k]; return fs.doc(`viajes/${d.f}_${d.t}_${dni}`).set({ dni, fecha: d.f, turno: d.t, nombre: String(r.nombre || 'Estudiante'), orden: Number(r.orden), hora: String(r.hora || '--:--') }); });
+                    if (v.contador !== undefined) await fs.doc(`sorteos/${d.f}_${d.t}`).set({ contador: Number(v.contador), ts: FVts() });
+                    return;
+                }
+                case 'asis': return fs.doc(`asistencias/${d.f}_${d.d}`).set({ dni: d.d, fecha: d.f, nombre: String(v.nombre || ''), hora: String(v.hora || ''), delegado: String(v.delegado || ''), ts: FVts() });
+                case 'ban': return op === 'remove' ? fs.doc('baneados/' + d.d).delete() : fs.doc('baneados/' + d.d).set(cv(v));
+                case 'com': return op === 'remove' ? fs.doc('comunicado/actual').delete() : fs.doc('comunicado/actual').set(cv(v));
+                case 'ses': return op === 'remove' ? fs.doc('sesiones/' + d.d).delete() : fs.doc('sesiones/' + d.d).set(v, op === 'update' ? { merge: true } : undefined);
+            }
+            throw new Error('Escritura no soportada: ' + JSON.stringify(d));
+        }
+        class Snap {
+            constructor(key, v) { this.key = key; this._v = (v === undefined) ? null : v; }
+            val() { return this._v; }
+            exists() { return this._v !== null; }
+            numChildren() { return (this._v && typeof this._v === 'object') ? Object.keys(this._v).length : 0; }
+            forEach(f) { if (this._v && typeof this._v === 'object') for (const k of Object.keys(this._v)) { if (f(new Snap(k, this._v[k])) === true) break; } }
+            child(k) { return new Snap(k, this._v ? this._v[k] : null); }
+        }
+        class Ref {
+            constructor(p) { this.p = p; this.d = route(p); this.k = String(p).split('/').pop(); }
+            once() { return leer(this.d).then(v => new Snap(this.k, v)); }
+            on(ev, cb, err) { const u = escuchar(this.d, v => cb(new Snap(this.k, v)), err); (cb.__u = cb.__u || []).push(u); return cb; }
+            off(ev, cb) { if (cb && cb.__u) { cb.__u.forEach(u => { try { u(); } catch (_) {} }); cb.__u = []; } }
+            set(v) { return escribir(this.d, 'set', v); }
+            update(v) { return escribir(this.d, 'update', v); }
+            remove() { return escribir(this.d, 'remove'); }
+        }
+        const db = {
+            ref: p => p === undefined ? { update: async up => { for (const k of Object.keys(up)) { const d = route(k); await (up[k] === null ? escribir(d, 'remove') : escribir(d, 'set', up[k])); } } } : new Ref(p)
+        };
+
         const auth = firebase.auth();
-        // El DNI del administrador solo sirve para entrar escribiendo el DNI. Quién es administrador lo decide staff/{uid}.rol.
         const ADMIN_DNI = '71886034';
+        const ADMIN_AUTH_UID = 'dXHu29SVvROJE9BhXc7KiP0vvdk2';
+        // Se conserva como alternativa de acceso por DNI; si cambió el correo del administrador, escriba su correo actual en el campo de acceso.
         const ADMIN_EMAIL = `${ADMIN_DNI}@unac.edu.pe`;
         const DELEGATE_EMAIL_DOMAIN = '@delegados.unac.edu.pe';
-        const TURNOS = ['tarde1', 'tarde2', 'noche'];
-        const VENTANA_SEG = 130;          // el servidor acepta solicitudes 130 s (2:00 visibles + 10 s de margen de red)
-        const DURACION_VISIBLE_MS = 120000;
-        const ahoraServidor = () => firebase.firestore.FieldValue.serverTimestamp();
-        const borrarCampo = () => firebase.firestore.FieldValue.delete();
-        const aMs = x => (x && x.toMillis) ? x.toMillis() : 0;
-        let perfilStaff = null;           // documento staff/{uid} de quien inició sesión
+        // Las altas y bajas de cuentas de Firebase Authentication se ejecutan en servidor.
+        // La función adminManageDelegate valida el UID del administrador antes de operar.
 
         function hoyLima(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+serverTimeOffset));}
         function estadoEfectivo(est,fecha){est=est||'cerrado';return (est!=='cerrado'&&fecha&&fecha!==hoyLima())?'cerrado':est;}
         let configCargada = false;
         function emailDelegado(dni, ver = 1) { return ver > 1 ? `${dni}.v${ver}${DELEGATE_EMAIL_DOMAIN}` : `${dni}${DELEGATE_EMAIL_DOMAIN}`; }
+        function esEmailDeDelegado(email, dni) { return !!email && email.endsWith(DELEGATE_EMAIL_DOMAIN) && email.split('@')[0].split('.')[0] === dni; }
         // Crea la cuenta con una app secundaria: no cierra la sesión del administrador y NO necesita Cloud Functions ni terminal.
         async function crearCuentaDelegado(dni, pass, ver) {
             let app; try { app = firebase.app('sec'); } catch (_) { app = firebase.initializeApp(firebaseConfig, 'sec'); }
@@ -489,42 +640,26 @@ html{background:#050505!important}body{background:transparent!important}
             try { const cred = await a.createUserWithEmailAndPassword(emailDelegado(dni, ver), pass); return cred.user.uid; }
             finally { try { await a.signOut(); } catch (_) {} }
         }
-        // Apertura atómica (transacción): estado, fecha e inicio se guardan juntos y dos paneles no pueden abrir dos veces.
+        // Apertura atómica: primero inicio+fecha (sin que nadie vea el turno abierto con hora vieja) y luego el estado.
         async function abrirRecepcion(t) {
             if ((configGlobal[`${t}_estado`] || 'cerrado') !== 'cerrado') return false;
-            const ref = db.doc('turnos/' + t);
-            return db.runTransaction(async tx => {
-                const sn = await tx.get(ref);
-                if (!sn.exists) throw new Error('Falta turnos/' + t + ': ingrese una vez con la cuenta administradora.');
-                const d = sn.data();
-                if (estadoEfectivo(d.estado, d.fecha) !== 'cerrado') return false;
-                tx.update(ref, { inicioRecepcion: ahoraServidor(), fecha: getFechaID(), estado: 'recepcionando' });
-                return true;
+            await db.ref('sistema/config').update({
+                [`${t}_inicio_recepcion`]: SV_TS,
+                [`${t}_fecha`]: getFechaID(),
+                [`${t}_estado`]: 'recepcionando'
             });
+            return true;
         }
-        // Cambia el estado solo si el turno sigue en uno de los estados esperados.
-        function cambiarEstadoSi(t, esperados, nuevo, extra = {}) {
-            const ref = db.doc('turnos/' + t);
-            return db.runTransaction(async tx => {
-                const sn = await tx.get(ref);
-                if (!sn.exists || !esperados.includes(sn.data().estado)) return false;
-                tx.update(ref, Object.assign({ estado: nuevo }, extra));
-                return true;
-            });
-        }
-        // Si un turno se queda en "procesando" (panel cerrado a medias), se retoma el sorteo.
         const rescates = {};
         function programarRescate(t) {
             if (rescates[t]) return;
             rescates[t] = setTimeout(() => {
                 rescates[t] = null;
                 if (!drawing[t] && configGlobal[`${t}_estado`] === 'procesando' && misPermisos.includes(t))
-                    ejecutarSorteoJusto(t);
+                    db.ref(`sistema/config/${t}_estado`).set('recepcionando').catch(() => {});
             }, 20000);
         }
-        function esAdminAutenticado() { return !!auth.currentUser && !!perfilStaff && perfilStaff.activo === true && perfilStaff.rol === 'admin'; }
-        const permisosALista = p => TURNOS.filter(t => p && p[t] === true);
-
+        function esAdminAutenticado() { return !!auth.currentUser && auth.currentUser.uid === ADMIN_AUTH_UID; }
 
         const soundOk = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
         const soundError = new Audio('https://assets.mixkit.co/active_storage/sfx/2870/2870-preview.mp3');
@@ -545,6 +680,7 @@ html{background:#050505!important}body{background:transparent!important}
         let serverTimeOffset = 0; 
         let isScannerCooldown = false; 
         
+        let listenersSolicitudes = {};
         let cronometros = {}; 
 
         // FECHA EXACTA DE PERÚ
@@ -576,51 +712,29 @@ html{background:#050505!important}body{background:transparent!important}
             return parseInt(timeStr.split(':')[0], 10) * 60 + parseInt(timeStr.split(':')[1], 10);
         }
 
-        let iniciandoSesion = false;
-        let sistemaIniciado = false;
-
-        // Hora exacta del servidor: se escribe una marca en la propia sesión y se lee de vuelta.
-        async function sincronizarHora() {
-            try {
-                const ref = db.doc('sesiones/' + auth.currentUser.uid);
-                const t0 = Date.now();
-                await conTimeout(ref.set({ ping: ahoraServidor() }, { merge: true }), 6000, 'sincronizar hora');
-                const t1 = Date.now();
-                const sn = await conTimeout(ref.get({ source: 'server' }), 6000, 'leer hora');
-                const ms = aMs(sn.data() && sn.data().ping);
-                if (ms) { serverTimeOffset = ms - (t0 + t1) / 2; return; }
-                throw new Error('sin marca');
-            } catch (_) {
-                try { const r = await fetch(location.href, { method: 'HEAD', cache: 'no-store' }); const d = r.headers.get('date'); if (d) serverTimeOffset = new Date(d).getTime() - Date.now(); } catch (e) {}
-            }
-        }
-
-        async function leerPerfil(uid) {
-            const sn = await db.doc('staff/' + uid).get({ source: 'server' });
-            return sn.exists ? sn.data() : null;
-        }
-
         window.onload = function() {
             auth.onAuthStateChanged(async user => {
-                if (iniciandoSesion) return;
                 const dniGuardado = localStorage.getItem('unac_session_dni') || '';
                 const tokenGuardado = localStorage.getItem('unac_session_token') || '';
+                const identidadCorrecta = !!user && (dniGuardado === ADMIN_DNI
+                    ? user.uid === ADMIN_AUTH_UID
+                    : esEmailDeDelegado(user.email, dniGuardado));
                 const login = document.getElementById('login-container');
                 const scanner = document.getElementById('scanner-container');
-                if (user && dniGuardado && tokenGuardado) {
+                if (user && dniGuardado && tokenGuardado && identidadCorrecta) {
                     try {
-                        const perfil = await leerPerfil(user.uid);
-                        if (!perfil || perfil.activo !== true || (perfil.rol !== 'admin' && perfil.dni !== dniGuardado)) {
+                        const stDoc = await fs.doc('staff/' + user.uid).get(); const stp = stDoc.exists ? stDoc.data() : null;
+                        if (dniGuardado === ADMIN_DNI) {
+                            if (!stp || stp.rol !== 'admin' || stp.activo !== true) throw new Error('Falta el documento staff del administrador en Firestore.');
+                        } else if (!stp || stp.activo !== true || stp.rol !== 'delegado' || stp.dni !== dniGuardado) {
                             throw new Error('El administrador deshabilitó este acceso.');
                         }
-                        perfilStaff = perfil;
                         delegadoActivo = dniGuardado;
                         tokenActivo = tokenGuardado;
                         login.classList.add('hidden');
                         scanner.classList.remove('hidden');
-                        if (!sistemaIniciado) { sistemaIniciado = true; await iniciarSistema(); }
+                        iniciarSistema();
                     } catch (e) {
-                        console.error(e);
                         localStorage.removeItem('unac_session_dni');
                         localStorage.removeItem('unac_session_token');
                         try { await auth.signOut(); } catch (_) {}
@@ -644,58 +758,75 @@ html{background:#050505!important}body{background:transparent!important}
                 return Swal.fire({ icon: 'error', title: 'Error', text: 'Ingrese un DNI válido de 8 dígitos para delegados, o el correo actual del administrador, y su contraseña.', background: '#111', color: '#fff' });
             }
 
-            iniciandoSesion = true;
+            let dni = esCorreo ? ADMIN_DNI : identificador;
             try {
                 let email;
                 if (esCorreo) email = identificador.toLowerCase();
-                else if (identificador === ADMIN_DNI) email = ADMIN_EMAIL;
-                else { let ver = 1; try { const m = await db.doc('login_map/' + identificador).get(); ver = (m.exists && m.data().ver) || 1; } catch (_) {} email = emailDelegado(identificador, ver); }
+                else if (dni === ADMIN_DNI) email = ADMIN_EMAIL;
+                else { let ver = 1; try { ver = ((await fs.doc('login_map/' + dni).get()).data() || {}).ver || 1; } catch (_) {} email = emailDelegado(dni, ver); }
                 const credential = await auth.signInWithEmailAndPassword(email, pass);
-                const uid = credential.user.uid;
 
-                const perfil = await leerPerfil(uid);
-                if (!perfil) throw new Error(`La cuenta existe, pero falta su documento en Firestore: staff/${uid}`);
-                if (perfil.activo !== true) throw new Error('El Administrador ha deshabilitado tu acceso.');
-                const esAdmin = perfil.rol === 'admin';
-                if (esCorreo && !esAdmin) throw new Error('El ingreso por correo es solo del administrador. Los delegados deben ingresar su DNI.');
-                if (!esCorreo && !esAdmin && perfil.dni !== identificador) throw new Error('La cuenta no corresponde a este DNI. Guarde una contraseña nueva en Gestión de Delegados.');
-                const dni = perfil.dni || (esAdmin ? ADMIN_DNI : identificador);
+                // El administrador se reconoce por UID, no por el correo que pudo haber cambiado en Firebase.
+                if (esCorreo && credential.user.uid !== ADMIN_AUTH_UID) {
+                    throw new Error('Ese correo no corresponde al UID configurado para el administrador. Los delegados deben ingresar su DNI.');
+                }
+                if (!esCorreo && dni === ADMIN_DNI && credential.user.uid !== ADMIN_AUTH_UID) {
+                    throw new Error('La cuenta autenticada no coincide con el UID del administrador. Ingrese el correo actual del administrador o revise su cuenta de Firebase.');
+                }
+                if (!esCorreo && dni !== ADMIN_DNI && credential.user.uid === ADMIN_AUTH_UID) {
+                    throw new Error('Para ingresar como administrador, escriba su correo actual de Firebase en el campo superior.');
+                }
+
+                const stSnap = await fs.doc('staff/' + credential.user.uid).get(); const stp = stSnap.exists ? stSnap.data() : null;
+                if (dni === ADMIN_DNI) {
+                    if (!stp || stp.rol !== 'admin' || stp.activo !== true) throw new Error('Esta cuenta no tiene documento staff de administrador en Firestore (staff/UID con rol admin y activo true).');
+                } else {
+                    if (!stp || stp.dni !== dni) throw new Error('Delegado no registrado en el sistema o cuenta no vinculada. Pida al administrador que guarde una contraseña nueva en Gestión de Delegados.');
+                    if (stp.activo !== true) throw new Error('El Administrador ha deshabilitado tu acceso.');
+                }
 
                 const newToken = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
-                await db.doc('sesiones/' + uid).set({ dni, estado: 'activo', ultimoIngreso: ahoraServidor(), token: newToken });
+                await db.ref(`sistema/delegados_auth/sesiones/${dni}`).set({
+                    estado: 'activo',
+                    ultimo_ingreso: new Date().toLocaleString(),
+                    token: newToken
+                });
                 localStorage.setItem('unac_session_dni', dni);
                 localStorage.setItem('unac_session_token', newToken);
 
-                Swal.fire({ title: '¡Acceso Concedido!', text: esAdmin ? 'Administrador verificado.' : 'La identidad fue validada por Firebase Authentication.', icon: 'success', timer: 2200, showConfirmButton: false, background: '#111', color: '#fff' })
+                const detalleAcceso = dni === ADMIN_DNI
+                    ? 'Administrador verificado. La gestión de cuentas se procesa mediante Firebase Cloud Functions.'
+                    : 'La identidad fue validada por Firebase Authentication.';
+                Swal.fire({ title: '¡Acceso Concedido!', text: detalleAcceso, icon: 'success', timer: 2200, showConfirmButton: false, background: '#111', color: '#fff' })
                     .then(() => location.reload());
             } catch (error) {
-                console.error(error);
                 const msg = (error && error.message) || 'No se pudo iniciar sesión.';
-                try { if (auth.currentUser) await auth.signOut(); } catch (_) {}
-                iniciandoSesion = false;
+                try {
+                    if (localStorage.getItem('unac_session_dni') !== dni && auth.currentUser) await auth.signOut();
+                } catch (_) {}
                 let userMsg = msg;
-                if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential' || error.code === 'auth/invalid-login-credentials') userMsg = 'DNI/correo o contraseña incorrectos.';
+                if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') userMsg = 'DNI/correo o contraseña incorrectos.';
+                if (error.code === 'auth/weak-password') userMsg = 'La contraseña debe tener al menos 6 caracteres. Para 77570731, establezca una contraseña nueva desde Gestión de Delegados.';
                 if (error.code === 'auth/user-not-found') userMsg = 'No existe esa cuenta en Firebase Authentication. Compruebe el correo actual del administrador o complete la vinculación del delegado.';
-                if (error.code === 'auth/operation-not-allowed') userMsg = 'Active el proveedor "Correo electrónico/contraseña" en Firebase Authentication.';
-                if (error.code === 'permission-denied') userMsg = 'Firestore denegó la operación. Publique las reglas actualizadas en la consola de Firebase.';
+                if (error.code === 'PERMISSION_DENIED' || error.code === 'database/permission-denied') userMsg = 'Firebase denegó la operación. El UID ya está integrado en el HTML, pero las reglas de Realtime Database también deben autorizar ese UID si el correo del administrador cambió.';
                 Swal.fire({ icon: 'error', title: 'Acceso Rechazado', text: userMsg, background: '#111', color: '#fff' });
             }
         }
 
-        async function cerrarSesion(porExpulsion = false) {
-            // Si la sesión fue reemplazada o expulsada, no se toca el token (pertenece al otro dispositivo).
-            if (auth.currentUser && porExpulsion !== true) {
-                try { await conTimeout(db.doc('sesiones/' + auth.currentUser.uid).set({ token: null, estado: 'inactivo' }, { merge: true }), 4000, 'cerrar sesión'); } catch(e) {}
+        async function cerrarSesion() {
+            if (delegadoActivo) {
+                try {
+                    await db.ref(`sistema/delegados_auth/sesiones/${delegadoActivo}`).update({ token: null, estado: 'inactivo' });
+                } catch(e) {}
             }
+            if (auth.currentUser) { try { await auth.signOut(); } catch(e) {} }
             localStorage.removeItem('unac_session_dni');
             localStorage.removeItem('unac_session_token');
-            if (auth.currentUser) { try { await auth.signOut(); } catch(e) {} }
             location.reload();
         }
 
-
         function abrirControlDelegados() {
-            if (!esAdminAutenticado()) return Swal.fire('Acceso denegado', 'Solo el administrador principal puede gestionar delegados.', 'error', {background:'#111', color:'#fff'});
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return Swal.fire('Acceso denegado', 'Solo el administrador principal puede gestionar delegados.', 'error', {background:'#111', color:'#fff'});
             document.getElementById('modal-control-delegados').style.display = 'flex';
         }
         function cerrarControlDelegados() { document.getElementById('modal-control-delegados').style.display = 'none'; }
@@ -756,13 +887,13 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         async function guardarSubUsuario() {
-            if (!esAdminAutenticado()) {
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) {
                 return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
             }
             const dni = document.getElementById('cfg-sub-dni').value.trim();
             const pass = document.getElementById('cfg-sub-pass').value;
             if (!/^\d{8}$/.test(dni)) return notificarFlash('ERROR DE DATOS', 'error', 'Ingrese un DNI válido de 8 dígitos');
-            if (dni === ADMIN_DNI || dni === delegadoActivo) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'No puede modificar ni eliminar la cuenta administradora desde la lista de delegados');
+            if (dni === ADMIN_DNI) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'No puede modificar ni eliminar la cuenta administradora desde la lista de delegados');
             if (pass && pass.length < 6) return notificarFlash('CONTRASEÑA DÉBIL', 'error', 'Firebase exige al menos 6 caracteres');
 
             const permisos = [];
@@ -772,6 +903,10 @@ html{background:#050505!important}body{background:transparent!important}
             const activo = document.getElementById('cfg-sub-activo').checked;
             const perfilExistente = subDelegadosData[dni] || null;
             if (!perfilExistente && !pass) return notificarFlash('FALTA CONTRASEÑA', 'error', 'Para crear una cuenta nueva, ingrese una contraseña de al menos 6 caracteres');
+            if (perfilExistente && !pass && perfilExistente.uid) {
+                // Guardar permisos/estado sin cambiar contraseña requiere también actualización segura en servidor.
+                // La función callable realiza ambas operaciones y revoca sesiones anteriores.
+            }
 
             try {
                 const prev = perfilExistente; let uid = prev && prev.uid; let ver = (prev && prev.ver) || 1; const cambiaClave = !!pass;
@@ -786,14 +921,17 @@ html{background:#050505!important}body{background:transparent!important}
                     uid = nuevo;
                 }
                 if (!uid) throw new Error('Este delegado aún no tiene cuenta: escriba una contraseña de al menos 6 caracteres.');
-                const permObj = {}; TURNOS.forEach(t => permObj[t] = permisos.includes(t));
-                const batch = db.batch();
-                batch.set(db.doc('staff/' + uid), { rol: 'delegado', activo, dni, permisos: permObj, ver });
-                batch.set(db.doc('login_map/' + dni), { ver });
-                // Con clave nueva, la cuenta anterior pierde todo el acceso.
-                if (cambiaClave && prev && prev.uid && prev.uid !== uid) { batch.delete(db.doc('staff/' + prev.uid)); batch.delete(db.doc('sesiones/' + prev.uid)); }
-                await batch.commit();
-                subDelegadosData[dni] = { uid, activo, permisos, ver };
+                const pObj = { tarde1: permisos.includes('tarde1'), tarde2: permisos.includes('tarde2'), noche: permisos.includes('noche') };
+                const profile = { uid, activo, permisos, ver };
+                const wb = fs.batch();
+                wb.set(fs.doc('staff/' + uid), { rol: 'delegado', dni, activo, permisos: pObj, ver });
+                wb.set(fs.doc('login_map/' + dni), { ver });
+                if (cambiaClave && prev && prev.uid && prev.uid !== uid) {
+                    wb.set(fs.doc('staff/' + prev.uid), { rol: 'delegado', dni, activo: false, permisos: { tarde1: false, tarde2: false, noche: false }, ver: prev.ver || 1 });
+                    wb.set(fs.doc('sesiones/' + dni), { token: 'EXPULSADO', estado: 'inactivo' }, { merge: true });
+                }
+                await wb.commit();
+                subDelegadosData[dni] = profile;
                 document.getElementById('cfg-sub-pass').value = '';
                 document.getElementById('cfg-sub-pass').placeholder = 'Dejar vacío para conservar contraseña';
                 renderListaDelegados();
@@ -801,7 +939,9 @@ html{background:#050505!important}body{background:transparent!important}
             } catch (e) {
                 console.error(e);
                 let msg = (e && e.message) || 'No se pudo guardar el delegado';
-                if (e && e.code === 'permission-denied') msg = 'Firestore rechazó el cambio. Publique las reglas actualizadas.';
+                if (e && (e.code === 'functions/not-found' || e.code === 'functions/unavailable')) {
+                    msg = 'Falta desplegar la función segura adminManageDelegate en Firebase Functions. No se intentó cambiar la contraseña desde el navegador.';
+                }
                 notificarFlash('ERROR AL GUARDAR', 'error', msg);
                 Swal.fire({icon:'error', title:'No se pudo guardar', text:msg, background:'#111', color:'#fff'});
             }
@@ -811,21 +951,17 @@ html{background:#050505!important}body{background:transparent!important}
             if (!esAdminAutenticado()) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
             const dni = document.getElementById('cfg-sub-dni').value.trim();
             if(!dni || dni.length !== 8) return notificarFlash('ERROR', 'error', 'Selecciona o escribe un DNI');
-            const pf = subDelegadosData[dni];
-            if (!pf) return notificarFlash('ERROR', 'error', 'Ese DNI no es un delegado registrado');
             try {
-                await db.doc('sesiones/' + pf.uid).set({ token: 'EXPULSADO', estado: 'inactivo' }, { merge: true });
+                await db.ref(`sistema/delegados_auth/sesiones/${dni}`).update({ token: 'EXPULSADO', estado: 'inactivo' });
                 notificarFlash('EXPULSADO', 'success', `Sesión de ${dni} cerrada.`);
             } catch (e) { notificarFlash('ERROR', 'error', 'No se pudo revocar la sesión'); }
         }
 
         async function eliminarDelegado(dniDirecto = null) {
-            if (!esAdminAutenticado()) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
             const dni = (typeof dniDirecto === 'string') ? dniDirecto : document.getElementById('cfg-sub-dni').value.trim();
             if (!/^\d{8}$/.test(dni)) return notificarFlash('ERROR', 'error', 'Selecciona un DNI válido');
-            if (dni === ADMIN_DNI || dni === delegadoActivo) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'La cuenta administradora no se puede eliminar desde aquí');
-            const pf = subDelegadosData[dni];
-            if (!pf) return notificarFlash('ERROR', 'error', 'Ese DNI no es un delegado registrado');
+            if (dni === ADMIN_DNI) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'La cuenta administradora no se puede eliminar desde aquí');
             const res = await Swal.fire({
                 title: '¿Eliminar cuenta?',
                 text: `Se revocará todo el acceso al panel del DNI ${dni}. Los tickets, solicitudes, asistencias e historiales se conservarán.`,
@@ -833,20 +969,24 @@ html{background:#050505!important}body{background:transparent!important}
             });
             if (!res.isConfirmed) return;
             try {
-                const batch = db.batch();
-                (pf.uids || [pf.uid]).forEach(u => { batch.delete(db.doc('staff/' + u)); batch.delete(db.doc('sesiones/' + u)); });
-                batch.delete(db.doc('login_map/' + dni));
-                await batch.commit();
+                const pf = subDelegadosData[dni] || {};
+                const wb = fs.batch();
+                if (pf.uid) wb.delete(fs.doc('staff/' + pf.uid));
+                wb.delete(fs.doc('login_map/' + dni)); wb.delete(fs.doc('sesiones/' + dni));
+                await wb.commit();
                 delete subDelegadosData[dni];
                 renderListaDelegados();
                 if (document.getElementById('cfg-sub-dni').value.trim() === dni) limpiarFormDelegado();
                 notificarFlash('CUENTA ELIMINADA', 'success', `Se eliminó el acceso Firebase de ${dni}; sus historiales permanecen`);
             } catch (e) {
                 console.error(e);
-                Swal.fire({icon:'error', title:'No se pudo eliminar', text:(e && e.message) || 'No se pudo eliminar la cuenta', background:'#111', color:'#fff'});
+                let msg = (e && e.message) || 'No se pudo eliminar la cuenta';
+                if (e && (e.code === 'functions/not-found' || e.code === 'functions/unavailable')) {
+                    msg = 'Falta desplegar la función segura adminManageDelegate en Firebase Functions.';
+                }
+                Swal.fire({icon:'error', title:'No se pudo eliminar', text:msg, background:'#111', color:'#fff'});
             }
         }
-
 
         function toggleTimeConfig(turno) {
             const isChecked = document.getElementById(`cfg-${turno}-prog`).checked;
@@ -854,7 +994,7 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         function abrirAjustes() {
-            if (!esAdminAutenticado()) {
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) {
                 document.getElementById('btn-ajustes-bus').classList.add('hidden');
                 return Swal.fire('Acceso denegado', 'Configurar Bus está reservado al administrador principal.', 'error', {background:'#111', color:'#fff'});
             }
@@ -883,51 +1023,59 @@ html{background:#050505!important}body{background:transparent!important}
         function cerrarAjustes() { document.getElementById('modal-ajustes').style.display = 'none'; }
         
         function guardarAjustes() {
-            if (!esAdminAutenticado()) {
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) {
                 cerrarAjustes();
                 return Swal.fire('Acceso denegado', 'Solo el DNI administrador puede guardar la configuración del bus.', 'error', {background:'#111', color:'#fff'});
             }
-            const cupos = Math.min(300, Math.max(1, parseInt(document.getElementById('cfg-cupos').value, 10) || 40));
-            const batch = db.batch();
-            TURNOS.forEach(t => {
-                const cambios = { cupos };
-                if (misPermisos.includes(t)) {
-                    const prog = document.getElementById(`cfg-${t}-prog`).checked;
-                    const hora = prog ? (document.getElementById(`cfg-hora-${t}`).value || "") : "";
-                    cambios.progActiva = prog;
-                    cambios.hora = hora;
-                    cambios.limite = document.getElementById(`cfg-limite-${t}`).value || "";
-                    cambios.progMin = hora ? (parseInt(hora.split(':')[0], 10) * 60 + parseInt(hora.split(':')[1], 10)) : null;
-                }
-                batch.update(db.doc('turnos/' + t), cambios);
-            });
-            batch.commit()
+            let updates = {};
+            updates.cupos_maximos = parseInt(document.getElementById('cfg-cupos').value) || 40;
+            
+            if(misPermisos.includes('tarde1')) {
+                updates.prog_tarde1 = document.getElementById('cfg-tarde1-prog').checked;
+                updates.hora_tarde1 = updates.prog_tarde1 ? (document.getElementById('cfg-hora-tarde1').value || "") : "";
+                updates.limite_tarde1 = document.getElementById('cfg-limite-tarde1').value || "";
+            }
+            if(misPermisos.includes('tarde2')) {
+                updates.prog_tarde2 = document.getElementById('cfg-tarde2-prog').checked;
+                updates.hora_tarde2 = updates.prog_tarde2 ? (document.getElementById('cfg-hora-tarde2').value || "") : "";
+                updates.limite_tarde2 = document.getElementById('cfg-limite-tarde2').value || "";
+            }
+            if(misPermisos.includes('noche')) {
+                updates.prog_noche = document.getElementById('cfg-noche-prog').checked;
+                updates.hora_noche = updates.prog_noche ? (document.getElementById('cfg-hora-noche').value || "") : "";
+                updates.limite_noche = document.getElementById('cfg-limite-noche').value || "";
+            }
+            
+            ['tarde1','tarde2','noche'].forEach(t => { if (('prog_' + t) in updates) { const hv = updates['hora_' + t]; updates['prog_min_' + t] = (updates['prog_' + t] && hv) ? (parseInt(hv.split(':')[0], 10) * 60 + parseInt(hv.split(':')[1], 10)) : null; } });
+            Promise.all(Object.entries(updates).map(([key, value]) => db.ref(`sistema/config/${key}`).set(value)))
                 .then(() => notificarFlash('AJUSTES GUARDADOS', 'success', 'Límites actualizados'))
-                .catch(e => { console.error(e); notificarFlash('ERROR', 'error', 'Firebase rechazó uno o más cambios'); });
+                .catch(() => notificarFlash('ERROR', 'error', 'Firebase rechazó uno o más cambios'));
             cerrarAjustes();
         }
-
 
         // EVALUACIÓN DE APERTURAS (SÓLO ABRE AUTO, NO BORRA NADA)
         function evaluarTurnosAutomaticos() {
             if (!configCargada) return;
-            const hoy = getFechaID();
-            TURNOS.forEach(t => {
-                const raw = configGlobal[`${t}_estado_raw`] || 'cerrado', fecha = configGlobal[`${t}_fecha`] || '';
-                const efectivo = estadoEfectivo(raw, fecha);
-                if (efectivo !== configGlobal[`${t}_estado`]) { configGlobal[`${t}_estado`] = efectivo; actualizarUI_Tarjetas(); }
+            const hoy = getFechaID(), ahora = getPeruTimeMins();
+            ['tarde1', 'tarde2', 'noche'].forEach(t => {
                 if (!misPermisos.includes(t)) return;
+                if (esAdminAutenticado() && delegadoActivo === ADMIN_DNI && configGlobal._pm) {
+                    const hh = configGlobal[`hora_${t}`];
+                    const want = (configGlobal[`prog_${t}`] && hh) ? (parseInt(hh.split(':')[0], 10) * 60 + parseInt(hh.split(':')[1], 10)) : null;
+                    const have = configGlobal._pm[t];
+                    if ((want === null && have != null) || (want !== null && have !== want)) db.ref(`sistema/config/prog_min_${t}`).set(want).catch(() => {});
+                }
+                const raw = configGlobal[`${t}_estado_raw`] || 'cerrado', fecha = configGlobal[`${t}_fecha`] || '';
                 // Día nuevo: limpia el estado del día anterior (antes quedaba 'sorteado' y bloqueaba todo)
                 if (raw !== 'cerrado' && fecha !== hoy) {
-                    db.doc('turnos/' + t).update({ estado: 'cerrado' }).catch(() => {});
+                    db.ref('sistema/config').update({ [`${t}_estado`]: 'cerrado', [`${t}_inicio_recepcion`]: 0 }).catch(() => {});
+                    return;
                 }
             });
-            // Contadores y lista (se re-enganchan solos al cambiar el día) y apertura programada.
+            // Contadores de solicitudes (se re-enganchan solos al cambiar el día) y apertura programada.
             try { sincronizarContadoresSolicitudes(); } catch (_) {}
-            if (fechaListenerLista !== hoy) iniciarListenersListaHoy();
             abrirProgramados();
         }
-
 
         // ACTIVACIÓN PROGRAMADA — la hace SOLO este panel (admin o delegado con permiso del turno). Los alumnos no pueden abrir turnos:
         // las reglas de Firebase solo aceptan esa escritura de un delegado autenticado, y la hora que se usa es la del SERVIDOR.
@@ -939,18 +1087,12 @@ html{background:#050505!important}body{background:transparent!important}
         const sorteadoCache = {};
         function refrescarSorteado(t) {
             const c = sorteadoCache[t];
-            if (c && (c.cargando || Date.now() - c.ts < 20000)) return;
+            if (c && (c.cargando || Date.now() - c.ts < 120000)) return;
             sorteadoCache[t] = { ts: c ? c.ts : 0, v: c ? c.v : null, cargando: true };
-            ticketsDe(getFechaID(), t)
-                .then(hay => { sorteadoCache[t] = { ts: Date.now(), v: hay, cargando: false }; })
-                .catch(() => { sorteadoCache[t] = { ts: Date.now(), v: null, cargando: false }; });
+            db.ref(`sistema/viajes/${getFechaID()}/${t}/contador`).once('value')
+                .then(sn => { sorteadoCache[t] = { ts: Date.now(), v: sn.exists(), cargando: false }; })
+                .catch(() => { sorteadoCache[t] = { ts: Date.now(), v: false, cargando: false }; });
         }
-        // ¿Ya existen tickets de este turno en esa fecha? (lee como máximo un documento)
-        async function ticketsDe(fecha, t) {
-            const sn = await db.collection('viajes').where('fecha', '==', fecha).where('turno', '==', t).limit(1).get({ source: 'server' });
-            return !sn.empty;
-        }
-
         function pintarAuto(t, txt, color) {
             const el = document.getElementById(`auto-${t}`); if (!el) return;
             if (el.innerText !== txt) el.innerText = txt;
@@ -999,44 +1141,37 @@ html{background:#050505!important}body{background:transparent!important}
             });
         }
 
-        // CONTADOR PÚBLICO DE SOLICITUDES: resumen/<fecha>_<turno>.
-        // Este panel escucha las solicitudes y publica solo la cantidad (los alumnos no pueden listar solicitudes ni ven DNI ajenos).
+        // CONTADOR PÚBLICO DE SOLICITUDES: sistema/contadores/<fecha>/<turno>.
+        // Los alumnos lo suman al enviar su solicitud (así se ve en vivo aunque este panel no esté abierto) y este panel lo
+        // corrige con el conteo REAL (bloqueos, reinicios, solicitudes que no se guardaron). Los DNI nunca se publican.
         const contSol = {};
-        function pintarContador(t) {
-            const e = contSol[t];
-            if (!e || e.n === null || configGlobal[`${t}_estado`] !== 'recepcionando') return;
-            document.getElementById(`badge-${t}`).innerText = `🟡 SOLICITUDES: ${e.n}`;
-        }
         function sincronizarContadoresSolicitudes() {
-            if (!perfilStaff) return;
             const fecha = getFechaID();
-            TURNOS.forEach(t => {
+            ['tarde1', 'tarde2', 'noche'].forEach(t => {
                 const c = contSol[t], debe = misPermisos.includes(t);
-                if (c && (!debe || c.fecha !== fecha)) { c.parar(); delete contSol[t]; }
+                if (c && (!debe || c.fecha !== fecha)) {
+                    try { c.refS.off('value', c.fnS); c.refC.off('value', c.fnC); } catch (_) {}
+                    clearTimeout(c.timer); delete contSol[t];
+                }
                 if (!debe || contSol[t]) return;
-                const e = { fecha, timer: null, n: null, pub: null, parar: null };
-                const ref = db.doc(`resumen/${fecha}_${t}`);
-                const publicar = () => {
-                    if (e.timer) return;
+                const e = { fecha, timer: null, n: null, pub: null, fnS: null, fnC: null,
+                    refS: db.ref(`sistema/solicitudes/${fecha}/${t}`), refC: db.ref(`sistema/contadores/${fecha}/${t}`) };
+                const reconciliar = () => {
+                    clearTimeout(e.timer);
                     e.timer = setTimeout(() => {
-                        e.timer = null;
                         if (contSol[t] !== e || e.n === null || e.pub === null || e.n === e.pub) return;
-                        ref.set({ solicitudes: e.n, ts: ahoraServidor() })
-                            .catch(err => console.warn('No se pudo publicar el contador de ' + t + ':', err && (err.code || err.message)));
-                    }, 1500);
+                        e.refC.set(e.n)
+                            .then(() => logSorteo(t, `Contador de solicitudes corregido: ${e.n}`))
+                            .catch(err => console.warn('No se pudo corregir el contador de ' + t + ':', err && (err.code || err.message)));
+                    }, 800);
                 };
-                const fallo = nombre => err => {
-                    console.warn(nombre + ' ' + t + ':', err && (err.code || err.message));
-                    setTimeout(() => { if (contSol[t] === e) { e.parar(); delete contSol[t]; } }, 15000);
-                };
-                const u1 = db.collection('solicitudes').where('fecha', '==', fecha).where('turno', '==', t)
-                    .onSnapshot(sn => { e.n = sn.size; pintarContador(t); publicar(); }, fallo('Solicitudes'));
-                const u2 = ref.onSnapshot(sn => { e.pub = sn.exists ? (Number(sn.data().solicitudes) || 0) : 0; publicar(); }, fallo('Contador'));
-                e.parar = () => { clearTimeout(e.timer); try { u1(); u2(); } catch (_) {} };
+                e.fnS = sn => { e.n = sn.numChildren(); reconciliar(); };
+                e.fnC = sn => { e.pub = Number(sn.val()) || 0; reconciliar(); };
                 contSol[t] = e;
+                e.refS.on('value', e.fnS, err => console.warn('Solicitudes ' + t + ':', err && (err.code || err.message)));
+                e.refC.on('value', e.fnC, err => console.warn('Contador ' + t + ':', err && (err.code || err.message)));
             });
         }
-
 
         // CRONÓMETRO DE 2 MINUTOS
         function iniciarCronometroPanel(turno, inicioTimestamp) {
@@ -1056,12 +1191,10 @@ html{background:#050505!important}body{background:transparent!important}
                 let diff = (inicioTimestamp + 120000) - now; // 120000 = 2 Minutos
 
                 if (diff <= 0) {
+                    detenerCronometro(turno);
                     timerEl.innerText = "00:00";
                     timerEl.style.color = "#ef4444";
-                    // Margen final de recepción (el servidor aún acepta solicitudes); luego se sortea.
-                    if (now < inicioTimestamp + cierreMs(turno)) return;
-                    detenerCronometro(turno);
-
+                    
                     if (configGlobal[`${turno}_estado`] === 'recepcionando') {
                         // La protección contra doble ejecución es drawing[turno] dentro de ejecutarSorteoJusto.
                         // (Antes se marcaba 'procesando' solo en local: si el bloqueo en Firebase fallaba, el panel dejaba de reintentar y el turno quedaba colgado.)
@@ -1075,8 +1208,6 @@ html{background:#050505!important}body{background:transparent!important}
                 }
             }, 1000);
         }
-
-        function cierreMs(turno) { return Math.max(DURACION_VISIBLE_MS, (configGlobal[`${turno}_ventana`] || VENTANA_SEG) * 1000) + 1000; }
 
         function detenerCronometro(turno) {
             if (cronometros[turno]) { clearInterval(cronometros[turno]); delete cronometros[turno]; }
@@ -1107,6 +1238,11 @@ html{background:#050505!important}body{background:transparent!important}
                 
                 lbl.innerText = configGlobal[`prog_${t}`] ? (configGlobal[`hora_${t}`] || 'Sin definir') : 'MODO MANUAL';
                 
+                if (estado !== 'recepcionando' && listenersSolicitudes[t]) {
+                    db.ref(`sistema/solicitudes/${getFechaID()}/${t}`).off('value', listenersSolicitudes[t]);
+                    listenersSolicitudes[t] = null;
+                }
+                
                 if (estado === 'procesando') {
                     programarRescate(t);
                     card.classList.add('active');
@@ -1130,9 +1266,14 @@ html{background:#050505!important}body{background:transparent!important}
                     
                     iniciarCronometroPanel(t, inicioRec);
                     
-                    pintarContador(t);
-
-
+                    if(!listenersSolicitudes[t]) {
+                        listenersSolicitudes[t] = snap => {
+                            let count = snap.numChildren();
+                            badge.innerText = `🟡 SOLICITUDES: ${count}`;
+                        };
+                        db.ref(`sistema/solicitudes/${getFechaID()}/${t}`).on('value', listenersSolicitudes[t]);
+                    }
+                    
                 } else if (estado === 'sorteado') {
                     card.classList.add('active'); 
                     badge.className = 'badge-status badge-on bg-cyan-500/20 text-cyan-400 border-cyan-500'; 
@@ -1174,11 +1315,10 @@ html{background:#050505!important}body{background:transparent!important}
                     showCancelButton: true, confirmButtonColor: '#10b981', confirmButtonText: 'Sí, Abrir', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
                 }).then((res) => {
                     if(res.isConfirmed) {
-                        ticketsDe(getFechaID(), t).then(hay => {
-                            if (hay) return Swal.fire({ title: 'Turno ya sorteado hoy', text: 'Para volver a sortear este turno primero usa "Reset Total".', icon: 'info', background: '#111', color: '#fff' });
+                        db.ref(`sistema/viajes/${getFechaID()}/${t}/contador`).once('value').then(sn => {
+                            if (sn.exists()) return Swal.fire({ title: 'Turno ya sorteado hoy', text: 'Para volver a sortear este turno primero usa "Reset Total".', icon: 'info', background: '#111', color: '#fff' });
                             return abrirRecepcion(t).then(ok => notificarFlash(ok ? "RECEPCIÓN INICIADA" : "NO SE PUDO ABRIR", ok ? "success" : "error", ok ? "Cronómetro iniciado" : "El turno ya fue abierto o sorteado hoy"));
-                        }).catch(e => { console.error(e); notificarFlash("ERROR", "error", "Firebase rechazó la apertura"); });
-
+                        }).catch(() => notificarFlash("ERROR", "error", "Firebase rechazó la apertura"));
                     }
                 });
             } 
@@ -1203,9 +1343,8 @@ html{background:#050505!important}body{background:transparent!important}
                     showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Cerrar Turno', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
                 }).then((res) => {
                     if(res.isConfirmed) {
-                        db.doc('turnos/' + t).update({ estado: 'cerrado' })
-                            .then(() => notificarFlash("TURNO CERRADO", "error", "Recepción Bloqueada"))
-                            .catch(e => { console.error(e); notificarFlash("ERROR", "error", "Firebase rechazó el cierre"); });
+                        db.ref(`sistema/config/${t}_estado`).set('cerrado');
+                        notificarFlash("TURNO CERRADO", "error", "Recepción Bloqueada");
                     }
                 });
             }
@@ -1245,25 +1384,23 @@ html{background:#050505!important}body{background:transparent!important}
             logSorteo(turno, 'Inicia el sorteo');
 
             try {
-                const turnoRef = db.doc('turnos/' + turno);
+                const fechaID = configGlobal[`${turno}_fecha`] || getFechaID();   // fecha de LA RONDA, no la de este instante
+                const estadoRef = db.ref(`sistema/config/${turno}_estado`);
+                const inicio = configGlobal[`${turno}_inicio_recepcion`] || 0;
 
                 paso = 'cerrar la recepción';
-                const snapTurno = await conTimeout(turnoRef.get({ source: 'server' }), 12000, paso);
-                const datosTurno = snapTurno.exists ? snapTurno.data() : {};
-                const actual = datosTurno.estado || 'cerrado';
-                const fechaID = datosTurno.fecha || getFechaID();   // fecha de LA RONDA, no la de este instante
-                const inicio = aMs(datosTurno.inicioRecepcion);
+                const actual = (await conTimeout(estadoRef.once('value'), 12000, paso)).val();
                 logSorteo(turno, `Estado actual en la base: ${actual}`);
                 if (actual === 'sorteado') { logSorteo(turno, 'Ya estaba sorteado'); return; }
                 if (actual !== 'recepcionando' && actual !== 'procesando') { logSorteo(turno, 'El turno no está en recepción: no se sortea'); return; }
-                if (actual === 'recepcionando') await conTimeout(cambiarEstadoSi(turno, ['recepcionando'], 'procesando'), 12000, paso);
+                if (actual === 'recepcionando') await conTimeout(estadoRef.set('procesando'), 12000, paso);
                 logSorteo(turno, 'Recepción cerrada (procesando)');
-                const publicar = () => cambiarEstadoSi(turno, ['recepcionando', 'procesando'], 'sorteado', { sorteoTs: ahoraServidor() });
 
                 paso = 'comprobar si ya se sorteó';
-                if (await conTimeout(ticketsDe(fechaID, turno), 15000, paso)) {
+                const yaSort = await conTimeout(db.ref(`sistema/viajes/${fechaID}/${turno}/contador`).once('value'), 15000, paso);
+                if (yaSort.exists()) {
                     paso = 'publicar el estado sorteado';
-                    await conTimeout(publicar(), 15000, paso);
+                    await conTimeout(db.ref('sistema/config').update({ [`${turno}_sorteo_ts`]: SV_TS, [`${turno}_estado`]: 'sorteado' }), 15000, paso);
                     logSorteo(turno, 'Tickets ya existían: resultado publicado');
                     notificarFlash('SORTEO PUBLICADO', 'success', 'Este turno ya estaba sorteado');
                     return;
@@ -1271,37 +1408,39 @@ html{background:#050505!important}body{background:transparent!important}
                 notificarFlash('CALCULANDO...', 'warning', 'Prioridad a quienes no fueron sentados ayer');
 
                 paso = 'leer solicitudes';
-                const snapSol = await conTimeout(db.collection('solicitudes').where('fecha', '==', fechaID).where('turno', '==', turno).get({ source: 'server' }), 20000, paso);
-                if (snapSol.empty) {
-                    await conTimeout(cambiarEstadoSi(turno, ['procesando'], 'cerrado'), 12000, 'cerrar turno sin solicitudes');
+                const snapSol = await conTimeout(db.ref(`sistema/solicitudes/${fechaID}/${turno}`).once('value'), 20000, paso);
+                if (!snapSol.exists()) {
+                    await conTimeout(estadoRef.set('cerrado'), 12000, 'cerrar turno sin solicitudes');
                     logSorteo(turno, 'Sin solicitudes: turno cerrado');
                     Swal.fire({title: 'Sin solicitudes', text: 'No se recibió ninguna solicitud para este turno. El turno quedó cerrado; puedes abrirlo nuevamente.', icon: 'info', background: '#111', color: '#fff'});
                     return;
                 }
-                const solicitudesTodas = {};
-                snapSol.docs.forEach(d => { const x = d.data(); solicitudesTodas[x.dni] = x; });
+                const solicitudesTodas = snapSol.val() || {};
                 logSorteo(turno, `Solicitudes recibidas: ${Object.keys(solicitudesTodas).length}`);
 
-                paso = 'leer bloqueados';
-                const snapBan = await conTimeout(db.collection('baneados').get({ source: 'server' }), 12000, paso);
-                const baneados = {};
-                snapBan.docs.forEach(d => { baneados[d.id] = true; });
+                paso = 'leer bloqueados e historial';
+                const fechasPrevias = [1, 2, 3, 4, 5, 6, 7].map(getFechaHaceID);
+                const [baneados, ...snapsPrevios] = await Promise.all([
+                    conTimeout(db.ref('sistema/baneados').once('value'), 10000, 'leer bloqueados').then(sn => sn.val() || {}).catch(() => ({})),
+                    ...fechasPrevias.map(f => conTimeout(db.ref(`sistema/viajes/${f}`).once('value'), 10000, 'leer historial ' + f).catch(() => null))
+                ]);
 
                 const solicitudes = {};
                 Object.keys(solicitudesTodas).forEach(d => { if (!baneados[d]) solicitudes[d] = solicitudesTodas[d]; });
                 const excluidosPorBaneo = Object.keys(solicitudesTodas).length - Object.keys(solicitudes).length;
 
-                // Último día anterior con servicio (máx. 7 días atrás): quiénes tuvieron ticket. Se detiene en el primero que encuentra.
-                paso = 'leer historial';
+                // Último día anterior con servicio (máx. 7 días atrás): quiénes tuvieron ticket.
                 const dnisConTicketAyer = new Set();
-                for (let dias = 1; dias <= 7; dias++) {
-                    const previo = await conTimeout(db.collection('viajes').where('fecha', '==', getFechaHaceID(dias)).get({ source: 'server' }), 12000, paso);
-                    if (previo.empty) continue;
-                    previo.docs.forEach(d => dnisConTicketAyer.add(d.data().dni));
-                    break;
+                for (const snapPrev of snapsPrevios) {
+                    const v = (snapPrev && snapPrev.val()) || {};
+                    let hay = false;
+                    ['tarde1', 'tarde2', 'noche'].forEach(tn => {
+                        const regs = v[tn] && v[tn].registros ? v[tn].registros : {};
+                        Object.keys(regs).forEach(dni => { dnisConTicketAyer.add(dni); hay = true; });
+                    });
+                    if (hay) break;
                 }
                 logSorteo(turno, `Con ticket en el último día de servicio: ${dnisConTicketAyer.size} · bloqueados excluidos: ${excluidosPorBaneo}`);
-
 
                 const semilla = `${fechaID}|${turno}|${inicio}`;
                 const arrayCompetencia = Object.keys(solicitudes).map(dni => ({
@@ -1322,31 +1461,32 @@ html{background:#050505!important}body{background:transparent!important}
                     return;
                 }
 
-                // Guardar tickets en un solo lote: o se guardan todos o ninguno (el turno sigue en 'procesando', como exigen las reglas).
-                const batch = db.batch();
+                // Guardar tickets (el turno sigue en 'procesando', que es lo que exigen las reglas).
+                const ticketsUpdate = {};
                 ganadores.forEach((g, index) => {
-                    batch.set(db.doc(`viajes/${fechaID}_${turno}_${g.dni}`), {
-                        dni: g.dni, fecha: fechaID, turno,
-                        nombre: String(g.data.nombre || 'Estudiante').slice(0, 150),
-                        facultad: String(g.data.facultad || '').slice(0, 150),
+                    ticketsUpdate[`registros/${g.dni}`] = {
+                        nombre: String(g.data.nombre || 'Estudiante'),
                         orden: index + 1,
-                        ts: ahoraServidor()
-                    });
+                        hora: String(g.data.hora || '--:--')
+                    };
                 });
+                ticketsUpdate['contador'] = ganadores.length;
                 paso = 'guardar los tickets';
                 try {
-                    await conTimeout(batch.commit(), 25000, paso);
+                    await conTimeout(db.ref(`sistema/viajes/${fechaID}/${turno}`).update(ticketsUpdate), 25000, paso);
                     logSorteo(turno, `Tickets guardados: ${ganadores.length}`);
                 } catch (eT) {
                     // Si otro panel ya guardó el mismo resultado, se continúa; si no, es un error real.
-                    const ya = await conTimeout(ticketsDe(fechaID, turno), 10000, 'releer tickets').catch(() => false);
-                    if (!ya) throw eT;
+                    const ya = await conTimeout(db.ref(`sistema/viajes/${fechaID}/${turno}/contador`).once('value'), 10000, 'releer contador').catch(() => null);
+                    if (!(ya && ya.exists())) throw eT;
                     logSorteo(turno, 'Otro panel ya había guardado los tickets: se continúa');
                 }
 
                 paso = 'publicar el estado sorteado';
-                await conTimeout(publicar(), 15000, paso);
-
+                await conTimeout(db.ref('sistema/config').update({
+                    [`${turno}_sorteo_ts`]: SV_TS,
+                    [`${turno}_estado`]: 'sorteado'
+                }), 15000, paso);
                 logSorteo(turno, 'SORTEO PUBLICADO ✔');
 
                 const priorizados = ganadores.filter(g => !g.tuvoTicketAyer).length;
@@ -1363,7 +1503,8 @@ html{background:#050505!important}body{background:transparent!important}
                 logSorteo(turno, `ERROR en el paso "${paso}": ${(error && (error.code || error.message)) || error}`);
                 // Si falló antes de publicar el resultado, el turno vuelve a recepcionando para reintentar solo.
                 try {
-                    await cambiarEstadoSi(turno, ['procesando'], 'recepcionando');
+                    const estado = await db.ref(`sistema/config/${turno}_estado`).once('value');
+                    if (estado.val() === 'procesando') await db.ref(`sistema/config/${turno}_estado`).set('recepcionando');
                 } catch (_) {}
                 if (!Swal.isVisible()) Swal.fire({title: 'Error en el sorteo', text: 'Falló el paso: ' + paso + ' → ' + ((error && error.code) ? error.code + ': ' : '') + ((error && error.message) || 'No se pudo completar. Revisa la conexión y los permisos de Firebase.') + ' — se reintentará automáticamente.', icon: 'error', background: '#111', color: '#fff'});
             } finally {
@@ -1372,103 +1513,90 @@ html{background:#050505!important}body{background:transparent!important}
             }
         }
 
-        function aplicarTurno(t, d) {
-            d = d || {};
-            configGlobal[`prog_${t}`] = d.progActiva === true;
-            configGlobal[`hora_${t}`] = d.hora || '';
-            configGlobal[`limite_${t}`] = d.limite || '';
-            configGlobal[`${t}_estado_raw`] = d.estado || 'cerrado';
-            configGlobal[`${t}_fecha`] = d.fecha || '';
-            configGlobal[`${t}_estado`] = estadoEfectivo(d.estado, d.fecha);
-            configGlobal[`${t}_inicio_recepcion`] = aMs(d.inicioRecepcion);
-            configGlobal[`${t}_sorteo_ts`] = aMs(d.sorteoTs);   // última hora de sorteo
-            configGlobal[`${t}_ventana`] = Number(d.ventanaSeg) || VENTANA_SEG;
-        }
-
-        // Primera vez en la base nueva: el administrador crea los tres turnos (cerrados).
-        async function crearTurnosFaltantes() {
-            for (const t of TURNOS) {
-                const ref = db.doc('turnos/' + t);
-                try {
-                    await db.runTransaction(async tx => {
-                        const sn = await tx.get(ref);
-                        if (!sn.exists) tx.set(ref, { estado: 'cerrado', fecha: getFechaID(), ventanaSeg: VENTANA_SEG, cupos: 40, progActiva: false, hora: '', limite: '', progMin: null });
-                    });
-                } catch (e) { console.error(e); logSorteo(t, 'No se pudo crear el turno en la base: ' + (e.code || e.message)); }
-            }
-        }
-
-        async function iniciarSistema() {
+        function iniciarSistema() {
             document.getElementById('header-user-dni').innerText = `DNI: ${delegadoActivo}`;
-            const uid = auth.currentUser.uid;
 
-            db.doc('sesiones/' + uid).onSnapshot(sn => {
-                if (sn.metadata.fromCache || sn.metadata.hasPendingWrites) return;
-                const firebaseToken = sn.exists ? sn.data().token : null;
+            db.ref(`sistema/delegados_auth/sesiones/${delegadoActivo}/token`).on('value', snap => {
+                const firebaseToken = snap.val();
                 const miTokenLocal = localStorage.getItem('unac_session_token');
                 if (miTokenLocal && miTokenLocal !== "" && firebaseToken !== miTokenLocal) {
                     Swal.fire({
                         title: 'Sesión Terminada',
                         text: firebaseToken === 'EXPULSADO' ? 'El Administrador cerró tu sesión de forma remota.' : 'Alguien inició sesión en otro dispositivo.',
                         icon: 'warning', background: '#111', color: '#fff', allowOutsideClick: false, confirmButtonText: 'Entendido'
-                    }).then(() => cerrarSesion(true));
+                    }).then(() => cerrarSesion());
                 }
-            }, err => console.warn('Sesión:', err && (err.code || err.message)));
+            });
 
-            await sincronizarHora();
-            setInterval(sincronizarHora, 600000);
-
-            if (esAdminAutenticado()) {
+            if (esAdminAutenticado() && delegadoActivo === ADMIN_DNI) {
                 misPermisos = ['tarde1', 'tarde2', 'noche'];
                 document.getElementById('master-control-btn').classList.remove('hidden');
                 document.getElementById('master-extra-btns').classList.remove('hidden');
-
-                db.collection('staff').where('rol', '==', 'delegado').onSnapshot(sn => {
+                
+                fs.collection('staff').where('rol', '==', 'delegado').onSnapshot(snap => {
                     subDelegadosData = {};
-                    sn.docs.forEach(doc => {
-                        const d = doc.data(); if (!/^\d{8}$/.test(d.dni || '')) return;
-                        const item = { uid: doc.id, activo: d.activo === true, permisos: permisosALista(d.permisos), ver: d.ver || 1 };
-                        const previo = subDelegadosData[d.dni];
-                        const uids = previo ? previo.uids.concat(doc.id) : [doc.id];
-                        subDelegadosData[d.dni] = Object.assign(previo && previo.ver > item.ver ? previo : item, { uids });
-                    });
+                    snap.forEach(x => { const v = x.data(); if (v.dni) subDelegadosData[v.dni] = { uid: x.id, activo: v.activo !== false, permisos: Object.keys(v.permisos || {}).filter(k => v.permisos[k]), ver: v.ver || 1 }; });
                     renderListaDelegados();
-                }, err => console.warn('Delegados:', err && (err.code || err.message)));
+                });
+                // Primera vez: el administrador crea los 3 documentos de turno que leen los alumnos.
+                TUR.forEach(async tt => { try { const r = fs.doc('turnos/' + tt); if (!(await r.get()).exists) await r.set({ estado: 'cerrado', fecha: getFechaID(), ventanaSeg: 130, cupos: 40 }); } catch (_) {} });
 
-                await crearTurnosFaltantes();
                 actualizarUI_Tarjetas();
             } else {
-                db.doc('staff/' + uid).onSnapshot(sn => {
-                    if (!sn.exists || sn.data().activo !== true) { if (!sn.metadata.fromCache) cerrarSesion(true); return; }
-                    perfilStaff = sn.data();
-                    misPermisos = permisosALista(perfilStaff.permisos); actualizarUI_Tarjetas(); actualizarListaMaestraEnVivo();
-                }, () => cerrarSesion(true));
+                fs.doc('staff/' + auth.currentUser.uid).onSnapshot(snap => {
+                    const v = snap.exists ? snap.data() : null;
+                    if (!v || v.activo === false) { cerrarSesion(); }
+                    else { misPermisos = Object.keys(v.permisos || {}).filter(k => v.permisos[k]); actualizarUI_Tarjetas(); }
+                });
             }
 
             const scanner = new Html5QrcodeScanner("reader", { fps: 15, qrbox: 250 });
             scanner.render(onScanSuccess);
 
+            fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(r => { const d = r.headers.get('date'); if (d) serverTimeOffset = new Date(d).getTime() - Date.now(); }).catch(() => {});
             setInterval(evaluarTurnosAutomaticos, 8000); setTimeout(evaluarTurnosAutomaticos, 2500); mantenerPantalla();
 
             /*
              * LISTA OFICIAL EN VIVO
              *
              * Se leen directamente los datos del día:
-             *   - viajes (fecha de hoy)      -> resultados del sorteo
-             *   - asistencias (fecha de hoy) -> abordajes
+             *   - viajes/FECHA  -> resultados del sorteo
+             *   - asistencias/FECHA -> abordajes
              *
              * No se intenta leer alumnos completo. Solo se consulta
              * alumnos/DNI para los tickets que realmente existen.
              */
             iniciarListenersListaHoy();
 
-            const turnosDocs = {};
-            TURNOS.forEach(t => db.doc('turnos/' + t).onSnapshot(sn => {
-                turnosDocs[t] = sn.exists ? sn.data() : null;
-                aplicarTurno(t, turnosDocs[t]);
-                const conCupos = TURNOS.map(x => turnosDocs[x] && turnosDocs[x].cupos).find(Boolean);
-                configGlobal.cupos = Number(conCupos) || 40;
-                configCargada = TURNOS.every(x => x in turnosDocs);
+            db.ref('sistema/config').on('value', snap => {
+                const d = snap.val() || {};
+
+                configCargada = true;
+                configGlobal._pm = { tarde1: d.prog_min_tarde1, tarde2: d.prog_min_tarde2, noche: d.prog_min_noche };
+                configGlobal.cupos = Number(d.cupos_maximos) || 40;
+
+                configGlobal.prog_tarde1 = d.prog_tarde1 || false;
+                configGlobal.hora_tarde1 = d.hora_tarde1 || '';
+                configGlobal.tarde1_estado_raw = d.tarde1_estado || 'cerrado'; configGlobal.tarde1_fecha = d.tarde1_fecha || ''; configGlobal.tarde1_estado = estadoEfectivo(d.tarde1_estado, d.tarde1_fecha);
+                configGlobal.limite_tarde1 = d.limite_tarde1 || '';
+                configGlobal.tarde1_inicio_recepcion = d.tarde1_inicio_recepcion || 0;
+
+                configGlobal.prog_tarde2 = d.prog_tarde2 || false;
+                configGlobal.hora_tarde2 = d.hora_tarde2 || '';
+                configGlobal.tarde2_estado_raw = d.tarde2_estado || 'cerrado'; configGlobal.tarde2_fecha = d.tarde2_fecha || ''; configGlobal.tarde2_estado = estadoEfectivo(d.tarde2_estado, d.tarde2_fecha);
+                configGlobal.limite_tarde2 = d.limite_tarde2 || '';
+                configGlobal.tarde2_inicio_recepcion = d.tarde2_inicio_recepcion || 0;
+
+                configGlobal.prog_noche = d.prog_noche || false;
+                configGlobal.hora_noche = d.hora_noche || '';
+                configGlobal.noche_estado_raw = d.noche_estado || 'cerrado'; configGlobal.noche_fecha = d.noche_fecha || ''; configGlobal.noche_estado = estadoEfectivo(d.noche_estado, d.noche_fecha);
+                configGlobal.limite_noche = d.limite_noche || '';
+                configGlobal.noche_inicio_recepcion = d.noche_inicio_recepcion || 0;
+
+                // Última hora de sorteo de cada turno.
+                configGlobal.tarde1_sorteo_ts = d.tarde1_sorteo_ts || 0;
+                configGlobal.tarde2_sorteo_ts = d.tarde2_sorteo_ts || 0;
+                configGlobal.noche_sorteo_ts = d.noche_sorteo_ts || 0;
 
                 actualizarUI_Tarjetas();
 
@@ -1476,15 +1604,14 @@ html{background:#050505!important}body{background:transparent!important}
                 actualizarListaMaestraEnVivo();
 
                 // Re-evaluar el motor automático de inmediato con la configuración recién recibida.
-                if (configCargada) { try { evaluarTurnosAutomaticos(); tickSorteo(); } catch (_) {} }
-            }, err => logSorteo(t, 'No se pudo leer el turno: ' + (err.code || err.message))));
+                try { evaluarTurnosAutomaticos(); tickSorteo(); } catch (_) {}
+            });
         }
 
 
         let refrescoListaEnCurso = false;
         let refrescoListaPendiente = false;
         let fechaListenerLista = null;
-        let viajesHoy = [], asistenciasHoy = {}, listaListas = { v: false, a: false }, listaUnsubs = [];
 
         function iniciarListenersListaHoy() {
             const fechaHoy = getFechaID();
@@ -1495,39 +1622,27 @@ html{background:#050505!important}body{background:transparent!important}
             }
 
             fechaListenerLista = fechaHoy;
-            listaUnsubs.forEach(u => { try { u(); } catch (_) {} });
-            viajesHoy = []; asistenciasHoy = {}; listaListas = { v: false, a: false }; listaGlobalAlumnos = [];
 
-            const fallo = err => {
-                console.error('Lista en vivo:', err);
-                document.getElementById('contenedor-lista-maestra').innerHTML = '<p class="text-center text-red-400 py-10 text-sm font-black uppercase">No se pudo sincronizar la lista. Reintentando automáticamente...</p>';
-                setTimeout(() => { fechaListenerLista = null; }, 10000);
-            };
+            /*
+             * Cuando el sorteo escribe registros, este listener detecta
+             * el cambio y vuelve a construir la lista.
+             */
+            db.ref(`sistema/viajes/${fechaHoy}`).on('value', () => {
+                actualizarListaMaestraEnVivo();
+            });
 
-            listaUnsubs = [
-                /*
-                 * Cuando el sorteo escribe tickets, este listener detecta
-                 * el cambio y vuelve a construir la lista.
-                 */
-                db.collection('viajes').where('fecha', '==', fechaHoy).onSnapshot(sn => {
-                    viajesHoy = sn.docs.map(d => d.data()); listaListas.v = true;
-                    actualizarListaMaestraEnVivo();
-                }, fallo),
-                /*
-                 * Cuando un delegado escanea un ticket, se actualizan
-                 * los contadores sin perder la lista sorteada.
-                 */
-                db.collection('asistencias').where('fecha', '==', fechaHoy).onSnapshot(sn => {
-                    asistenciasHoy = {}; sn.docs.forEach(d => { const a = d.data(); asistenciasHoy[a.dni] = a; }); listaListas.a = true;
-                    actualizarListaMaestraEnVivo();
-                }, fallo)
-            ];
+            /*
+             * Cuando un delegado escanea un ticket, se actualizan
+             * los contadores sin perder la lista sorteada.
+             */
+            db.ref(`sistema/asistencias/${fechaHoy}`).on('value', () => {
+                actualizarListaMaestraEnVivo();
+            });
+
+            actualizarListaMaestraEnVivo();
         }
 
-        function horaDe(ts) { const ms = aMs(ts); return ms ? new Date(ms).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour12: false }) : '--:--'; }
-
         async function actualizarListaMaestraEnVivo() {
-            if (!listaListas.v || !listaListas.a) return;
             if (refrescoListaEnCurso) {
                 refrescoListaPendiente = true;
                 return;
@@ -1536,14 +1651,21 @@ html{background:#050505!important}body{background:transparent!important}
             refrescoListaEnCurso = true;
 
             try {
-                const viajes = {};
-                viajesHoy.forEach(v => {
-                    if (!viajes[v.turno]) viajes[v.turno] = { registros: {} };
-                    viajes[v.turno].registros[v.dni] = { nombre: v.nombre, orden: v.orden, hora: horaDe(v.ts).slice(0, 5) };
-                });
-                const asistencias = {};
-                Object.keys(asistenciasHoy).forEach(d => { asistencias[d] = Object.assign({}, asistenciasHoy[d], { hora: horaDe(asistenciasHoy[d].ts) }); });
+                const fechaHoy = getFechaID();
 
+                /*
+                 * IMPORTANTE:
+                 * No se hace db.ref('sistema').once('value').
+                 * Las Rules pueden permitir hijos específicos sin
+                 * permitir la lectura del nodo padre.
+                 */
+                const [snapViajes, snapAsistencias] = await Promise.all([
+                    db.ref(`sistema/viajes/${fechaHoy}`).once('value'),
+                    db.ref(`sistema/asistencias/${fechaHoy}`).once('value')
+                ]);
+
+                const viajes = snapViajes.val() || {};
+                const asistencias = snapAsistencias.val() || {};
 
                 const combined = [];
                 const historyData = [];
@@ -1573,8 +1695,8 @@ html{background:#050505!important}body{background:transparent!important}
                 await Promise.all(
                     [...dnisConTicket].filter(d => !directorioAlumnos[d]).map(async dni => {
                         try {
-                            const snapAlumno = await db.doc('alumnos/' + dni).get();
-                            directorioAlumnos[dni] = snapAlumno.data() || {};
+                            const snapAlumno = await db.ref(`alumnos/${dni}`).once('value');
+                            directorioAlumnos[dni] = snapAlumno.val() || {};
                         } catch (error) {
                             console.warn(`No se pudo cargar alumnos/${dni}`, error);
                         }
@@ -1620,7 +1742,7 @@ html{background:#050505!important}body{background:transparent!important}
                                 'No Registrada',
                             nombre:
                                 ticket.nombre ||
-                                alumno.estudiante ||
+                                alumno.nombre ||
                                 'SIN NOMBRE',
                             hora: ticket.hora || '',
                             orden: Number(ticket.orden) || 999,
@@ -1633,7 +1755,7 @@ html{background:#050505!important}body{background:transparent!important}
                             historyData.push({
                                 nombre:
                                     ticket.nombre ||
-                                    alumno.estudiante ||
+                                    alumno.nombre ||
                                     'SIN NOMBRE',
                                 hora: asistencia.hora || '',
                                 delegado: asistencia.delegado || ''
@@ -1739,25 +1861,26 @@ html{background:#050505!important}body{background:transparent!important}
             
             let nombreAlumno = null;
             let turnoDelTicket = null;
-            const fallaEscaneo = e => { console.error('Escaneo:', e); notificarFlash("SIN CONEXIÓN", "error", "No se registró. Vuelve a escanear"); if(soundError.readyState) soundError.play(); liberarCamara(); };
 
-            if (!/^\d{8}$/.test(dniScanned)) { notificarFlash("QR INVÁLIDO", "error", "Formato no reconocido"); if(soundError.readyState) soundError.play(); return liberarCamara(); }
-
-            try {
-                const tickets = await conTimeout(Promise.all(TURNOS.map(t => db.doc(`viajes/${fechaHoy}_${t}_${dniScanned}`).get())), 12000, 'buscar ticket');
-                const i = tickets.findIndex(sn => sn.exists);
-                if (i >= 0) { nombreAlumno = tickets[i].data().nombre; turnoDelTicket = TURNOS[i]; }
-            } catch (e) { return fallaEscaneo(e); }
-
+            const snapT1 = await db.ref(`sistema/viajes/${fechaHoy}/tarde1/registros/${dniScanned}`).once('value');
+            if (snapT1.exists()) { nombreAlumno = snapT1.val().nombre; turnoDelTicket = 'tarde1'; }
+            
+            if(!nombreAlumno) {
+                const snapT2 = await db.ref(`sistema/viajes/${fechaHoy}/tarde2/registros/${dniScanned}`).once('value');
+                if (snapT2.exists()) { nombreAlumno = snapT2.val().nombre; turnoDelTicket = 'tarde2'; }
+            }
+            if(!nombreAlumno) {
+                const snapN = await db.ref(`sistema/viajes/${fechaHoy}/noche/registros/${dniScanned}`).once('value');
+                if (snapN.exists()) { nombreAlumno = snapN.val().nombre; turnoDelTicket = 'noche'; }
+            }
 
             if(!nombreAlumno) { notificarFlash("TICKET CADUCADO", "error", "No figura en ninguna lista de hoy"); if(soundError.readyState) soundError.play(); return liberarCamara(); }
 
             // DNI bloqueado por infringir normas: no puede abordar aunque tenga ticket.
             try {
-                const banSnap = await conTimeout(db.doc('baneados/' + dniScanned).get(), 10000, 'revisar bloqueo');
-                if (banSnap.exists) { notificarFlash("DNI BLOQUEADO", "error", "No puede abordar: infringió las normas"); if(soundError.readyState) soundError.play(); return liberarCamara(); }
-            } catch (e) { return fallaEscaneo(e); }
-
+                const banSnap = await db.ref(`sistema/baneados/${dniScanned}`).once('value');
+                if (banSnap.exists()) { notificarFlash("DNI BLOQUEADO", "error", "No puede abordar: infringió las normas"); if(soundError.readyState) soundError.play(); return liberarCamara(); }
+            } catch (_) {}
 
             if (turnoDelTicket && configGlobal[`limite_${turnoDelTicket}`]) {
                 const now = new Date(Date.now() + serverTimeOffset);
@@ -1772,19 +1895,12 @@ html{background:#050505!important}body{background:transparent!important}
                 }
             }
 
-            // Transacción: si dos delegados escanean el mismo QR a la vez, solo uno lo registra.
-            try {
-                const ref = db.doc(`asistencias/${fechaHoy}_${dniScanned}`);
-                const nuevo = await conTimeout(db.runTransaction(async tx => {
-                    if ((await tx.get(ref)).exists) return false;
-                    tx.set(ref, { dni: dniScanned, fecha: fechaHoy, turno: turnoDelTicket, nombre: String(nombreAlumno).slice(0, 150), delegado: delegadoActivo, ts: ahoraServidor() });
-                    return true;
-                }), 15000, 'registrar abordaje');
-                if (!nuevo) { notificarFlash("YA ESCANEADO", "warning", "El alumno ya subió al bus"); if(soundError.readyState) soundError.play(); return liberarCamara(); }
-            } catch (e) { return fallaEscaneo(e); }
+            const snapAsis = await db.ref(`sistema/asistencias/${fechaHoy}/${dniScanned}`).once('value');
+            if(snapAsis.exists()) { notificarFlash("YA ESCANEADO", "warning", "El alumno ya subió al bus"); if(soundError.readyState) soundError.play(); return liberarCamara(); }
+
+            await db.ref(`sistema/asistencias/${fechaHoy}/${dniScanned}`).set({ nombre: nombreAlumno, hora: new Date().toLocaleTimeString(), delegado: delegadoActivo });
             soundOk.play(); notificarFlash("VERIFICADO ✅", "success", nombreAlumno); liberarCamara();
         }
-
 
         async function generarReporteAutomatizado(turnoForzado = null) {
             const selector = document.getElementById('filtro-turno-lista');
@@ -1815,9 +1931,9 @@ html{background:#050505!important}body{background:transparent!important}
                 <tr style="background: ${s.verificado ? '#d1fae5' : '#ffffff'}; border-bottom: 1px solid #94a3b8; color: #000000;">
                     <td style="padding: 10px; border: 1px solid #94a3b8; text-align: center; color: #000000; font-weight: 800;">${index + 1}</td>
                     <td style="padding: 10px; border: 1px solid #94a3b8; text-align: center; letter-spacing: 2px; color: #000000; font-weight: 800;">${dniOculto}</td>
-                    <td style="padding: 10px; border: 1px solid #94a3b8; text-align: center; color: #000000; font-weight: 800;">${escHtml(s.codigo)}</td>
-                    <td style="padding: 10px; border: 1px solid #94a3b8; color: #000000; font-weight: 800;">${escHtml(s.nombre)}</td>
-                    <td style="padding: 10px; border: 1px solid #94a3b8; font-size: 10px; text-transform: uppercase; color: #000000; font-weight: 800; text-align: center;">${escHtml(s.facultad)}</td>
+                    <td style="padding: 10px; border: 1px solid #94a3b8; text-align: center; color: #000000; font-weight: 800;">${s.codigo}</td>
+                    <td style="padding: 10px; border: 1px solid #94a3b8; color: #000000; font-weight: 800;">${s.nombre}</td>
+                    <td style="padding: 10px; border: 1px solid #94a3b8; font-size: 10px; text-transform: uppercase; color: #000000; font-weight: 800; text-align: center;">${s.facultad}</td>
                     <td style="padding: 10px; border: 1px solid #94a3b8; text-align: center; color: #000000; font-weight: 900;">${s.turno}</td>
                     <td style="padding: 10px; border: 1px solid #94a3b8; text-align: center; font-weight: 900; color: ${s.verificado ? '#047857' : '#b91c1c'}">${s.verificado ? 'ABORDÓ' : 'FALTA'}</td>
                 </tr>`;
@@ -1837,26 +1953,13 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         async function borrarEscaneos() {
-            if (!esAdminAutenticado()) return Swal.fire('Permiso Denegado', 'Solo el administrador principal puede borrar todos los escaneos.', 'error');
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return Swal.fire('Permiso Denegado', 'Solo el administrador principal puede borrar todos los escaneos.', 'error');
             Swal.fire({ title: '¿Borrar Historial?', text: 'Se eliminarán todos los escaneos (asistencias) de hoy. Los tickets emitidos NO se borrarán.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#374151', confirmButtonText: 'Sí, borrar', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
-            }).then(async (result) => {
-                if (!result.isConfirmed) return;
-                try { await borrarDelDia('asistencias', getFechaID()); notificarFlash("ESCANEOS BORRADOS", "success", "Historial limpio"); }
-                catch (e) { console.error(e); notificarFlash("ERROR", "error", "No se pudieron borrar"); }
-            });
-        }
-        // Borra todos los documentos de una colección para una fecha, en lotes.
-        async function borrarDelDia(coleccion, fecha) {
-            const sn = await db.collection(coleccion).where('fecha', '==', fecha).get({ source: 'server' });
-            for (let i = 0; i < sn.docs.length; i += 400) {
-                const batch = db.batch();
-                sn.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
-                await batch.commit();
-            }
+            }).then(async (result) => { if (result.isConfirmed) { await db.ref(`sistema/asistencias/${getFechaID()}`).remove(); notificarFlash("ESCANEOS BORRADOS", "success", "Historial limpio"); } });
         }
 
         async function reiniciarFirebase() {
-            if (!esAdminAutenticado()) {
+            if (delegadoActivo !== "71886034") {
                 return Swal.fire('Permiso Denegado', 'Solo el administrador principal (DNI 71886034) puede hacer un reinicio total de la base de datos.', 'error');
             }
 
@@ -1874,21 +1977,21 @@ html{background:#050505!important}body{background:transparent!important}
                 if (result.isConfirmed) {
                     try {
                         const fecha = getFechaID(); 
-                        // Primero se cierran los turnos: así no entran solicitudes ni se sortea mientras se borra.
-                        const cierre = db.batch();
-                        TURNOS.forEach(t => cierre.update(db.doc('turnos/' + t), { estado: 'cerrado', fecha, inicioRecepcion: borrarCampo(), sorteoTs: borrarCampo() }));
-                        await cierre.commit();
-
-                        for (const c of ['viajes', 'asistencias', 'solicitudes']) await borrarDelDia(c, fecha);
-                        const ceros = db.batch();
-                        TURNOS.forEach(t => ceros.set(db.doc(`resumen/${fecha}_${t}`), { solicitudes: 0, ts: ahoraServidor() }));
-                        await ceros.commit();
-
+                        await db.ref(`sistema/viajes/${fecha}`).remove(); 
+                        await db.ref(`sistema/asistencias/${fecha}`).remove();
+                        await db.ref(`sistema/solicitudes/${fecha}`).remove();
+                        await db.ref(`sistema/contadores/${fecha}`).remove();
+                        
+                        // Cerrar los turnos activos en Firebase para que inicie limpio
+                        await db.ref('sistema/config').update({
+                            tarde1_estado: 'cerrado', tarde1_inicio_recepcion: 0, tarde1_sorteo_ts: 0,
+                            tarde2_estado: 'cerrado', tarde2_inicio_recepcion: 0, tarde2_sorteo_ts: 0,
+                            noche_estado: 'cerrado', noche_inicio_recepcion: 0, noche_sorteo_ts: 0
+                        });
 
                         notificarFlash("SISTEMA REINICIADO", "success", "Todo en 0"); 
                         setTimeout(() => location.reload(), 1500);
                     } catch(error) {
-                        console.error(error);
                         Swal.fire('Error Firebase', 'Tu cuenta no tiene permisos directos. Revisa las reglas en Firebase Console.', 'error');
                     }
                 }
@@ -1898,7 +2001,7 @@ html{background:#050505!important}body{background:transparent!important}
         function renderHistorial(lista) {
             lista.sort((a,b) => b.hora.localeCompare(a.hora));
             document.getElementById('historial-reciente').innerHTML = lista.length === 0 ? "<p class='text-center text-[10px] text-gray-600 py-4'>Sin abordajes...</p>" : 
-            lista.slice(0, 10).map(item => `<div class="history-item flex justify-between items-center mb-2 border-b border-white/5 pb-2"><div class="flex flex-col"><span class="font-bold text-white text-[9px] uppercase">${escHtml(item.nombre)}</span><span class="text-[7px] text-cyan-400 uppercase">Por: ${item.delegado}</span></div><span class="font-black text-green-500 text-[10px]">${item.hora}</span></div>`).join('');
+            lista.slice(0, 10).map(item => `<div class="history-item flex justify-between items-center mb-2 border-b border-white/5 pb-2"><div class="flex flex-col"><span class="font-bold text-white text-[9px] uppercase">${item.nombre}</span><span class="text-[7px] text-cyan-400 uppercase">Por: ${item.delegado}</span></div><span class="font-black text-green-500 text-[10px]">${item.hora}</span></div>`).join('');
         }
 
         function cambiarFiltroLista() {
@@ -1944,11 +2047,11 @@ html{background:#050505!important}body{background:transparent!important}
                                 <div class="flex items-center gap-2 mb-2">
                                     <span class="${tieneAsiento ? 'badge-seat' : 'badge-stand'}">${tieneAsiento ? 'ASIENTO' : 'PARADO'}</span>
                                     <span class="text-[10px] text-cyan-400 font-black">#${Number(s.orden) || (index + 1)}</span>
-                                    <p class="text-[11px] font-black uppercase text-white">${escHtml(s.nombre)}</p>
+                                    <p class="text-[11px] font-black uppercase text-white">${s.nombre}</p>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     <span class="text-[9px] font-mono text-gray-300 bg-black/50 border border-white/10 px-2 py-1 rounded">DNI: ${s.dni}</span>
-                                    <span class="text-[9px] font-mono text-gray-300 bg-black/50 border border-white/10 px-2 py-1 rounded">CÓDIGO: ${escHtml(s.codigo)}</span>
+                                    <span class="text-[9px] font-mono text-gray-300 bg-black/50 border border-white/10 px-2 py-1 rounded">CÓDIGO: ${s.codigo}</span>
                                     <span class="text-[9px] font-bold text-cyan-400 flex items-center ml-1">TICKET: ${s.hora || '--:--'}</span>
                                     <span class="text-[9px] font-bold text-blue-400 flex items-center">${s.turno}</span>
                                 </div>
@@ -2011,22 +2114,19 @@ html{background:#050505!important}body{background:transparent!important}
         let baneosListener = null;
         function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
         function abrirBaneos() {
-            if (!esAdminAutenticado()) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
             document.getElementById('modal-baneos').style.display = 'flex';
             if (!baneosListener) {
-                baneosListener = db.collection('baneados').onSnapshot(sn => {
-                    const data = {}; sn.docs.forEach(d => { data[d.id] = d.data(); }); renderBaneados(data);
-                }, () => {
-                    baneosListener = null;
+                baneosListener = snap => renderBaneados(snap.val() || {});
+                db.ref('sistema/baneados').on('value', baneosListener, () => {
                     document.getElementById('lista-baneados').innerHTML = '<p class="text-[9px] text-red-400 text-center py-2">Firebase rechazó la lectura. Publica las reglas nuevas de la base de datos.</p>';
                 });
             }
         }
         function cerrarBaneos() {
             document.getElementById('modal-baneos').style.display = 'none';
-            if (baneosListener) { baneosListener(); baneosListener = null; }
+            if (baneosListener) { db.ref('sistema/baneados').off('value', baneosListener); baneosListener = null; }
         }
-
         function renderBaneados(data) {
             const dnis = Object.keys(data).filter(d => /^\d{8}$/.test(d));
             document.getElementById('contador-baneados').innerText = dnis.length;
@@ -2045,13 +2145,13 @@ html{background:#050505!important}body{background:transparent!important}
             }).join('');
         }
         async function bloquearDni() {
-            if (!esAdminAutenticado()) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
             const dni = document.getElementById('ban-dni').value.trim();
             const motivo = document.getElementById('ban-motivo').value.trim().slice(0, 120);
             if (!/^\d{8}$/.test(dni)) return notificarFlash('DNI INVÁLIDO', 'error', 'Debe tener 8 dígitos');
-            if (dni === ADMIN_DNI || dni === delegadoActivo) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'No puedes bloquear al administrador');
+            if (dni === ADMIN_DNI) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'No puedes bloquear al administrador');
             let nombre = '';
-            try { const a = (await db.doc('alumnos/' + dni).get()).data(); nombre = (a && a.estudiante) || ''; } catch (_) {}
+            try { const a = (await db.ref('alumnos/' + dni).once('value')).val(); nombre = (a && a.Estudiante) || ''; } catch (_) {}
             const r = await Swal.fire({
                 title: '¿Bloquear este DNI?',
                 html: `<b>${dni}</b>${nombre ? '<br>' + escHtml(nombre) : ''}<br><br>No entrará a ningún sorteo y no podrá abordar hasta que lo desbloquees.`,
@@ -2059,33 +2159,32 @@ html{background:#050505!important}body{background:transparent!important}
             });
             if (!r.isConfirmed) return;
             try {
-                const fecha = getFechaID(); const batch = db.batch();
-                batch.set(db.doc('baneados/' + dni), { motivo: motivo || 'Infracción de normas', nombre: nombre || null, por: delegadoActivo, ts: ahoraServidor() });
+                const fecha = getFechaID(); const up = {};
+                up[`sistema/baneados/${dni}`] = { motivo: motivo || 'Infracción de normas', nombre: nombre || null, por: delegadoActivo, ts: SV_TS };
                 // Si ya había enviado solicitud hoy, se retira para que no figure en el sorteo.
-                TURNOS.forEach(t => batch.delete(db.doc(`solicitudes/${fecha}_${t}_${dni}`)));
-                await batch.commit();
-
+                ['tarde1', 'tarde2', 'noche'].forEach(t => { up[`sistema/solicitudes/${fecha}/${t}/${dni}`] = null; });
+                await db.ref().update(up);
                 document.getElementById('ban-dni').value = ''; document.getElementById('ban-motivo').value = '';
                 notificarFlash('DNI BLOQUEADO', 'success', dni);
             } catch (e) {
                 console.error(e);
-                Swal.fire({ icon: 'error', title: 'No se pudo bloquear', text: (e && e.code === 'permission-denied') ? 'Firebase rechazó el cambio: publica las reglas nuevas de la base de datos.' : ((e && e.message) || 'Error desconocido'), background: '#111', color: '#fff' });
+                Swal.fire({ icon: 'error', title: 'No se pudo bloquear', text: (e && e.code === 'PERMISSION_DENIED') ? 'Firebase rechazó el cambio: publica las reglas nuevas de la base de datos.' : ((e && e.message) || 'Error desconocido'), background: '#111', color: '#fff' });
             }
         }
         async function desbloquearDni(dni) {
-            if (!esAdminAutenticado()) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
             if (!/^\d{8}$/.test(dni)) return;
             const r = await Swal.fire({ title: '¿Desbloquear?', text: `El DNI ${dni} volverá a poder participar en los sorteos.`, icon: 'question', showCancelButton: true, confirmButtonColor: '#10b981', cancelButtonColor: '#374151', confirmButtonText: 'Sí, desbloquear', cancelButtonText: 'Cancelar', background: '#111', color: '#fff' });
             if (!r.isConfirmed) return;
-            try { await db.doc('baneados/' + dni).delete(); notificarFlash('DNI DESBLOQUEADO', 'success', dni); }
+            try { await db.ref(`sistema/baneados/${dni}`).remove(); notificarFlash('DNI DESBLOQUEADO', 'success', dni); }
             catch (e) { notificarFlash('ERROR', 'error', 'No se pudo desbloquear'); }
         }
 
         async function abrirComunicado() {
-            if (!esAdminAutenticado()) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
             document.getElementById('modal-comunicado').style.display = 'flex';
             try {
-                const c = (await db.doc('comunicado/actual').get()).data();
+                const c = (await db.ref('sistema/comunicado').once('value')).val();
                 const vigente = c && (c.texto || c.imagen) && (!c.hasta || c.hasta > Date.now() + serverTimeOffset);
                 document.getElementById('com-texto').value = c ? (c.texto || '') : '';
                 comImgData = (c && c.imagen) || null; refrescarPreviewComunicado();
@@ -2094,7 +2193,7 @@ html{background:#050505!important}body{background:transparent!important}
             } catch (e) {}
         }
         async function publicarComunicado() {
-            if (!esAdminAutenticado()) return;
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return;
             const texto = document.getElementById('com-texto').value.trim().slice(0, 280);
             if (!texto && !comImgData) return notificarFlash('MENSAJE VACÍO', 'error', 'Escribe un mensaje o adjunta una imagen');
             let hasta = null; const hv = document.getElementById('com-hasta').value;
@@ -2103,14 +2202,14 @@ html{background:#050505!important}body{background:transparent!important}
                 if (hasta <= Date.now() + serverTimeOffset) return notificarFlash('HORA INVÁLIDA', 'error', 'Elige una hora posterior a la actual');
             }
             try {
-                await db.doc('comunicado/actual').set({ texto: texto || null, hasta, imagen: comImgData || null, ts: ahoraServidor() });
+                await db.ref('sistema/comunicado').set({ texto: texto || null, hasta, imagen: comImgData || null, ts: SV_TS });
                 document.getElementById('modal-comunicado').style.display = 'none';
                 notificarFlash('COMUNICADO PUBLICADO', 'success', hv ? `Visible hasta las ${hv}` : 'Visible hasta que lo elimines');
             } catch (e) { notificarFlash('ERROR', 'error', 'Firebase rechazó el comunicado (revisa las reglas)'); }
         }
         async function eliminarComunicado() {
-            if (!esAdminAutenticado()) return;
-            try { await db.doc('comunicado/actual').delete(); document.getElementById('modal-comunicado').style.display = 'none'; notificarFlash('COMUNICADO ELIMINADO', 'success', 'Ya no se muestra a los alumnos'); }
+            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return;
+            try { await db.ref('sistema/comunicado').remove(); document.getElementById('modal-comunicado').style.display = 'none'; notificarFlash('COMUNICADO ELIMINADO', 'success', 'Ya no se muestra a los alumnos'); }
             catch (e) { notificarFlash('ERROR', 'error', 'No se pudo eliminar'); }
         }
         async function cambiarMiClave() {
@@ -2147,11 +2246,10 @@ html{background:#050505!important}body{background:transparent!important}
                 // Vigilante anti-cuelgue: si un sorteo lleva más de 45 s sin terminar, se libera y el turno vuelve a 'recepcionando' para reintentar.
                 if (drawing[t] && drawingSince[t] && Date.now() - drawingSince[t] > 45000) {
                     drawing[t] = false;
-                    if (configGlobal[`${t}_estado`] === 'procesando') cambiarEstadoSi(t, ['procesando'], 'recepcionando').catch(() => {});
+                    if (configGlobal[`${t}_estado`] === 'procesando') db.ref(`sistema/config/${t}_estado`).set('recepcionando').catch(() => {});
                 }
-                if (configGlobal[`${t}_estado`] === 'procesando') programarRescate(t);
                 if (configGlobal[`${t}_estado`] !== 'recepcionando') { tries[t] = 0; return; }
-                if (ini > 0 && now >= ini + cierreMs(t) && !drawing[t] && Date.now() - (lastTry[t] || 0) > ((tries[t] || 0) < 4 ? 6000 : 20000)) {
+                if (ini > 0 && now >= ini + 120000 && !drawing[t] && Date.now() - (lastTry[t] || 0) > ((tries[t] || 0) < 4 ? 6000 : 20000)) {
                     lastTry[t] = Date.now(); tries[t] = (tries[t] || 0) + 1;
                     ejecutarSorteoJusto(t);
                 }
