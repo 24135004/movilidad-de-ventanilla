@@ -60,6 +60,22 @@
         #mobile-menu { position: fixed; inset: 0; background: rgba(5,5,5,0.98); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 35px; }
         #mobile-menu.active { display: flex; }
 
+        /* ENTRADA PROFESIONAL SOLO PARA PASO 1 (DNI) */
+        .entry-card {
+            background: linear-gradient(160deg, rgba(12, 18, 30, 0.86), rgba(5, 8, 14, 0.94));
+            border: 1px solid rgba(0, 229, 255, 0.24);
+            border-radius: 28px;
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+        }
+        .entry-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        }
+
         /* TARJETAS DETALLADAS Y BLOQUEOS */
         .card-panorama { position: relative; overflow: hidden; border-radius: 35px; border: 1px solid rgba(255,255,255,0.1); height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; background-size: cover; background-position: center; transition: 0.4s; cursor: pointer; text-align: center; padding: 20px; }
         .card-panorama::before { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,0.7); z-index: 1; pointer-events: none; transition: 0.4s; }
@@ -85,12 +101,13 @@
         .data-grid { background: #f1f1f1; padding: 25px; border-radius: 30px; margin: 0 25px 25px; text-align: left; font-family: 'Share Tech Mono', monospace; }
         .turno-box { background: #000; color: var(--accent); padding: 15px; border-radius: 20px; font-weight: 900; text-transform: uppercase; font-size: 14px; margin-top: 15px; display: flex; justify-content: space-between; align-items: center; }
 
-        .input-tech { width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(0,229,255,0.3); padding: 22px; border-radius: 20px; text-align: center; font-size: 26px; font-weight: 900; color: #fff; outline: none; transition: 0.3s; letter-spacing: 2px; }
-        .input-tech:focus { border-color: var(--accent); box-shadow: 0 0 20px rgba(0, 229, 255, 0.2); }
+        .input-tech { width: 100%; background: rgba(3,7,14,0.82); border: 1px solid rgba(0,229,255,0.32); padding: 18px 20px; border-radius: 16px; text-align: center; font-family: 'Share Tech Mono', monospace; font-size: 26px; font-weight: 900; color: #fff; outline: none; transition: 0.25s ease; letter-spacing: 5px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.6); }
+        .input-tech::placeholder { color: rgba(148,163,184,0.55); font-size: 15px; letter-spacing: 3px; }
+        .input-tech:focus { border-color: var(--accent); background: rgba(6,12,22,0.95); box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.14), 0 0 24px rgba(0, 229, 255, 0.22); }
         
         #globe-box, #globe-box-2 { width: 100%; height: 320px; pointer-events: none; }
         .hidden-section { display: none !important; }
-        @media (max-width: 768px) { .nav-desktop { display: none; } .input-tech { font-size: 1.2rem; } .shift-title { font-size: 28px; } .asiento-display { font-size: 80px; } }
+        @media (max-width: 768px) { .nav-desktop { display: none; } .input-tech { font-size: 1.35rem; letter-spacing: 4px; } .shift-title { font-size: 28px; } .asiento-display { font-size: 80px; } }
 
 /* BOTÓN LISTA CON BRILLO */
 .btn-lista { background: rgba(0,229,255,.12); border: 1px solid var(--accent); color: var(--accent); transition: .3s; animation: glowLista 1.8s ease-in-out infinite; }
@@ -118,7 +135,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 @keyframes breathe { 0%,100% { opacity: .35; transform: scaleX(.6); } 50% { opacity: 1; transform: scaleX(1.15); } }
 .copy { font-size: 9px; color: #6b747d; letter-spacing: 1px; text-transform: uppercase; font-style: italic; font-weight: 300; margin-top: 4px; }
     </style>
-</head>
+<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
 <body>
 
     <!-- HUD DE CARGA (CIAN) -->
@@ -168,23 +185,44 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
         </header>
 
         <main class="max-w-6xl mx-auto px-6 py-8 w-full flex-grow z-20">
-            <!-- PASO 1 : INGRESO -->
+            <!-- PASO 1 : ENTRADA PROFESIONAL SOLO PARA INGRESO CON DNI -->
             <div id="step-1" class="text-center animate-fade-up">
-                <h1 class="text-5xl md:text-6xl font-black uppercase italic tracking-tighter mb-4 leading-none">Tickets <span class="text-cyan-400">Oficiales</span></h1>
-                <p class="text-gray-400 text-[11px] uppercase tracking-[3px] max-w-xl mx-auto mb-10 font-bold leading-relaxed">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/25 text-cyan-300 text-[10px] font-black uppercase tracking-[2.5px] mb-4">
+                    <i class="fa-solid fa-shield-halved"></i> Terminal Oficial · Ciclo 2026-B
+                </div>
+                <h1 class="text-5xl md:text-6xl font-black uppercase italic tracking-tighter mb-3 leading-none">Tickets <span class="text-cyan-400">Oficiales</span></h1>
+                <p class="text-gray-300 text-[11px] uppercase tracking-[3px] max-w-xl mx-auto mb-8 font-bold leading-relaxed">
                     SISTEMA DE PASES DIGITALES - RUTA VENTANILLA. <span class="text-cyan-400">SEGURIDAD Y SINCRONIZACIÓN EN TIEMPO REAL</span>.
                 </p>
                 
-                <div class="max-w-xs mx-auto space-y-6">
-                    <input type="text" id="dniInput" class="input-tech" placeholder="INGRESE DNI" maxlength="8" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
-                    <button onclick="Core.startScan()" class="bg-cyan-400 text-black font-black p-5 rounded-2xl w-full uppercase tracking-widest hover:bg-white transition shadow-xl">Verificar Identidad</button>
-                    
-                    <div class="flex justify-center gap-3">
-                        <a href="tutorial.html" class="flex-1 bg-white/5 border border-white/10 p-4 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-cyan-400 hover:text-black transition flex items-center justify-center gap-2"><i class="fa-solid fa-play"></i> Ver Tutorial de Uso</a>
-                        <a href="lista.html" class="btn-lista flex-1 p-4 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2"><i class="fa-solid fa-list-check"></i> Lista</a>
+                <div class="max-w-md mx-auto">
+                    <div class="entry-card p-6 sm:p-7 space-y-5">
+                        <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-[2px]">
+                            <label for="dniInput" class="text-cyan-400 flex items-center gap-2">
+                                <i class="fa-solid fa-id-card"></i> Documento de Identidad
+                            </label>
+                            <span class="font-mono text-gray-400">8 DÍGITOS</span>
+                        </div>
+
+                        <input type="text" id="dniInput" class="input-tech" placeholder="INGRESE SU DNI" maxlength="8" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" onkeydown="if(event.key==='Enter')Core.startScan()">
+
+                        <button onclick="Core.startScan()" class="bg-gradient-to-r from-cyan-400 to-cyan-300 text-black font-black p-4.5 py-4 rounded-2xl w-full uppercase tracking-widest hover:brightness-110 transition shadow-[0_12px_30px_rgba(0,229,255,0.28)] flex items-center justify-center gap-2.5 cursor-pointer">
+                            <i class="fa-solid fa-fingerprint"></i> Verificar Identidad
+                        </button>
+
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <a href="tutorial.html" class="bg-white/5 border border-white/10 p-3.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-cyan-400 hover:text-black transition flex items-center justify-center gap-2"><i class="fa-solid fa-play"></i> Ver Tutorial de Uso</a>
+                            <a href="lista.html" class="btn-lista p-3.5 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2"><i class="fa-solid fa-list-check"></i> Lista</a>
+                        </div>
+
+                        <div class="flex items-center justify-center gap-5 pt-2 border-t border-white/10 text-[9px] font-bold uppercase tracking-wider text-gray-400">
+                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-lock text-cyan-400"></i> Padrón Oficial</span>
+                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-bolt text-cyan-400"></i> Tiempo Real</span>
+                        </div>
                     </div>
+
                     <div id="globe-box"></div>
-                    <a href="AccesoDelegados.html" target="_blank" class="flex items-center justify-center gap-3 text-[10px] font-black text-gray-600 hover:text-cyan-400 transition uppercase tracking-widest mt-6">
+                    <a href="AccesoDelegados.html" target="_blank" class="flex items-center justify-center gap-3 text-[10px] font-black text-gray-500 hover:text-cyan-400 transition uppercase tracking-widest mt-4">
                         <i class="fa-solid fa-shield-halved text-lg"></i> Acceso Restringido Delegados
                     </a>
                 </div>
@@ -303,10 +341,9 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             comunicado: null,
             _cnt: {}, _cntFecha: null, _cntRefs: [],
             _misSol: {}, _consultando: {}, _ultCons: {}, _avisado: {},
-            reglas: {},                       // config/reglas (interruptores del administrador)
-            mi: null, _miSubs: [], _miClave: '',   // datos de HOY del alumno verificado
+            reglas: {},
+            mi: null, _miSubs: [], _miClave: '',
 
-            // ---------- Situación de HOY del alumno: solicitudes, tickets, escaneo y sanción ----------
             soltarMiDia: function() { this._miSubs.forEach(u => { try { u(); } catch (_) {} }); this._miSubs = []; this._miClave = ''; this.mi = null; },
             engancharMiDia: function() {
                 if (!this.enPaso2()) return;
@@ -315,7 +352,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 this.soltarMiDia(); this._miClave = clave;
                 const mi = this.mi = { fecha: f, dni: dni, sol: {}, via: {}, asis: null, ctl: null, prev: null };
                 const oir = (ruta, fn) => this._miSubs.push(db.doc(ruta).onSnapshot(sn => { fn(sn); try { this.checkSchedules(); } catch (_) {} }, () => {}));
-                // El ticket y el escaneo solo se consultan si el alumno solicitó (ahorra lecturas).
                 const seguidos = {};
                 ['tarde1', 'tarde2', 'noche'].forEach(t => {
                     oir('solicitudes/' + f + '_' + t + '_' + dni, sn => {
@@ -338,7 +374,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 const m = this.mi, c = m && m.ctl;
                 return this.reglas.suspension !== false && !!c && c.bloquea === hoyLima() && c.perdonado !== true && !!m.prev && !m.prev.asis && m.prev.emb;
             },
-            // Turno en el que ya solicitó hoy (distinto de "t"), si rige "una solicitud por día".
             otraSolicitud: function(t) {
                 if (this.reglas.unaPorDia === false || !this.mi) return null;
                 return ['tarde1', 'tarde2', 'noche'].find(x => x !== t && this.mi.sol[x] === true) || null;
@@ -369,7 +404,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 document.getElementById('aviso-titulo').textContent = tipo[2]; document.getElementById('aviso-titulo').style.color = tipo[0];
                 document.getElementById('aviso-texto').textContent = tipo[3];
                 box.classList.remove('hidden-section');
-                // Notificación emergente (una vez por visita) para quien tiene ticket sin escanear o está suspendido.
                 if (tipo[1] !== 'fa-qrcode' && tipo[1] !== 'fa-user-clock') return;
                 const marca = tipo[1] + '|' + m.fecha + '|' + m.dni;
                 const com = document.getElementById('comunicado-box');
@@ -377,23 +411,19 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 this._notificado = marca;
                 Swal.fire({ title: tipo[2], text: tipo[3], icon: 'warning', confirmButtonText: 'ENTENDIDO', confirmButtonColor: '#00E5FF', background: '#050505', color: '#fff' });
             },
-            // La activación de los turnos (manual o programada) la hace SOLO el panel de delegados; esta pantalla únicamente la refleja en vivo.
-            // ¿El alumno ya ingresó su DNI y está viendo las tres tarjetas?
             enPaso2: function() {
                 const s2 = document.getElementById('step-2');
                 return !!this.alumno && !!s2 && !s2.classList.contains('hidden-section');
             },
             renderComunicado: function() {
                 const b = document.getElementById('comunicado-box'); if (!b) return;
-                // El comunicado NO sale al abrir/actualizar la página: solo después de verificar el DNI.
                 if (!this.enPaso2()) { b.classList.add('hidden-section'); return; }
                 const c = this.comunicado;
                 const ok = c && (c.texto || c.imagen) && (!c.hasta || c.hasta > Date.now() + serverTimeOffset);
                 if (!ok) { b.classList.add('hidden-section'); this._comKey = null; return; }
                 const key = String(c.ts && c.ts.toMillis ? c.ts.toMillis() : (c.ts || '')) + '|' + (c.texto || '') + '|' + (c.imagen ? c.imagen.length : 0);
-                // Si el usuario ya lo cerró en esta visita y no cambió, no se vuelve a mostrar hasta recargar la web.
                 if (this._comCerrado === key) { b.classList.add('hidden-section'); return; }
-                if (this._comKey === key) return; // ya está en pantalla; no reiniciar la cuenta de 3 s
+                if (this._comKey === key) return;
                 this._comKey = key; this._comCerrado = null;
                 const txt = document.getElementById('comunicado-texto');
                 txt.textContent = c.texto || ''; txt.style.display = c.texto ? '' : 'none';
@@ -403,7 +433,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 else { if (this._imgShown) { im.removeAttribute('src'); this._imgShown = null; } im.style.display = 'none'; }
                 document.getElementById('comunicado-hasta').textContent = c.hasta ? ('Vigente hasta las ' + new Date(c.hasta).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' })) : '';
                 b.classList.remove('hidden-section');
-                // La X se habilita a los 3 segundos
                 const x = document.getElementById('comunicado-x'), esp = document.getElementById('comunicado-espera');
                 x.disabled = true; x.style.opacity = '.35'; x.style.cursor = 'not-allowed';
                 clearInterval(this._comTimer);
@@ -424,7 +453,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             },
             est: function(t){ return estadoEfectivo(this.config[t+'_estado'], this.config[t+'_fecha']); },
 
-            // Solicitudes de HOY por turno: sistema/contadores/<fecha>/<turno>. Se suma cuando el alumno envía su solicitud y el panel lo corrige con el conteo real.
             cntSol: function(t) { return Number(this._cnt[t]) > 0 ? Number(this._cnt[t]) : 0; },
             engancharContadores: function() {
                 const f = hoyLima();
@@ -445,16 +473,13 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 set('userSolHoy', a + b + c); set('sol-t1', a); set('sol-t2', b); set('sol-n', c);
             },
 
-            // Identifica la ronda (fecha + turno + hora de apertura) para saber si es la misma o una nueva.
             keyRonda: function(t) { return hoyLima() + '|' + t + '|' + (this.config[t + '_inicio_recepcion'] || 0); },
 
-            // ¿Este alumno ya envió su solicitud en la ronda actual? (lectura de UN solo nodo: solicitudes/fecha/turno/dni)
             verificarMisSolicitudes: function() {
                 if (!this.enPaso2() || !this.mi) return;
                 ['tarde1', 'tarde2', 'noche'].forEach(t => { if (this.mi.sol[t] !== undefined) this._misSol[this.keyRonda(t)] = this.mi.sol[t]; });
             },
 
-            // Cuando el panel publica el sorteo y el alumno participó, se le avisa y se le lleva a su resultado (sin recargar nada).
             evaluarAvisoResultado: function() {
                 if (!this.enPaso2()) return;
                 const bc = document.getElementById('comunicado-box');
@@ -466,7 +491,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     if (this.est(t) !== 'sorteado') continue;
                     const k = this.keyRonda(t);
                     if (this._misSol[k] !== true || this._avisado[k]) continue;
-                    if (sessionStorage.getItem('unac_visto_' + k.replace(/\|/g, '_') + '_' + dni) === '1') continue; // ya vio su resultado
+                    if (sessionStorage.getItem('unac_visto_' + k.replace(/\|/g, '_') + '_' + dni) === '1') continue;
                     this._avisado[k] = true;
                     Swal.fire({
                         title: '¡SORTEO PUBLICADO!',
@@ -485,14 +510,11 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(r => { const d = r.headers.get('date'); if (d) serverTimeOffset = new Date(d).getTime() - Date.now(); this.checkSchedules(); }).catch(() => {});
 
                 this.listenFirebase();
-                // Sesión liviana: si la pestaña queda oculta más de 1 minuto se cortan las escuchas en vivo y se reanudan al volver.
                 let th; document.addEventListener('visibilitychange', () => { if (document.hidden) th = setTimeout(() => this.detenerFirebase(), 180000); else { clearTimeout(th); if (!(this._subs || []).length) this.listenFirebase(); } });
 
-                // Actualiza cada segundo para que el cronómetro baje en vivo
                 setInterval(() => this.checkSchedules(), 1000);
             },
 
-            // FUNCIÓN ACTUALIZADA A HORA EXACTA DE LIMA/PERÚ PARA EVITAR BUGS DE NOCHE
             getRealTime: function() {
                 const now = new Date(Date.now() + serverTimeOffset);
                 const limaStr = now.toLocaleString("en-US", { timeZone: "America/Lima" });
@@ -511,7 +533,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         [t + '_inicio_recepcion']: ms(d.inicioRecepcion), [t + '_sorteo_ts']: ms(d.sorteoTs),
                         ['prog_' + t]: d.progActiva === true, ['hora_' + t]: d.hora || '', ['limite_' + t]: d.limite || '',
                         ['prog_min_' + t]: (typeof d.progMin === 'number') ? d.progMin : null,
-                        // duración de la recepción + ampliación del administrador (solo vale para la ronda actual)
                         [t + '_duracion']: ((d.ventanaSeg || 120) + ((d.extraRonda && ms(d.extraRonda) === ms(d.inicioRecepcion)) ? (d.extraSeg || 0) : 0)) * 1000
                     });
                     if (d.cupos) this.config.cupos_maximos = d.cupos;
@@ -520,8 +541,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             },
             detenerFirebase: function() { (this._subs || []).forEach(u => { try { u(); } catch (_) {} }); this._subs = []; this.soltarMiDia(); },
 
-            // Activación programada: si llegó la hora y nadie abrió el turno, esta página pide al servidor abrirlo.
-            // El servidor (reglas) decide: solo acepta si el admin lo programó y es la hora correcta.
             _apertura: {},
             intentarAperturaProgramada: function() {
                 ['tarde1', 'tarde2', 'noche'].forEach(t => {
@@ -560,9 +579,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 this.updateCardUI('tarde2', 'badge-t', 'card-t', 'time-badge-t');
                 this.updateCardUI('noche', 'badge-n', 'card-n', 'time-badge-n');
 
-                // El comunicado va al final y aislado: si fallara, nunca afecta a las tarjetas ni al sorteo.
                 try { this.renderComunicado(); } catch (e) { console.warn('Comunicado:', e); }
-                // Contador de solicitudes + aviso automático del resultado (aislados igual que el comunicado).
                 try { this.renderSolicitudes(); this.verificarMisSolicitudes(); this.evaluarAvisoResultado(); } catch (e) { console.warn('Sync:', e); }
                 try { if ((this._subs || []).length) this.engancharMiDia(); this.pintarAviso(); } catch (e) { console.warn('Mi día:', e); }
             },
@@ -573,8 +590,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 
                 let estado = this.est(turno);
                 let inicioRecepcion = this.config[`${turno}_inicio_recepcion`] || 0;
-                
-                // Obtenemos el tiempo exacto actual
                 const currentTime = Date.now() + serverTimeOffset;
 
                 if (estado === 'recepcionando') {
@@ -588,7 +603,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         return;
                     }
 
-                    // CRONÓMETRO: duración configurada por el administrador (incluye ampliaciones)
                     let timeDiff = (inicioRecepcion + (this.config[`${turno}_duracion`] || 120000)) - currentTime; 
                     
                     if (timeDiff > 0) {
@@ -631,7 +645,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     let prog = this.config[`prog_${turno}`];
                     let horaProg = this.config[`hora_${turno}`];
                     
-                    // Si el estado es "finalizado" (limpieza automática), mostramos que ya terminó.
                     if (estado === 'finalizado') {
                         t.innerText = "LIMPIEZA DEL DÍA";
                         t.className = "time-badge";
@@ -657,7 +670,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 overlay.style.display = 'flex';
                 bar.style.width = '8%'; msg.innerText = 'VERIFICANDO IDENTIDAD...';
 
-                // El HUD avanza MIENTRAS se consulta la base (antes primero esperaba y recién después consultaba).
                 const pasos = [
                     { p: '30%', t: 'BUSCANDO IDENTIDAD EN PADRÓN...' },
                     { p: '60%', t: 'VERIFICANDO ESTADO DEL DNI...' },
@@ -668,7 +680,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 const t0 = Date.now();
 
                 try {
-                    // Padrón + bloqueo en PARALELO, con 3 intentos si la red del alumno falla.
                     const intentar = () => Promise.race([
                         Promise.all([db.doc('alumnos/' + dni).get(), db.doc('baneados/' + dni).get().catch(() => null)]),
                         new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('Tiempo agotado'), { code: 'tiempo-agotado' })), 10000))
@@ -684,7 +695,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     }
                     const [snap, banSnap] = datos;
 
-                    // Duración mínima del HUD para que no parpadee si la red es muy rápida.
                     const falta = 380 - (Date.now() - t0);
                     if (falta > 0) await new Promise(r => setTimeout(r, falta));
                     clearInterval(anim);
@@ -703,22 +713,17 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     document.getElementById('userDni').innerText = dni;
                     document.getElementById('userCod').innerText = this.alumno.Codigo || this.alumno.codigo || 'S/C';
 
-                    // Primero se muestra el paso 2 y recién entonces se oculta el HUD: sin pantallas intermedias ni "saltos".
                     document.getElementById('step-1').classList.add('hidden-section');
                     document.getElementById('step-2').classList.remove('hidden-section');
                     overlay.style.display = 'none';
                     window.scrollTo({ top: 0 });
 
                     this._notificado = null;
-
-                    // Estado en vivo del DNI (si lo bloquean mientras está dentro, se le corta el acceso al instante).
                     this.escucharBaneo(dni);
 
-                    // Recién ahora (DNI verificado, tres tarjetas a la vista) sale el comunicado.
                     this._comKey = null; this._comCerrado = null;
                     try { this.checkSchedules(); this.renderSolicitudes(); this.renderComunicado(); this.verificarMisSolicitudes(); } catch (e) { console.warn('Paso 2:', e); }
 
-                    // El globo 3D es decorativo: se crea después de pintar para no retrasar la pantalla.
                     setTimeout(() => this.initThree('globe-box-2'), 150);
                 } catch (err) {
                     console.error('startScan:', err);
@@ -733,7 +738,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 }
             },
 
-            // Escucha en vivo si el administrador bloquea este DNI. Deja el dato en caché para no consultar la red al elegir un turno.
             escucharBaneo: function(dni) {
                 if (this._banUnsub) { try { this._banUnsub(); } catch (_) {} }
                 this._ban = null;
@@ -768,14 +772,12 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             },
 
             goToTurno: async function(pageUrl, turnoId) {
-                // El bloqueo ya está en caché y se actualiza en vivo: la navegación es inmediata.
                 if (this._ban) { const b = this._ban; this.alumno = null; return this.mostrarBaneo(b); }
                 let isActive = false;
                 if (turnoId === 'tarde1') isActive = this.currentTarde1Active;
                 if (turnoId === 'tarde2') isActive = this.currentTarde2Active;
                 if (turnoId === 'noche') isActive = this.currentNocheActive;
 
-                // Para SOLICITAR (recepción abierta) se respetan la sanción y el límite de una solicitud por día.
                 if (this.alumno && this.mi && this.est(turnoId) === 'recepcionando' && this.mi.sol[turnoId] !== true) {
                     const aviso = (title, text) => Swal.fire({ icon: 'warning', title: title, text: text, background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' });
                     if (this.suspendido()) return aviso('Suspendido hoy', 'No fuiste escaneado en tu último viaje con ticket. Hoy no puedes solicitar.');
@@ -799,7 +801,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 }
             },
 
-            // ESCENA 3D COMPLETA (globo + ruta + buses + satélites + partículas). Se dibuja en el mismo contenedor de siempre.
             initThree: function(id) {
                 const container = document.getElementById(id); if(!container) return; container.innerHTML = "";
                 try {
@@ -814,13 +815,11 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 
                     const root = new THREE.Group(); root.rotation.x = 0.35; scene.add(root);
 
-                    // Globo
                     const globe = new THREE.Mesh(new THREE.IcosahedronGeometry(35, 2), new THREE.MeshBasicMaterial({ color: ACC, wireframe: true, transparent: true, opacity: 0.18 }));
                     globe.add(new THREE.Points(new THREE.IcosahedronGeometry(35.5, 2), new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, transparent: true, opacity: 0.55 })));
                     root.add(globe);
                     root.add(new THREE.Mesh(new THREE.SphereGeometry(33.6, 32, 32), new THREE.MeshBasicMaterial({ color: 0x03141a, transparent: true, opacity: 0.85 })));
 
-                    // Ruta decorativa con punto viajando
                     const toVec = (lat, lon, r) => { const phi = (90 - lat) * Math.PI / 180, th = (lon + 180) * Math.PI / 180; return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th)); };
                     const start = toVec(-8, -95, 35.6), end = toVec(18, -40, 35.6);
                     const mid = start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(52);
@@ -835,7 +834,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     });
                     const runner = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })); root.add(runner);
 
-                    // Bus en wireframe
                     const makeBus = () => {
                         const g = new THREE.Group();
                         const lineMat = new THREE.LineBasicMaterial({ color: ACC, transparent: true, opacity: 0.95 });
@@ -864,7 +862,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         pivot.add(bus); pivot.rotation.y = c[3]; root.add(pivot); buses.push({ pivot: pivot, speed: c[2] });
                     });
 
-                    // Satélites geométricos
                     const wire = (geo, size, color) => { const m = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.9 })); m.scale.setScalar(size); return m; };
                     const orbiters = [];
                     [
@@ -878,7 +875,6 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         orbiters.push({ pivot: pivot, mesh: s.mesh, sp: s.sp });
                     });
 
-                    // Partículas
                     const N = 380, pos = new Float32Array(N * 3);
                     for (let i = 0; i < N; i++) {
                         const r = 95 + Math.random() * 60, a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1);
