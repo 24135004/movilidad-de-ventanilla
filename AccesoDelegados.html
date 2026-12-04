@@ -700,13 +700,15 @@ html{background:#050505!important}body{background:transparent!important}
                 case 'cntF': return Promise.all(TUR.map(t => fs.doc(`resumen/${d.f}_${t}`).delete()));
                 case 'sol': return fs.doc(`solicitudes/${d.f}_${d.t}_${d.d}`).delete();
                 case 'solsF': return borrarConsulta(colQ('solicitudes', d.f));
-                case 'viajesF': await borrarConsulta(colQ('viajes', d.f)); return Promise.all(TUR.map(t => fs.doc(`sorteos/${d.f}_${t}`).delete()));
+                case 'viajesF': await borrarConsulta(colQ('viajes', d.f)); return Promise.all(TUR.map(t => Promise.all([fs.doc(`sorteos/${d.f}_${t}`).delete(), fs.doc(`listas_publicas/${d.f}_${t}`).delete().catch(() => {})])));
                 case 'asisF': return borrarConsulta(colQ('asistencias', d.f));
                 case 'viajesT': {   // tickets del sorteo: un documento por alumno + marca "sorteos" al final (si falla a medias, se reintenta sin duplicar)
                     const regs = Object.keys(v).filter(k => k.startsWith('registros/'));
                     await conLimite(regs, async k => {
                         const dni = k.split('/')[1], r = v[k];
-                        await fs.doc(`viajes/${d.f}_${d.t}_${dni}`).set({ dni, fecha: d.f, turno: d.t, nombre: String(r.nombre || 'Estudiante'), orden: Number(r.orden), hora: String(r.hora || '--:--') });
+                        const payloadViaje = { dni, fecha: d.f, turno: d.t, nombre: String(r.nombre || 'Estudiante'), orden: Number(r.orden), hora: String(r.hora || '--:--') };
+                        if (r.facultad) payloadViaje.facultad = String(r.facultad);
+                        await fs.doc(`viajes/${d.f}_${d.t}_${dni}`).set(payloadViaje);
                         // Control de abordaje: si no es escaneado, ese día de servicio no podrá solicitar.
                         await fs.doc('control/' + dni).set({ fecha: d.f, turno: d.t, bloquea: siguienteDiaServicio(d.f), ts: FVts() })
                             .catch(e => logSorteo(d.t, `No se registró el control de abordaje de ${dni}: ${e.code || e.message}`));
@@ -1518,6 +1520,73 @@ html{background:#050505!important}body{background:transparent!important}
             } catch (e) { errorFirebase('No se pudo perdonar', e); }
         }
 
+        /* ---------- Lista Pública Anonimizada (lista.html) ---------- */
+        const _listasPubSync = {};
+        function enmascararDniPublico(dni) {
+            const s = String(dni || '').replace(/\D/g, '');
+            return s.length >= 8 ? (s.slice(0, 1) + '*****' + s.slice(-2)) : '********';
+        }
+        async function publicarListaPublica(fecha, turno, lista, cupos) {
+            if (!fecha || !TUR.includes(turno) || (!esAdminPrincipal() && !puedeTurno(turno))) return;
+            const cuposNum = Math.max(1, Number(cupos) || Number(configGlobal.cupos) || 40);
+            const faltantes = lista.filter(x => !x.facultad).map(x => String(x.dni || '')).filter(d => /^\d{8}$/.test(d));
+            if (faltantes.length) {
+                await conLimite(faltantes, async d => {
+                    if (directorioAlumnos[d]) return;
+                    try { const s = await fs.doc('alumnos/' + d).get(); if (s.exists) directorioAlumnos[d] = s.data() || {}; } catch (_) {}
+                });
+            }
+            const items = [...lista]
+                .sort((a, b) => Number(a.orden) - Number(b.orden))
+                .slice(0, 300)
+                .map(x => {
+                    const al = directorioAlumnos[x.dni] || {};
+                    const fac = String(x.facultad || al.Facultad || al.facultad || 'UNAC').trim() || 'UNAC';
+                    return {
+                        orden: Number(x.orden) || 0,
+                        nombre: String(x.nombre || al.Estudiante || al.estudiante || 'Estudiante').slice(0, 120),
+                        dniMask: enmascararDniPublico(x.dni),
+                        facultad: fac.slice(0, 120),
+                        hora: String(x.hora || '--:--').slice(0, 20),
+                        sentadoAyer: !!x.sentadoAyer
+                    };
+                });
+            await fs.doc(`listas_publicas/${fecha}_${turno}`).set({
+                fecha,
+                turno,
+                cupos: cuposNum,
+                total: items.length,
+                items,
+                ts: FVts()
+            });
+            _listasPubSync[`${fecha}_${turno}`] = items.length;
+        }
+        async function sincronizarListasPublicasFaltantes(fecha, viajes) {
+            if (!auth.currentUser || !viajes) return;
+            for (const t of TUR) {
+                if (!esAdminPrincipal() && !puedeTurno(t)) continue;
+                const regs = (viajes[t] && viajes[t].registros) ? viajes[t].registros : null;
+                const dnis = regs ? Object.keys(regs) : [];
+                if (!dnis.length) continue;
+                const key = `${fecha}_${t}`;
+                if (_listasPubSync[key] === dnis.length) continue;
+                try {
+                    const ex = await fs.doc(`listas_publicas/${key}`).get();
+                    if (ex.exists && Number(ex.data().total) === dnis.length) { _listasPubSync[key] = dnis.length; continue; }
+                    const previos = await ticketsUltimoServicio(fecha).catch(() => new Set());
+                    const lista = dnis.map(d => ({
+                        dni: d,
+                        orden: Number((regs[d] || {}).orden) || 999,
+                        nombre: String((regs[d] || {}).nombre || 'Estudiante'),
+                        facultad: String((regs[d] || {}).facultad || ''),
+                        hora: String((regs[d] || {}).hora || '--:--'),
+                        sentadoAyer: previos.has(d)
+                    }));
+                    await publicarListaPublica(fecha, t, lista, configGlobal.cupos);
+                } catch (_) {}
+            }
+        }
+
         /* ---------- Reportes ---------- */
         // DNIs con ticket en el último día con servicio anterior a "fecha" (máximo 7 días atrás).
         async function ticketsUltimoServicio(fecha) {
@@ -1604,7 +1673,7 @@ html{background:#050505!important}body{background:transparent!important}
                 paso = 'borrar solicitudes'; await conLimite(await consulta('solicitudes'), x => x.ref.delete());
                 paso = 'borrar control de abordaje'; await conLimite(await consulta('control'), x => x.ref.delete());
                 paso = 'borrar tickets'; await conLimite(viajes, x => x.ref.delete());
-                for (const col of ['sorteos', 'resumen', 'embarques', 'reportes']) { paso = 'borrar ' + col; await Promise.all(turnos.map(t => fs.doc(`${col}/${fecha}_${t}`).delete())); }
+                for (const col of ['sorteos', 'resumen', 'embarques', 'reportes', 'listas_publicas']) { paso = 'borrar ' + col; await Promise.all(turnos.map(t => fs.doc(`${col}/${fecha}_${t}`).delete().catch(() => {}))); }
                 paso = 'cerrar turnos';
                 const del = firebase.firestore.FieldValue.delete();
                 for (const t of turnos) {
@@ -2048,6 +2117,7 @@ html{background:#050505!important}body{background:transparent!important}
                 ganadores.forEach((g, index) => {
                     ticketsUpdate[`registros/${g.dni}`] = {
                         nombre: String(g.data.nombre || 'Estudiante'),
+                        facultad: String(g.data.facultad || ''),
                         orden: index + 1,
                         hora: String(g.data.hora || '--:--')
                     };
@@ -2062,6 +2132,15 @@ html{background:#050505!important}body{background:transparent!important}
                     if (!(ya && ya.exists())) throw eT;
                     logSorteo(turno, 'Otro panel ya había guardado los tickets: se continúa');
                 }
+
+                await publicarListaPublica(fechaID, turno, ganadores.map((g, index) => ({
+                    dni: g.dni,
+                    orden: index + 1,
+                    nombre: String(g.data.nombre || 'Estudiante'),
+                    facultad: String(g.data.facultad || ''),
+                    hora: String(g.data.hora || '--:--'),
+                    sentadoAyer: !!g.tuvoTicketAyer
+                })), cuposDisponibles).catch(e => logSorteo(turno, `Aviso lista pública: ${e.code || e.message}`));
 
                 paso = 'publicar el estado sorteado';
                 await conTimeout(db.ref('sistema/config').update({
@@ -2330,6 +2409,8 @@ html{background:#050505!important}body{background:transparent!important}
                         }
                     });
                 });
+
+                sincronizarListasPublicasFaltantes(fechaHoy, viajes).catch(() => {});
 
                 combined.sort((a, b) => {
                     if (ordenTurno[a.turnoKey] !== ordenTurno[b.turnoKey]) {
