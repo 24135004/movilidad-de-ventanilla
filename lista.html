@@ -344,6 +344,8 @@
         let historialCache = {}; // { fecha: [registros...] }
         let unsubs = [];
         let estadosTurnos = {};
+        let listaPublicaGlobal = true;
+        let ocultaHoyPorTurno = false;
 
         const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const hoyLima = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + serverOffset));
@@ -399,6 +401,7 @@
 
         function normalizarDocLista(docData, turno) {
             if (!docData || !Array.isArray(docData.items)) return [];
+            if (docData.visible === false) return [];
             const cupos = Number(docData.cupos) || 40;
             return docData.items.map(item => ({
                 orden: Number(item.orden) || 0,
@@ -416,14 +419,23 @@
         function cargarFechaEnVivo(fecha) {
             limpiarSuscripciones();
             fechaActiva = fecha;
+            ocultaHoyPorTurno = false;
             document.getElementById('fecha-custom').value = fecha;
             document.getElementById('kpi-fecha-tag').textContent = fechaCorta(fecha);
             mostrarCargando('Sincronizando listas del ' + fechaCorta(fecha) + '...');
 
             const porTurno = { tarde1: [], tarde2: [], noche: [] };
+            const ocultoTurno = { tarde1: false, tarde2: false, noche: false };
             let respondidos = 0;
 
             const recomponer = () => {
+                ocultaHoyPorTurno = TURNOS.some(t => ocultoTurno[t]);
+                if (!listaPublicaGlobal) {
+                    registrosDia = [];
+                    actualizarFacultades([]);
+                    aplicarFiltros();
+                    return;
+                }
                 const unidos = [];
                 TURNOS.forEach(t => unidos.push(...porTurno[t]));
                 unidos.sort((a, b) => TURNOS.indexOf(a.turno) - TURNOS.indexOf(b.turno) || a.orden - b.orden);
@@ -434,7 +446,9 @@
 
             TURNOS.forEach(t => {
                 const un = db.doc(`listas_publicas/${fecha}_${t}`).onSnapshot(sn => {
-                    porTurno[t] = sn.exists ? normalizarDocLista(sn.data(), t) : [];
+                    const data = sn.exists ? sn.data() : null;
+                    ocultoTurno[t] = !!(data && data.visible === false);
+                    porTurno[t] = data ? normalizarDocLista(data, t) : [];
                     respondidos++;
                     recomponer();
                 }, err => {
@@ -574,11 +588,24 @@
         function renderResultados(lista, totalSinFiltroTexto) {
             document.getElementById('contador-visible').textContent = `Mostrando ${lista.length} de ${totalSinFiltroTexto} registros`;
 
+            if (!listaPublicaGlobal) {
+                return mostrarVacio(
+                    'Lista oficial oculta temporalmente',
+                    'Los delegados o la administración aún no habilitan la vista pública en este momento.'
+                );
+            }
+
             if (!totalSinFiltroTexto) {
+                if (ocultaHoyPorTurno) {
+                    return mostrarVacio(
+                        'Lista en revisión / oculta',
+                        'El delegado ocultó temporalmente la lista de este turno. Vuelve a intentar en unos minutos.'
+                    );
+                }
                 const esHoy = fechaActiva === hoyLima();
                 return mostrarVacio(
                     esHoy ? 'Aún no hay lista publicada para hoy' : 'Sin registros para esta fecha',
-                    esHoy ? 'Cuando finalice el sorteo de un turno, la lista de asientos aparecerá aquí automáticamente.' : 'Prueba seleccionando otra fecha o revisa el Historial de los últimos 7 días.'
+                    esHoy ? 'Cuando finalice el sorteo de un turno o el delegado la publique, aparecerá aquí automáticamente.' : 'Prueba seleccionando otra fecha o revisa el Historial de los últimos 7 días.'
                 );
             }
             if (!lista.length) {
@@ -638,7 +665,7 @@
                 title: '<span style="color:#00E5FF">VERIFICAR MI HISTORIAL</span>',
                 html: '<p style="font-size:12px;color:#cbd5e1;margin-bottom:10px">Ingresa tu DNI de 8 dígitos para verificar si obtuviste asiento hoy o en el servicio anterior.</p>',
                 input: 'text',
-                inputPlaceholder: 'Ej: 71886034',
+                inputPlaceholder: 'Ej: 12345678',
                 inputAttributes: { maxlength: 8, inputmode: 'numeric' },
                 background: '#080d16', color: '#fff',
                 confirmButtonText: 'CONSULTAR', confirmButtonColor: '#00E5FF',
@@ -728,6 +755,12 @@
                 actualizarReloj();
                 setInterval(actualizarReloj, 1000);
                 escucharTurnosHoy();
+                db.doc('config/reglas').onSnapshot(sn => {
+                    const prev = listaPublicaGlobal;
+                    listaPublicaGlobal = !(sn.exists && sn.data().listaPublica === false);
+                    if (prev !== listaPublicaGlobal && modoActual !== 'historial') cargarFechaEnVivo(fechaActiva || hoyLima());
+                    else if (prev !== listaPublicaGlobal) aplicarFiltros();
+                }, () => {});
                 cambiarModo('hoy');
             });
     </script>
