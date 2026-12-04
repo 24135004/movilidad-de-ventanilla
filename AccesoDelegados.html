@@ -81,7 +81,8 @@
         .hidden-config { display: none; }
         
         .permisos-checkboxes label { display: flex; align-items: center; font-size: 10px; font-weight: bold; text-transform: uppercase; color: #aaa; margin-bottom: 10px; cursor: pointer; }
-        .permisos-checkboxes input { width: 16px; height: 16px; margin: 0 10px 0 0; accent-color: var(--accent); }
+        .permisos-checkboxes input { width: 16px; height: 16px; margin: 0 10px 0 0; accent-color: var(--accent); flex: none; }
+        .btn-sin-permiso { opacity: 0.55 !important; border-style: dashed !important; }
     
 /* ===== FONDO ANIMADO (diseño original conservado) ===== */
 html{background:#050505!important}body{background:transparent!important}
@@ -101,7 +102,7 @@ html{background:#050505!important}body{background:transparent!important}
 .ct-tabla th,.ct-tabla td{border:1px solid rgba(255,255,255,.12);padding:6px;white-space:nowrap}
 .ct-tabla th{color:#00E5FF;text-transform:uppercase;font-size:9px}
 </style>
-</head>
+<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
 <body>
 
     <div id="flash-notif">
@@ -170,18 +171,18 @@ html{background:#050505!important}body{background:transparent!important}
         </div>
     </div>
 
-    <!-- MODAL CONTROL DELEGADOS -->
+    <!-- MODAL CONTROL DELEGADOS Y NUEVOS ADMINISTRADORES -->
     <div id="modal-control-delegados" class="modal-overlay">
-        <div class="glass p-6 w-[95%] max-w-sm relative text-center max-h-[95vh] overflow-y-auto">
+        <div class="glass p-6 w-[95%] max-w-md relative text-center max-h-[95vh] overflow-y-auto">
             <button onclick="cerrarControlDelegados()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-2xl"></i></button>
-            <h2 class="text-xl font-black text-purple-500 uppercase italic mb-4"><i class="fa-solid fa-users-gear"></i> Gestión Delegados</h2>
+            <h2 class="text-xl font-black text-purple-500 uppercase italic mb-4"><i class="fa-solid fa-users-gear"></i> Gestión Delegados y Admins</h2>
             
             <div class="bg-black/40 border border-white/5 p-3 rounded-xl mb-4 text-left">
                 <div class="flex justify-between items-center border-b border-white/10 pb-2 mb-2">
                     <h3 class="text-[10px] font-black text-cyan-400 uppercase tracking-widest">Registrados (<span id="contador-delegados">0</span>)</h3>
                     <button onclick="limpiarFormDelegado()" class="text-[9px] text-gray-300 hover:text-white bg-white/10 px-2 py-1 rounded"><i class="fa-solid fa-plus"></i> Nuevo</button>
                 </div>
-                <div id="lista-delegados" class="max-h-36 overflow-y-auto space-y-2 pr-1">
+                <div id="lista-delegados" class="max-h-40 overflow-y-auto space-y-2 pr-1">
                     <p class="text-[9px] text-gray-500 italic text-center py-2">Cargando...</p>
                 </div>
             </div>
@@ -192,12 +193,44 @@ html{background:#050505!important}body{background:transparent!important}
                 
                 <label class="text-[9px] font-black text-cyan-400 uppercase tracking-widest block mb-1">Contraseña de Acceso</label>
                 <input type="password" id="cfg-sub-pass" placeholder="Clave solo para crear cuenta nueva" autocomplete="new-password">
+
+                <label class="text-[10px] font-black text-purple-400 uppercase tracking-widest block mt-2 mb-2 border-b border-white/10 pb-1">Tipo de Cuenta (Rol)</label>
+                <select id="cfg-sub-rol" onchange="toggleAdminPermisosForm(true)" style="width:100%;background:rgba(0,0,0,0.6);border:1px solid rgba(0,229,255,0.3);color:white;padding:12px;border-radius:12px;font-weight:800;font-size:12px;margin-bottom:12px;outline:none;">
+                    <option value="delegado">DELEGADO (Solo turnos y escáner)</option>
+                    <option value="admin">ADMINISTRADOR (Control Total / Casi todo)</option>
+                </select>
                 
-                <label class="text-[10px] font-black text-white uppercase tracking-widest block mt-3 mb-2 border-b border-white/10 pb-1">Permisos de Turno</label>
+                <label class="text-[10px] font-black text-white uppercase tracking-widest block mt-2 mb-2 border-b border-white/10 pb-1">Permisos de Turno</label>
                 <div class="permisos-checkboxes pl-2">
                     <label><input type="checkbox" id="perm-tarde1"> Activar Tarde (2:00 PM)</label>
                     <label><input type="checkbox" id="perm-tarde2" checked> Activar Tarde (6:00 PM)</label>
                     <label><input type="checkbox" id="perm-noche"> Activar Noche (10:15 PM)</label>
+                </div>
+
+                <!-- PERMISOS GRANULARES DE ADMINISTRADOR -->
+                <div id="box-admin-permisos" class="hidden mt-3 border-t border-cyan-500/30 pt-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                        <span class="text-[10px] font-black text-cyan-400 uppercase tracking-widest">Funciones de Administrador</span>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="marcarCasiTodoAdmin()" class="text-[8px] font-black uppercase bg-cyan-900/50 text-cyan-300 border border-cyan-500/40 px-2 py-1 rounded">Casi todo</button>
+                            <button type="button" onclick="marcarTodosAdmin(true)" class="text-[8px] font-black uppercase bg-white/10 text-gray-200 px-2 py-1 rounded">Todo</button>
+                            <button type="button" onclick="marcarTodosAdmin(false)" class="text-[8px] font-black uppercase bg-white/10 text-gray-400 px-2 py-1 rounded">Nada</button>
+                        </div>
+                    </div>
+                    <p class="text-[9px] text-gray-400 mb-2 leading-snug">Si dejas una casilla desmarcada, al intentar usarla le saldrá: <b>"No tienes acceso a ello"</b>.</p>
+                    <div class="permisos-checkboxes pl-2">
+                        <label><input type="checkbox" id="aperm-controlTotal"> Control Total (Panel, cifras y solicitudes)</label>
+                        <label><input type="checkbox" id="aperm-tiempos"> Tiempos y Duración (+1/+2/+5 min y ventana)</label>
+                        <label><input type="checkbox" id="aperm-reglas"> Reglas del Sistema (Interruptores, días, auto)</label>
+                        <label><input type="checkbox" id="aperm-sanciones"> Sanciones (Ver suspendidos y perdonar)</label>
+                        <label><input type="checkbox" id="aperm-reportes"> Reportes y Excel (Resumen y descarga Excel)</label>
+                        <label><input type="checkbox" id="aperm-bus"> Configurar Bus (Cupos, horarios y límites)</label>
+                        <label><input type="checkbox" id="aperm-comunicado"> Comunicado (Publicar y eliminar avisos)</label>
+                        <label><input type="checkbox" id="aperm-baneos"> Bloquear DNI (Bloquear y desbloquear)</label>
+                        <label><input type="checkbox" id="aperm-borrarEscaneos"> Borrar Escaneos (Limpiar escaneos de hoy)</label>
+                        <label><input type="checkbox" id="aperm-reset"> Reset Total y Reset de Turno (Reiniciar hoy)</label>
+                    </div>
+                    <p class="text-[8px] text-yellow-400/90 mt-1 uppercase font-bold">Nota: Gestionar Delegados/Admins sigue siendo exclusivo del Admin Principal.</p>
                 </div>
                 
                 <div class="flex justify-between items-center mt-3 border-t border-white/10 pt-3 mb-4">
@@ -260,12 +293,12 @@ html{background:#050505!important}body{background:transparent!important}
         </div>
     </div>
 
-    <!-- ===== CONTROL TOTAL (solo administrador principal) ===== -->
+    <!-- ===== CONTROL TOTAL ===== -->
     <div id="control-total" style="position:fixed;inset:0;background:#050505;z-index:1050;display:none;flex-direction:column">
         <header class="p-4 border-b border-white/10 flex justify-between items-center bg-black">
             <div>
                 <h3 class="text-xl font-black text-cyan-400 uppercase italic leading-none">Control Total</h3>
-                <p class="text-[9px] text-gray-400 uppercase tracking-widest mt-1">Solo administrador · <span id="ct-fecha"></span></p>
+                <p class="text-[9px] text-gray-400 uppercase tracking-widest mt-1">Administración · <span id="ct-fecha"></span></p>
             </div>
             <button onclick="cerrarControlTotal()" aria-label="Cerrar" class="bg-white/10 w-11 h-11 rounded-xl text-white text-xl hover:bg-red-600 transition"><i class="fa-solid fa-xmark"></i></button>
         </header>
@@ -292,9 +325,9 @@ html{background:#050505!important}body{background:transparent!important}
 
                 <section class="glass p-4">
                     <h4 class="ct-h">Sanciones</h4>
-                    <div class="flex justify-between items-center gap-2 mb-2"><p class="ct-lbl">Suspendidos HOY</p><span class="flex gap-2"><button class="ct-btn" onclick="cargarSuspendidos()">Actualizar</button><button class="ct-btn ct-verde" onclick="perdonarTodos('hoy')">Perdonar a todos</button></span></div>
+                    <div class="flex justify-between items-center gap-2 mb-2"><p class="ct-lbl">Suspendidos HOY</p><span class="flex gap-2"><button class="ct-btn" onclick="cargarSuspendidos()">Actualizar</button><button id="ct-btn-perdonar-hoy" class="ct-btn ct-verde" onclick="perdonarTodos('hoy')">Perdonar a todos</button></span></div>
                     <div id="ct-suspendidos" class="ct-lista"></div>
-                    <div class="flex justify-between items-center gap-2 mt-4 mb-2"><p class="ct-lbl">Tickets de hoy sin escanear (<span id="ct-prox"></span> quedarían suspendidos)</p><button class="ct-btn ct-verde" onclick="perdonarTodos('pend')">Perdonar a todos</button></div>
+                    <div class="flex justify-between items-center gap-2 mt-4 mb-2"><p class="ct-lbl">Tickets de hoy sin escanear (<span id="ct-prox"></span> quedarían suspendidos)</p><button id="ct-btn-perdonar-pend" class="ct-btn ct-verde" onclick="perdonarTodos('pend')">Perdonar a todos</button></div>
                     <div id="ct-pendientes" class="ct-lista"></div>
                 </section>
 
@@ -308,13 +341,13 @@ html{background:#050505!important}body{background:transparent!important}
                     <h4 class="ct-h">Reportes</h4>
                     <div class="flex flex-wrap gap-2 items-center">
                         <input type="date" id="ct-rep-fecha" style="background:#000;border:1px solid rgba(0,229,255,.3);color:#fff;padding:10px;border-radius:10px;color-scheme:dark">
-                        <button class="ct-btn" onclick="verReporte()">Ver reporte</button>
-                        <button class="ct-btn ct-verde" onclick="descargarReporte()"><i class="fa-solid fa-file-excel"></i> Descargar Excel</button>
+                        <button id="ct-btn-ver-rep" class="ct-btn" onclick="verReporte()">Ver reporte</button>
+                        <button id="ct-btn-desc-rep" class="ct-btn ct-verde" onclick="descargarReporte()"><i class="fa-solid fa-file-excel"></i> Descargar Excel</button>
                     </div>
                     <div id="ct-reporte" class="mt-3 overflow-x-auto"></div>
                 </section>
 
-                <button onclick="reiniciarFirebase()" class="w-full bg-red-900/30 text-red-400 border border-red-500/50 font-black py-4 rounded-xl uppercase text-[10px] tracking-widest"><i class="fa-solid fa-trash-can mr-1"></i> Reset Total del día</button>
+                <button id="ct-btn-reset-total" onclick="reiniciarFirebase()" class="w-full bg-red-900/30 text-red-400 border border-red-500/50 font-black py-4 rounded-xl uppercase text-[10px] tracking-widest"><i class="fa-solid fa-trash-can mr-1"></i> Reset Total del día</button>
             </div>
         </div>
     </div>
@@ -362,8 +395,8 @@ html{background:#050505!important}body{background:transparent!important}
                 <p class="text-gray-500 text-[11px] tracking-widest uppercase mt-2">Seguridad Ruta Ventanilla</p>
             </div>
             <div class="glass p-8 text-left">
-                <label class="text-[10px] font-black text-cyan-400 uppercase tracking-widest mb-2 block">DNI del delegado o correo del administrador</label>
-                <input type="text" id="userDni" placeholder="DNI del delegado / correo Firebase del administrador" maxlength="160" autocomplete="username">
+                <label class="text-[10px] font-black text-cyan-400 uppercase tracking-widest mb-2 block">DNI del delegado/admin o correo principal</label>
+                <input type="text" id="userDni" placeholder="DNI (8 dígitos) / correo del admin principal" maxlength="160" autocomplete="username">
                 
                 <label class="text-[10px] font-black text-cyan-400 uppercase tracking-widest block mt-4 mb-2">Contraseña Segura</label>
                 <input type="password" id="userPass" placeholder="••••••••">
@@ -375,7 +408,7 @@ html{background:#050505!important}body{background:transparent!important}
         <div id="scanner-container" class="w-full max-w-6xl mx-auto px-4 py-6 hidden">
             
             <div id="master-control-btn" class="hidden w-full max-w-2xl mx-auto mb-6">
-                <button onclick="abrirControlDelegados()" class="w-full bg-purple-900/50 text-purple-400 border border-purple-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-purple-800 hover:text-white transition shadow-lg">
+                <button id="btn-gestionar-usuarios" onclick="abrirControlDelegados()" class="w-full bg-purple-900/50 text-purple-400 border border-purple-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-purple-800 hover:text-white transition shadow-lg">
                     <i class="fa-solid fa-users-gear"></i> Gestionar Permisos y Accesos
                 </button>
             </div>
@@ -387,10 +420,10 @@ html{background:#050505!important}body{background:transparent!important}
             </div>
 
             <div id="master-extra-btns" class="hidden w-full max-w-2xl mx-auto mb-6 grid grid-cols-2 gap-3">
-                <button onclick="abrirControlTotal()" class="col-span-2 bg-cyan-400 text-black font-black py-4 rounded-xl uppercase text-xs tracking-widest hover:bg-white transition shadow-lg"><i class="fa-solid fa-sliders"></i> Control Total · Reglas, tiempos, sanciones y reportes</button>
-                <button onclick="abrirComunicado()" class="bg-yellow-900/40 text-yellow-400 border border-yellow-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-yellow-700 hover:text-white transition shadow-lg"><i class="fa-solid fa-bullhorn"></i> Comunicado</button>
+                <button id="btn-control-total" onclick="abrirControlTotal()" class="col-span-2 bg-cyan-400 text-black font-black py-4 rounded-xl uppercase text-xs tracking-widest hover:bg-white transition shadow-lg"><i class="fa-solid fa-sliders"></i> Control Total · Reglas, tiempos, sanciones y reportes</button>
+                <button id="btn-comunicado" onclick="abrirComunicado()" class="bg-yellow-900/40 text-yellow-400 border border-yellow-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-yellow-700 hover:text-white transition shadow-lg"><i class="fa-solid fa-bullhorn"></i> Comunicado</button>
                 <button onclick="cambiarMiClave()" class="bg-white/5 text-gray-200 border border-white/20 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-white/15 transition shadow-lg"><i class="fa-solid fa-key"></i> Mi contraseña</button>
-                <button onclick="abrirBaneos()" class="col-span-2 bg-red-900/40 text-red-400 border border-red-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-red-700 hover:text-white transition shadow-lg"><i class="fa-solid fa-user-slash"></i> Bloquear DNI (infractores)</button>
+                <button id="btn-baneos" onclick="abrirBaneos()" class="col-span-2 bg-red-900/40 text-red-400 border border-red-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-red-700 hover:text-white transition shadow-lg"><i class="fa-solid fa-user-slash"></i> Bloquear DNI (infractores)</button>
             </div>
 
             <!-- SECCIÓN DE TARJETAS -->
@@ -505,8 +538,8 @@ html{background:#050505!important}body{background:transparent!important}
                 </div>
 
                 <div class="border-t border-white/10 pt-8 grid grid-cols-2 gap-4 mb-12">
-                    <button onclick="borrarEscaneos()" class="w-full bg-white/5 text-gray-300 border border-white/10 font-black py-4 rounded-xl uppercase text-[10px] tracking-widest hover:bg-white/10 transition"><i class="fa-solid fa-eraser mr-1"></i> Borrar Escaneos</button>
-                    <button onclick="reiniciarFirebase()" class="w-full bg-red-900/30 text-red-400 border border-red-500/50 font-black py-4 rounded-xl uppercase text-[10px] tracking-widest hover:bg-red-800 hover:text-white transition"><i class="fa-solid fa-trash-can mr-1"></i> Reset Total</button>
+                    <button id="btn-borrar-escaneos" onclick="borrarEscaneos()" class="w-full bg-white/5 text-gray-300 border border-white/10 font-black py-4 rounded-xl uppercase text-[10px] tracking-widest hover:bg-white/10 transition"><i class="fa-solid fa-eraser mr-1"></i> Borrar Escaneos</button>
+                    <button id="btn-reset-total" onclick="reiniciarFirebase()" class="w-full bg-red-900/30 text-red-400 border border-red-500/50 font-black py-4 rounded-xl uppercase text-[10px] tracking-widest hover:bg-red-800 hover:text-white transition"><i class="fa-solid fa-trash-can mr-1"></i> Reset Total</button>
                 </div>
             </div>
         </div>
@@ -715,8 +748,39 @@ html{background:#050505!important}body{background:transparent!important}
         // Se conserva como alternativa de acceso por DNI; si cambió el correo del administrador, escriba su correo actual en el campo de acceso.
         const ADMIN_EMAIL = `${ADMIN_DNI}@unac.edu.pe`;
         const DELEGATE_EMAIL_DOMAIN = '@delegados.unac.edu.pe';
-        // Las altas y bajas de cuentas de Firebase Authentication se ejecutan en servidor.
-        // La función adminManageDelegate valida el UID del administrador antes de operar.
+
+        // === MULTI-ADMIN CON PERMISOS GRANULARES ===
+        const ADMIN_PERM_KEYS = ['controlTotal', 'tiempos', 'reglas', 'sanciones', 'reportes', 'bus', 'comunicado', 'baneos', 'borrarEscaneos', 'reset'];
+        const ADMIN_CASI_TODO_KEYS = ['controlTotal', 'tiempos', 'reglas', 'sanciones', 'reportes', 'bus', 'comunicado', 'baneos', 'borrarEscaneos'];
+        let miRol = 'delegado';
+        let misAdminPermisos = {};
+
+        function esAdminAutenticado() { return !!auth.currentUser && auth.currentUser.uid === ADMIN_AUTH_UID; }
+        function esAdminPrincipal() { return esAdminAutenticado() && delegadoActivo === ADMIN_DNI; }
+        function soyAlgunAdmin() { return esAdminPrincipal() || (miRol === 'admin' && !!auth.currentUser); }
+        function tienePermisoAdmin(perm) {
+            if (esAdminPrincipal()) return true;
+            return miRol === 'admin' && !!misAdminPermisos && misAdminPermisos[perm] === true;
+        }
+        function denegarAcceso(detalle = '') {
+            notificarFlash('SIN ACCESO', 'error', 'No tienes acceso a ello');
+            Swal.fire({
+                icon: 'error',
+                title: 'No tienes acceso a ello',
+                text: detalle || 'Esta función no está habilitada para tu cuenta. Solicita este permiso al administrador principal.',
+                background: '#111',
+                color: '#fff'
+            });
+            return false;
+        }
+        function exigirAdminPrincipal() {
+            if (esAdminPrincipal()) return true;
+            return denegarAcceso('No tienes acceso a ello: solo el administrador principal (71886034) puede gestionar delegados y administradores.');
+        }
+        function exigirPermisoAdmin(perm, nombreFuncion = '') {
+            if (tienePermisoAdmin(perm)) return true;
+            return denegarAcceso(nombreFuncion ? `No tienes acceso a ello (${nombreFuncion}).` : 'No tienes acceso a ello.');
+        }
 
         function hoyLima(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+serverTimeOffset));}
         function estadoEfectivo(est,fecha){est=est||'cerrado';return (est!=='cerrado'&&fecha&&fecha!==hoyLima())?'cerrado':est;}
@@ -749,7 +813,6 @@ html{background:#050505!important}body{background:transparent!important}
                     db.ref(`sistema/config/${t}_estado`).set('recepcionando').catch(() => {});
             }, 20000);
         }
-        function esAdminAutenticado() { return !!auth.currentUser && auth.currentUser.uid === ADMIN_AUTH_UID; }
 
         const soundOk = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
         const soundError = new Audio('https://assets.mixkit.co/active_storage/sfx/2870/2870-preview.mp3');
@@ -816,8 +879,13 @@ html{background:#050505!important}body{background:transparent!important}
                         const stDoc = await fs.doc('staff/' + user.uid).get(); const stp = stDoc.exists ? stDoc.data() : null;
                         if (dniGuardado === ADMIN_DNI) {
                             if (!stp || stp.rol !== 'admin' || stp.activo !== true) throw new Error('Falta el documento staff del administrador en Firestore.');
-                        } else if (!stp || stp.activo !== true || stp.rol !== 'delegado' || stp.dni !== dniGuardado) {
+                            miRol = 'admin';
+                            misAdminPermisos = {};
+                        } else if (!stp || stp.activo !== true || !['delegado', 'admin'].includes(stp.rol) || stp.dni !== dniGuardado) {
                             throw new Error('El administrador deshabilitó este acceso.');
+                        } else {
+                            miRol = stp.rol === 'admin' ? 'admin' : 'delegado';
+                            misAdminPermisos = stp.adminPermisos || {};
                         }
                         delegadoActivo = dniGuardado;
                         tokenActivo = tokenGuardado;
@@ -845,7 +913,7 @@ html{background:#050505!important}body{background:transparent!important}
             const esCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identificador);
             const esDni = /^\d{8}$/.test(identificador);
             if ((!esDni && !esCorreo) || !pass) {
-                return Swal.fire({ icon: 'error', title: 'Error', text: 'Ingrese un DNI válido de 8 dígitos para delegados, o el correo actual del administrador, y su contraseña.', background: '#111', color: '#fff' });
+                return Swal.fire({ icon: 'error', title: 'Error', text: 'Ingrese un DNI válido de 8 dígitos para delegados o administradores, o el correo del administrador principal, y su contraseña.', background: '#111', color: '#fff' });
             }
 
             let dni = esCorreo ? ADMIN_DNI : identificador;
@@ -856,22 +924,22 @@ html{background:#050505!important}body{background:transparent!important}
                 else { let ver = 1; try { ver = ((await fs.doc('login_map/' + dni).get()).data() || {}).ver || 1; } catch (_) {} email = emailDelegado(dni, ver); }
                 const credential = await auth.signInWithEmailAndPassword(email, pass);
 
-                // El administrador se reconoce por UID, no por el correo que pudo haber cambiado en Firebase.
+                // El administrador principal se reconoce por UID, no por el correo que pudo haber cambiado en Firebase.
                 if (esCorreo && credential.user.uid !== ADMIN_AUTH_UID) {
-                    throw new Error('Ese correo no corresponde al UID configurado para el administrador. Los delegados deben ingresar su DNI.');
+                    throw new Error('Ese correo no corresponde al UID configurado para el administrador principal. Los demás usuarios deben ingresar su DNI.');
                 }
                 if (!esCorreo && dni === ADMIN_DNI && credential.user.uid !== ADMIN_AUTH_UID) {
-                    throw new Error('La cuenta autenticada no coincide con el UID del administrador. Ingrese el correo actual del administrador o revise su cuenta de Firebase.');
+                    throw new Error('La cuenta autenticada no coincide con el UID del administrador principal.');
                 }
                 if (!esCorreo && dni !== ADMIN_DNI && credential.user.uid === ADMIN_AUTH_UID) {
-                    throw new Error('Para ingresar como administrador, escriba su correo actual de Firebase en el campo superior.');
+                    throw new Error('Para ingresar como administrador principal, escriba su correo actual de Firebase en el campo superior.');
                 }
 
                 const stSnap = await fs.doc('staff/' + credential.user.uid).get(); const stp = stSnap.exists ? stSnap.data() : null;
                 if (dni === ADMIN_DNI) {
                     if (!stp || stp.rol !== 'admin' || stp.activo !== true) throw new Error('Esta cuenta no tiene documento staff de administrador en Firestore (staff/UID con rol admin y activo true).');
                 } else {
-                    if (!stp || stp.dni !== dni) throw new Error('Delegado no registrado en el sistema o cuenta no vinculada. Pida al administrador que guarde una contraseña nueva en Gestión de Delegados.');
+                    if (!stp || stp.dni !== dni || !['delegado', 'admin'].includes(stp.rol)) throw new Error('Usuario no registrado en el sistema o cuenta no vinculada.');
                     if (stp.activo !== true) throw new Error('El Administrador ha deshabilitado tu acceso.');
                 }
 
@@ -885,8 +953,8 @@ html{background:#050505!important}body{background:transparent!important}
                 localStorage.setItem('unac_session_token', newToken);
 
                 const detalleAcceso = dni === ADMIN_DNI
-                    ? 'Administrador verificado. La gestión de cuentas se procesa mediante Firebase Cloud Functions.'
-                    : 'La identidad fue validada por Firebase Authentication.';
+                    ? 'Administrador principal verificado.'
+                    : (stp.rol === 'admin' ? 'Administrador verificado según permisos asignados.' : 'Delegado verificado por Firebase Authentication.');
                 Swal.fire({ title: '¡Acceso Concedido!', text: detalleAcceso, icon: 'success', timer: 2200, showConfirmButton: false, background: '#111', color: '#fff' })
                     .then(() => location.reload());
             } catch (error) {
@@ -896,9 +964,9 @@ html{background:#050505!important}body{background:transparent!important}
                 } catch (_) {}
                 let userMsg = msg;
                 if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') userMsg = 'DNI/correo o contraseña incorrectos.';
-                if (error.code === 'auth/weak-password') userMsg = 'La contraseña debe tener al menos 6 caracteres. Para 77570731, establezca una contraseña nueva desde Gestión de Delegados.';
-                if (error.code === 'auth/user-not-found') userMsg = 'No existe esa cuenta en Firebase Authentication. Compruebe el correo actual del administrador o complete la vinculación del delegado.';
-                if (error.code === 'PERMISSION_DENIED' || error.code === 'database/permission-denied') userMsg = 'Firebase denegó la operación. El UID ya está integrado en el HTML, pero las reglas de Realtime Database también deben autorizar ese UID si el correo del administrador cambió.';
+                if (error.code === 'auth/weak-password') userMsg = 'La contraseña debe tener al menos 6 caracteres.';
+                if (error.code === 'auth/user-not-found') userMsg = 'No existe esa cuenta en Firebase Authentication.';
+                if (error.code === 'PERMISSION_DENIED' || error.code === 'database/permission-denied') userMsg = 'Firebase denegó la operación. Revisa las reglas de Firestore.';
                 Swal.fire({ icon: 'error', title: 'Acceso Rechazado', text: userMsg, background: '#111', color: '#fff' });
             }
         }
@@ -915,8 +983,27 @@ html{background:#050505!important}body{background:transparent!important}
             location.reload();
         }
 
+        function toggleAdminPermisosForm(esCambioManual = false) {
+            const rol = document.getElementById('cfg-sub-rol').value;
+            const box = document.getElementById('box-admin-permisos');
+            box.style.display = rol === 'admin' ? 'block' : 'none';
+            if (esCambioManual && rol === 'admin') {
+                const algunoMarcado = ADMIN_PERM_KEYS.some(k => document.getElementById('aperm-' + k).checked);
+                if (!algunoMarcado) {
+                    marcarCasiTodoAdmin();
+                    ['tarde1', 'tarde2', 'noche'].forEach(t => { document.getElementById('perm-' + t).checked = true; });
+                }
+            }
+        }
+        function marcarCasiTodoAdmin() {
+            ADMIN_PERM_KEYS.forEach(k => { document.getElementById('aperm-' + k).checked = ADMIN_CASI_TODO_KEYS.includes(k); });
+        }
+        function marcarTodosAdmin(estado) {
+            ADMIN_PERM_KEYS.forEach(k => { document.getElementById('aperm-' + k).checked = !!estado; });
+        }
+
         function abrirControlDelegados() {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return Swal.fire('Acceso denegado', 'Solo el administrador principal puede gestionar delegados.', 'error', {background:'#111', color:'#fff'});
+            if (!exigirAdminPrincipal()) return;
             document.getElementById('modal-control-delegados').style.display = 'flex';
         }
         function cerrarControlDelegados() { document.getElementById('modal-control-delegados').style.display = 'none'; }
@@ -926,11 +1013,16 @@ html{background:#050505!important}body{background:transparent!important}
             const dnis = Object.keys(subDelegadosData);
             document.getElementById('contador-delegados').innerText = dnis.length;
             
-            if(dnis.length === 0) { listEl.innerHTML = '<p class="text-[9px] text-gray-500 italic text-center py-2">No hay delegados registrados aún.</p>'; return; }
+            if(dnis.length === 0) { listEl.innerHTML = '<p class="text-[9px] text-gray-500 italic text-center py-2">No hay usuarios registrados aún.</p>'; return; }
 
             listEl.innerHTML = dnis.map(dni => {
                 const data = subDelegadosData[dni];
                 const permisos = data.permisos || [];
+                const esSubAdmin = data.rol === 'admin';
+                const cantAdm = ADMIN_PERM_KEYS.filter(k => data.adminPermisos && data.adminPermisos[k] === true).length;
+                const rolBadge = esSubAdmin
+                    ? `<span class="text-[8px] font-black uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-1.5 py-0.5 rounded ml-1">ADMIN ${cantAdm}/${ADMIN_PERM_KEYS.length}</span>`
+                    : `<span class="text-[8px] font-black uppercase bg-white/10 text-gray-300 px-1.5 py-0.5 rounded ml-1">DELEGADO</span>`;
                 const pText = [
                     permisos.includes('tarde1') ? '<span class="text-yellow-400 font-bold">2:00 PM</span>' : '',
                     permisos.includes('tarde2') ? '<span class="text-orange-400 font-bold">6:00 PM</span>' : '',
@@ -940,7 +1032,7 @@ html{background:#050505!important}body{background:transparent!important}
                 return `
                 <div class="bg-white/5 border ${data.activo ? 'border-green-500/30' : 'border-red-500/30'} p-2.5 rounded-lg flex justify-between items-center cursor-pointer hover:bg-white/10 transition mb-1" onclick="cargarDelegadoEdit('${dni}')">
                     <div class="leading-tight">
-                        <p class="text-[12px] font-black text-white mb-0.5"><i class="fa-solid fa-user text-gray-400 text-[10px] mr-1"></i> ${dni} ${data.activo ? '<i class="fa-solid fa-circle-check text-green-500 ml-1 text-[10px]"></i>' : '<i class="fa-solid fa-ban text-red-500 ml-1 text-[10px]"></i>'}</p>
+                        <p class="text-[12px] font-black text-white mb-0.5"><i class="fa-solid fa-user text-gray-400 text-[10px] mr-1"></i> ${dni} ${rolBadge} ${data.activo ? '<i class="fa-solid fa-circle-check text-green-500 ml-1 text-[10px]"></i>' : '<i class="fa-solid fa-ban text-red-500 ml-1 text-[10px]"></i>'}</p>
                         <p class="text-[8px] font-mono text-gray-400 uppercase tracking-widest">${pText || 'NINGÚN TURNO'}</p>
                     </div>
                     <div class="flex gap-4 px-2">
@@ -955,9 +1047,12 @@ html{background:#050505!important}body{background:transparent!important}
             document.getElementById('cfg-sub-dni').value = "";
             document.getElementById('cfg-sub-pass').value = "";
             document.getElementById('cfg-sub-pass').placeholder = 'Clave solo para crear cuenta nueva';
+            document.getElementById('cfg-sub-rol').value = 'delegado';
             document.getElementById('perm-tarde1').checked = false;
             document.getElementById('perm-tarde2').checked = true;
             document.getElementById('perm-noche').checked = false;
+            marcarTodosAdmin(false);
+            toggleAdminPermisosForm(false);
             document.getElementById('cfg-sub-activo').checked = true;
             document.getElementById('cfg-sub-dni').focus();
             notificarFlash("NUEVO REGISTRO", "success", "Llena los datos abajo");
@@ -968,22 +1063,26 @@ html{background:#050505!important}body{background:transparent!important}
             if(!data) return;
             document.getElementById('cfg-sub-dni').value = dni;
             document.getElementById('cfg-sub-pass').value = '';
-            document.getElementById('cfg-sub-pass').placeholder = data.uid ? 'La clave no se muestra ni se guarda aquí' : 'Clave nueva para vincular este acceso';
+            document.getElementById('cfg-sub-pass').placeholder = data.uid ? 'Dejar vacío para conservar contraseña' : 'Clave nueva para vincular este acceso';
+            document.getElementById('cfg-sub-rol').value = data.rol === 'admin' ? 'admin' : 'delegado';
             document.getElementById('perm-tarde1').checked = data.permisos?.includes('tarde1');
             document.getElementById('perm-tarde2').checked = data.permisos?.includes('tarde2');
             document.getElementById('perm-noche').checked = data.permisos?.includes('noche');
+            ADMIN_PERM_KEYS.forEach(k => {
+                document.getElementById('aperm-' + k).checked = !!(data.adminPermisos && data.adminPermisos[k] === true);
+            });
+            toggleAdminPermisosForm(false);
             document.getElementById('cfg-sub-activo').checked = data.activo !== false;
-            notificarFlash("DELEGADO CARGADO", "success", `DNI ${dni}`);
+            notificarFlash(data.rol === 'admin' ? "ADMIN CARGADO" : "DELEGADO CARGADO", "success", `DNI ${dni}`);
         }
 
         async function guardarSubUsuario() {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) {
-                return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
-            }
+            if (!exigirAdminPrincipal()) return;
             const dni = document.getElementById('cfg-sub-dni').value.trim();
             const pass = document.getElementById('cfg-sub-pass').value;
+            const rol = document.getElementById('cfg-sub-rol').value === 'admin' ? 'admin' : 'delegado';
             if (!/^\d{8}$/.test(dni)) return notificarFlash('ERROR DE DATOS', 'error', 'Ingrese un DNI válido de 8 dígitos');
-            if (dni === ADMIN_DNI) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'No puede modificar ni eliminar la cuenta administradora desde la lista de delegados');
+            if (dni === ADMIN_DNI) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'No puede modificar ni eliminar la cuenta administradora principal desde aquí');
             if (pass && pass.length < 6) return notificarFlash('CONTRASEÑA DÉBIL', 'error', 'Firebase exige al menos 6 caracteres');
 
             const permisos = [];
@@ -991,12 +1090,12 @@ html{background:#050505!important}body{background:transparent!important}
             if (document.getElementById('perm-tarde2').checked) permisos.push('tarde2');
             if (document.getElementById('perm-noche').checked) permisos.push('noche');
             const activo = document.getElementById('cfg-sub-activo').checked;
+            const adminPermisos = {};
+            if (rol === 'admin') {
+                ADMIN_PERM_KEYS.forEach(k => { adminPermisos[k] = !!document.getElementById('aperm-' + k).checked; });
+            }
             const perfilExistente = subDelegadosData[dni] || null;
             if (!perfilExistente && !pass) return notificarFlash('FALTA CONTRASEÑA', 'error', 'Para crear una cuenta nueva, ingrese una contraseña de al menos 6 caracteres');
-            if (perfilExistente && !pass && perfilExistente.uid) {
-                // Guardar permisos/estado sin cambiar contraseña requiere también actualización segura en servidor.
-                // La función callable realiza ambas operaciones y revoca sesiones anteriores.
-            }
 
             try {
                 const prev = perfilExistente; let uid = prev && prev.uid; let ver = (prev && prev.ver) || 1; const cambiaClave = !!pass;
@@ -1010,14 +1109,18 @@ html{background:#050505!important}body{background:transparent!important}
                     if (!nuevo) throw new Error('No se pudo crear la cuenta en Firebase Authentication.');
                     uid = nuevo;
                 }
-                if (!uid) throw new Error('Este delegado aún no tiene cuenta: escriba una contraseña de al menos 6 caracteres.');
+                if (!uid) throw new Error('Este usuario aún no tiene cuenta: escriba una contraseña de al menos 6 caracteres.');
                 const pObj = { tarde1: permisos.includes('tarde1'), tarde2: permisos.includes('tarde2'), noche: permisos.includes('noche') };
-                const profile = { uid, activo, permisos, ver };
+                const profile = { uid, rol, activo, permisos, adminPermisos, ver };
+                const staffPayload = rol === 'admin'
+                    ? { rol: 'admin', dni, activo, permisos: pObj, adminPermisos, ver }
+                    : { rol: 'delegado', dni, activo, permisos: pObj, ver };
+
                 const wb = fs.batch();
-                wb.set(fs.doc('staff/' + uid), { rol: 'delegado', dni, activo, permisos: pObj, ver });
+                wb.set(fs.doc('staff/' + uid), staffPayload);
                 wb.set(fs.doc('login_map/' + dni), { ver });
                 if (cambiaClave && prev && prev.uid && prev.uid !== uid) {
-                    wb.set(fs.doc('staff/' + prev.uid), { rol: 'delegado', dni, activo: false, permisos: { tarde1: false, tarde2: false, noche: false }, ver: prev.ver || 1 });
+                    wb.set(fs.doc('staff/' + prev.uid), { rol: prev.rol || 'delegado', dni, activo: false, permisos: { tarde1: false, tarde2: false, noche: false }, ver: prev.ver || 1 });
                     wb.set(fs.doc('sesiones/' + dni), { token: 'EXPULSADO', estado: 'inactivo' }, { merge: true });
                 }
                 await wb.commit();
@@ -1025,20 +1128,18 @@ html{background:#050505!important}body{background:transparent!important}
                 document.getElementById('cfg-sub-pass').value = '';
                 document.getElementById('cfg-sub-pass').placeholder = 'Dejar vacío para conservar contraseña';
                 renderListaDelegados();
-                notificarFlash('GUARDADO', 'success', pass ? `Cuenta y contraseña de ${dni} actualizadas` : `Permisos de ${dni} actualizados`);
+                const etiqueta = rol === 'admin' ? 'Administrador' : 'Delegado';
+                notificarFlash('GUARDADO', 'success', pass ? `${etiqueta} ${dni} creado/actualizado` : `Permisos de ${etiqueta} ${dni} actualizados`);
             } catch (e) {
                 console.error(e);
-                let msg = (e && e.message) || 'No se pudo guardar el delegado';
-                if (e && (e.code === 'functions/not-found' || e.code === 'functions/unavailable')) {
-                    msg = 'Falta desplegar la función segura adminManageDelegate en Firebase Functions. No se intentó cambiar la contraseña desde el navegador.';
-                }
+                let msg = (e && e.message) || 'No se pudo guardar el usuario';
                 notificarFlash('ERROR AL GUARDAR', 'error', msg);
                 Swal.fire({icon:'error', title:'No se pudo guardar', text:msg, background:'#111', color:'#fff'});
             }
         }
 
         async function forzarCierreEspecifico() {
-            if (!esAdminAutenticado()) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!exigirAdminPrincipal()) return;
             const dni = document.getElementById('cfg-sub-dni').value.trim();
             if(!dni || dni.length !== 8) return notificarFlash('ERROR', 'error', 'Selecciona o escribe un DNI');
             try {
@@ -1048,10 +1149,10 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         async function eliminarDelegado(dniDirecto = null) {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!exigirAdminPrincipal()) return;
             const dni = (typeof dniDirecto === 'string') ? dniDirecto : document.getElementById('cfg-sub-dni').value.trim();
             if (!/^\d{8}$/.test(dni)) return notificarFlash('ERROR', 'error', 'Selecciona un DNI válido');
-            if (dni === ADMIN_DNI) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'La cuenta administradora no se puede eliminar desde aquí');
+            if (dni === ADMIN_DNI) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'La cuenta administradora principal no se puede eliminar desde aquí');
             const res = await Swal.fire({
                 title: '¿Eliminar cuenta?',
                 text: `Se revocará todo el acceso al panel del DNI ${dni}. Los tickets, solicitudes, asistencias e historiales se conservarán.`,
@@ -1071,9 +1172,6 @@ html{background:#050505!important}body{background:transparent!important}
             } catch (e) {
                 console.error(e);
                 let msg = (e && e.message) || 'No se pudo eliminar la cuenta';
-                if (e && (e.code === 'functions/not-found' || e.code === 'functions/unavailable')) {
-                    msg = 'Falta desplegar la función segura adminManageDelegate en Firebase Functions.';
-                }
                 Swal.fire({icon:'error', title:'No se pudo eliminar', text:msg, background:'#111', color:'#fff'});
             }
         }
@@ -1084,10 +1182,7 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         function abrirAjustes() {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) {
-                document.getElementById('btn-ajustes-bus').classList.add('hidden');
-                return Swal.fire('Acceso denegado', 'Configurar Bus está reservado al administrador principal.', 'error', {background:'#111', color:'#fff'});
-            }
+            if (!exigirPermisoAdmin('bus', 'Configurar Bus')) return;
             document.getElementById('cfg-cupos').value = configGlobal.cupos;
             
             document.getElementById('cfg-box-tarde1').style.display = misPermisos.includes('tarde1') ? 'block' : 'none';
@@ -1113,9 +1208,9 @@ html{background:#050505!important}body{background:transparent!important}
         function cerrarAjustes() { document.getElementById('modal-ajustes').style.display = 'none'; }
         
         function guardarAjustes() {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) {
+            if (!exigirPermisoAdmin('bus', 'Configurar Bus')) {
                 cerrarAjustes();
-                return Swal.fire('Acceso denegado', 'Solo el DNI administrador puede guardar la configuración del bus.', 'error', {background:'#111', color:'#fff'});
+                return;
             }
             let updates = {};
             updates.cupos_maximos = parseInt(document.getElementById('cfg-cupos').value) || 40;
@@ -1144,7 +1239,7 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         /* =====================================================================
-           REGLAS DEL SISTEMA (config/reglas) · las lee todo el panel; solo el admin las cambia
+           REGLAS DEL SISTEMA (config/reglas) · las lee todo el panel; solo admins autorizados las cambian
            ===================================================================== */
         const REGLAS_DEF = { recepcion: true, unaPorDia: true, suspension: true, prioridad: true,
             habilitado: { tarde1: true, tarde2: true, noche: true }, sorteoAuto: { tarde1: true, tarde2: true, noche: true },
@@ -1182,18 +1277,58 @@ html{background:#050505!important}body{background:transparent!important}
                 Swal.fire({ icon: 'warning', title: 'Faltan las reglas nuevas', text: 'Publica el archivo firestore.rules nuevo en Firebase Console → Firestore → Reglas.', background: '#111', color: '#fff' });
             });
         }
-        const soyAdmin1 = () => esAdminAutenticado() && delegadoActivo === ADMIN_DNI;
-        function exigirAdmin() { if (soyAdmin1()) return true; notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal'); return false; }
+        const soyAdmin1 = () => esAdminPrincipal();
+        function exigirAdmin() { return exigirAdminPrincipal(); }
         function errorFirebase(titulo, e) {
             console.error(titulo, e);
             const sinPermiso = e && e.code === 'permission-denied';
             Swal.fire({ icon: 'error', title: titulo, background: '#111', color: '#fff',
-                text: sinPermiso ? 'Firebase negó el permiso. Revisa que publicaste las reglas nuevas y que existe staff/{tu UID} con rol "admin" y activo true.' : ((e && e.message) || String(e)) });
+                text: sinPermiso ? 'No tienes acceso a ello (Firebase negó el permiso).' : ((e && e.message) || String(e)) });
         }
 
-        // Contador de solicitudes visible en el panel principal (solo admin). Usa las escuchas que ya existen.
+        function actualizarVisibilidadPorRol() {
+            const esPrinc = esAdminPrincipal();
+            const esAdminCualquiera = soyAlgunAdmin();
+            const tagRol = esPrinc ? 'ADMIN PRINCIPAL' : (miRol === 'admin' ? 'ADMIN' : 'DELEGADO');
+            const hdr = document.getElementById('header-user-dni');
+            if (hdr && delegadoActivo) hdr.innerText = `DNI: ${delegadoActivo} · ${tagRol}`;
+
+            document.getElementById('master-control-btn').classList.toggle('hidden', !esAdminCualquiera);
+            document.getElementById('master-extra-btns').classList.toggle('hidden', !esAdminCualquiera);
+            document.getElementById('admin-resumen').classList.toggle('hidden', !esAdminCualquiera);
+            document.getElementById('btn-ajustes-bus').classList.toggle('hidden', !esAdminCualquiera);
+
+            const marcarBloqueo = (el, permitido) => {
+                if (!el) return;
+                el.classList.toggle('btn-sin-permiso', !permitido);
+                let candado = el.querySelector('.lock-ind');
+                if (!permitido && !candado) {
+                    candado = document.createElement('span');
+                    candado.className = 'lock-ind ml-1';
+                    candado.innerHTML = '<i class="fa-solid fa-lock"></i>';
+                    el.appendChild(candado);
+                } else if (permitido && candado) {
+                    candado.remove();
+                }
+            };
+
+            marcarBloqueo(document.getElementById('btn-gestionar-usuarios'), esPrinc);
+            marcarBloqueo(document.getElementById('btn-control-total'), tienePermisoAdmin('controlTotal'));
+            marcarBloqueo(document.getElementById('btn-comunicado'), tienePermisoAdmin('comunicado'));
+            marcarBloqueo(document.getElementById('btn-baneos'), tienePermisoAdmin('baneos'));
+            marcarBloqueo(document.getElementById('btn-ajustes-bus'), tienePermisoAdmin('bus'));
+            marcarBloqueo(document.getElementById('btn-borrar-escaneos'), !esAdminCualquiera || tienePermisoAdmin('borrarEscaneos'));
+            marcarBloqueo(document.getElementById('btn-reset-total'), !esAdminCualquiera || tienePermisoAdmin('reset'));
+            marcarBloqueo(document.getElementById('ct-btn-reset-total'), tienePermisoAdmin('reset'));
+            marcarBloqueo(document.getElementById('ct-btn-perdonar-hoy'), tienePermisoAdmin('sanciones'));
+            marcarBloqueo(document.getElementById('ct-btn-perdonar-pend'), tienePermisoAdmin('sanciones'));
+            marcarBloqueo(document.getElementById('ct-btn-ver-rep'), tienePermisoAdmin('reportes'));
+            marcarBloqueo(document.getElementById('ct-btn-desc-rep'), tienePermisoAdmin('reportes'));
+        }
+
+        // Contador de solicitudes visible en el panel principal. Usa las escuchas que ya existen.
         function pintarResumenAdmin() {
-            const el = document.getElementById('admin-resumen'); if (!el || !soyAdmin1()) return;
+            const el = document.getElementById('admin-resumen'); if (!el || !soyAlgunAdmin()) return;
             let total = 0;
             TUR.forEach(t => { const n = (contSol[t] && contSol[t].n) || 0; total += n; document.getElementById('res-' + t).textContent = n; });
             document.getElementById('res-total').textContent = total;
@@ -1202,7 +1337,7 @@ html{background:#050505!important}body{background:transparent!important}
         /* ---------- Pantalla Control Total ---------- */
         let ct = { subs: [], sol: [], via: [], asi: [], ctl: [], sus: [], fecha: '' };
         function abrirControlTotal() {
-            if (!exigirAdmin()) return;
+            if (!exigirPermisoAdmin('controlTotal', 'Control Total')) return;
             cerrarSuscripcionesCT();
             const hoy = getFechaID(); ct.fecha = hoy;
             document.getElementById('control-total').style.display = 'flex';
@@ -1254,6 +1389,7 @@ html{background:#050505!important}body{background:transparent!important}
         function pintarControlTotal() {
             const v = document.getElementById('control-total'); if (!v || v.style.display !== 'flex') return;
             crearTarjetasCT();
+            actualizarVisibilidadPorRol();
             const set = (id, x) => { const e = document.getElementById(id); if (e) e.textContent = x; };
             const chk = (id, x) => { const e = document.getElementById(id); if (e) e.checked = !!x; };
             const escaneados = new Set(ct.asi.map(a => a.dni));
@@ -1304,7 +1440,7 @@ html{background:#050505!important}body{background:transparent!important}
 
         /* ---------- Reglas y tiempos ---------- */
         async function escribirReglas(cambio) {
-            if (!exigirAdmin()) return pintarControlTotal();
+            if (!exigirPermisoAdmin('reglas', 'Reglas del sistema')) return pintarControlTotal();
             const nuevo = Object.assign({}, reglas, cambio);
             const doc = {}; Object.keys(REGLAS_DEF).forEach(k => doc[k] = nuevo[k]); doc.ts = FVts();
             try { await fs.doc('config/reglas').set(doc); notificarFlash('GUARDADO', 'success', 'Regla actualizada'); }
@@ -1313,12 +1449,13 @@ html{background:#050505!important}body{background:transparent!important}
         function guardarRegla(k, v) { escribirReglas({ [k]: !!v }); }
         function guardarReglaTurno(k, t, v) { escribirReglas({ [k]: Object.assign({}, reglas[k], { [t]: !!v }) }); }
         function guardarDias() {
+            if (!exigirPermisoAdmin('reglas', 'Días de servicio')) return pintarControlTotal();
             const dias = [0, 1, 2, 3, 4, 5, 6].filter(n => document.getElementById('rg-dia-' + n).checked);
             if (!dias.length) { notificarFlash('ERROR', 'error', 'Marca al menos un día'); return pintarControlTotal(); }
             escribirReglas({ diasServicio: dias });
         }
         async function guardarDuracion(t) {
-            if (!exigirAdmin()) return;
+            if (!exigirPermisoAdmin('tiempos', 'Duración de recepción')) return pintarControlTotal();
             const seg = Math.round(parseFloat(document.getElementById('ct-dur-' + t).value) * 60);
             if (!(seg >= 30 && seg <= 3600)) return notificarFlash('TIEMPO INVÁLIDO', 'error', 'Entre 0.5 y 60 minutos');
             try { await fs.doc('turnos/' + t).update({ ventanaSeg: seg }); notificarFlash('GUARDADO', 'success', `${NOMBRE_T[t]}: ${seg / 60} min`); }
@@ -1326,7 +1463,7 @@ html{background:#050505!important}body{background:transparent!important}
         }
         // Amplía SOLO la ronda en curso. Si el tiempo ya venció y aún no se sorteó, los minutos cuentan desde ahora.
         async function ampliarTiempo(t, min) {
-            if (!exigirAdmin()) return;
+            if (!exigirPermisoAdmin('tiempos', 'Ampliar tiempo')) return;
             try {
                 const ref = fs.doc('turnos/' + t);
                 await fs.runTransaction(async tx => {
@@ -1363,12 +1500,12 @@ html{background:#050505!important}body{background:transparent!important}
             } catch (e) { box.innerHTML = vacioCT('No se pudo cargar.'); errorFirebase('No se pudieron leer las sanciones', e); }
         }
         async function perdonar(dni) {
-            if (!exigirAdmin()) return;
+            if (!exigirPermisoAdmin('sanciones', 'Perdonar sanciones')) return;
             try { await fs.doc('control/' + dni).set({ perdonado: true }, { merge: true }); notificarFlash('PERDONADO', 'success', dni); cargarSuspendidos(); }
             catch (e) { errorFirebase('No se pudo perdonar', e); }
         }
         async function perdonarTodos(cual) {
-            if (!exigirAdmin()) return;
+            if (!exigirPermisoAdmin('sanciones', 'Perdonar sanciones')) return;
             const dnis = [...new Set((cual === 'hoy' ? ct.sus : listaPendientes()).map(x => x.dni))];
             if (!dnis.length) return notificarFlash('SIN CAMBIOS', 'warning', 'No hay a quién perdonar');
             const r = await Swal.fire({ title: `¿Perdonar a ${dnis.length} alumno(s)?`, icon: 'question', showCancelButton: true, confirmButtonText: 'Sí, perdonar', cancelButtonText: 'Cancelar', background: '#111', color: '#fff' });
@@ -1428,7 +1565,7 @@ html{background:#050505!important}body{background:transparent!important}
             return { resumen, detalle };
         }
         async function verReporte() {
-            if (!exigirAdmin()) return;
+            if (!exigirPermisoAdmin('reportes', 'Ver reportes')) return;
             const f = document.getElementById('ct-rep-fecha').value, box = document.getElementById('ct-reporte'); if (!f) return;
             box.innerHTML = vacioCT('Generando…');
             try {
@@ -1438,7 +1575,7 @@ html{background:#050505!important}body{background:transparent!important}
             } catch (e) { box.innerHTML = ''; errorFirebase('No se pudo generar el reporte', e); }
         }
         async function descargarReporte() {
-            if (!exigirAdmin()) return;
+            if (!exigirPermisoAdmin('reportes', 'Descargar reporte Excel')) return;
             const f = document.getElementById('ct-rep-fecha').value; if (!f) return;
             try {
                 notificarFlash('PROCESANDO...', 'success', 'Preparando reporte');
@@ -1453,7 +1590,7 @@ html{background:#050505!important}body{background:transparent!important}
             } catch (e) { errorFirebase('No se pudo descargar', e); }
         }
 
-        /* ---------- Reinicios (solo administrador) ---------- */
+        /* ---------- Reinicios (solo administradores con permiso reset) ---------- */
         async function borrarDelDia(fecha, turno) {
             let paso = '';
             const consulta = async c => (await fs.collection(c).where('fecha', '==', fecha).get()).docs.filter(x => !turno || x.data().turno === turno);
@@ -1484,7 +1621,7 @@ html{background:#050505!important}body{background:transparent!important}
             return r.isConfirmed;
         }
         async function reiniciarFirebase() {
-            if (!exigirAdmin()) return;
+            if (!exigirPermisoAdmin('reset', 'Reset Total')) return;
             if (!await confirmarReset('¿REINICIO TOTAL?', 'Borra las solicitudes, tickets, escaneos y reportes de HOY en los 3 turnos. No toca alumnos, bloqueados, delegados ni la configuración.')) return;
             try {
                 await borrarDelDia(getFechaID(), null);
@@ -1492,11 +1629,11 @@ html{background:#050505!important}body{background:transparent!important}
                 setTimeout(() => location.reload(), 1500);
             } catch (e) {
                 console.error(e);
-                Swal.fire({ icon: 'error', title: 'No se completó el reset', text: e.message + (e.code === 'permission-denied' ? ' — publica las reglas nuevas y revisa staff/{tu UID} (rol admin, activo true).' : ''), background: '#111', color: '#fff' });
+                Swal.fire({ icon: 'error', title: 'No se completó el reset', text: e.message + (e.code === 'permission-denied' ? ' — No tienes acceso a ello en las reglas de Firestore.' : ''), background: '#111', color: '#fff' });
             }
         }
         async function reiniciarTurno(t) {
-            if (!exigirAdmin()) return;
+            if (!exigirPermisoAdmin('reset', 'Reset de turno')) return;
             if (!await confirmarReset(`¿Reset de ${NOMBRE_T[t]}?`, 'Borra solo las solicitudes, tickets, escaneos y reporte de HOY de este turno.')) return;
             try { await borrarDelDia(getFechaID(), t); notificarFlash('TURNO REINICIADO', 'success', NOMBRE_T[t]); actualizarListaMaestraEnVivo(); cargarSuspendidos(); }
             catch (e) { errorFirebase('No se completó el reset del turno', e); }
@@ -1508,7 +1645,7 @@ html{background:#050505!important}body{background:transparent!important}
             const hoy = getFechaID(), ahora = getPeruTimeMins();
             ['tarde1', 'tarde2', 'noche'].forEach(t => {
                 if (!misPermisos.includes(t)) return;
-                if (esAdminAutenticado() && delegadoActivo === ADMIN_DNI && configGlobal._pm) {
+                if (esAdminPrincipal() && configGlobal._pm) {
                     const hh = configGlobal[`hora_${t}`];
                     const want = (configGlobal[`prog_${t}`] && hh) ? (parseInt(hh.split(':')[0], 10) * 60 + parseInt(hh.split(':')[1], 10)) : null;
                     const have = configGlobal._pm[t];
@@ -1526,13 +1663,8 @@ html{background:#050505!important}body{background:transparent!important}
             abrirProgramados();
         }
 
-        // ACTIVACIÓN PROGRAMADA — la hace SOLO este panel (admin o delegado con permiso del turno). Los alumnos no pueden abrir turnos:
-        // las reglas de Firebase solo aceptan esa escritura de un delegado autenticado, y la hora que se usa es la del SERVIDOR.
-        // Se revisa cada segundo (Worker). Abre si: está programado, el turno está libre, ya llegó la hora (con 60 min de margen
-        // por si el panel se abrió tarde, sin pasar la hora límite) y NO se abrió ya desde la hora programada de hoy.
         const abriendo = {};
         const VENTANA_AUTO_MIN = 60;
-        // ¿Este turno ya tiene tickets sorteados hoy? (cache de 20 s para no consultar la red cada segundo)
         const sorteadoCache = {};
         function refrescarSorteado(t) {
             const c = sorteadoCache[t];
@@ -1592,9 +1724,6 @@ html{background:#050505!important}body{background:transparent!important}
             });
         }
 
-        // CONTADOR PÚBLICO DE SOLICITUDES: sistema/contadores/<fecha>/<turno>.
-        // Los alumnos lo suman al enviar su solicitud (así se ve en vivo aunque este panel no esté abierto) y este panel lo
-        // corrige con el conteo REAL (bloqueos, reinicios, solicitudes que no se guardaron). Los DNI nunca se publican.
         const contSol = {};
         function sincronizarContadoresSolicitudes() {
             const fecha = getFechaID();
@@ -1651,8 +1780,6 @@ html{background:#050505!important}body{background:transparent!important}
                     timerEl.style.color = "#ef4444";
                     
                     if (reglasCargadas && configGlobal[`${turno}_estado`] === 'recepcionando') {
-                        // La protección contra doble ejecución es drawing[turno] dentro de ejecutarSorteoJusto.
-                        // (Antes se marcaba 'procesando' solo en local: si el bloqueo en Firebase fallaba, el panel dejaba de reintentar y el turno quedaba colgado.)
                         ejecutarSorteoJusto(turno, true);
                     }
                 } else {
@@ -1672,10 +1799,7 @@ html{background:#050505!important}body{background:transparent!important}
 
         function actualizarUI_Tarjetas() {
             try { sincronizarContadoresSolicitudes(); } catch (_) {}
-            const btnAjustesBus = document.getElementById('btn-ajustes-bus');
-            const esAdministradorPrincipal = esAdminAutenticado() && delegadoActivo === ADMIN_DNI;
-            btnAjustesBus.classList.toggle('hidden', !esAdministradorPrincipal);
-            btnAjustesBus.disabled = !esAdministradorPrincipal;
+            actualizarVisibilidadPorRol();
             
             ['tarde1', 'tarde2', 'noche'].forEach(t => {
                 document.getElementById(`card-${t}`).style.display = misPermisos.includes(t) ? 'flex' : 'none';
@@ -1766,6 +1890,9 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         function cambiarEstadoTurno(t, accion) {
+            if (!esAdminPrincipal() && !misPermisos.includes(t)) {
+                return denegarAcceso(`No tienes acceso a ello (turno ${NOMBRE_T[t] || t}).`);
+            }
             let estadoActual = configGlobal[`${t}_estado`] || 'cerrado';
 
             if (accion === 'recepcionando') {
@@ -1836,9 +1963,6 @@ html{background:#050505!important}body{background:transparent!important}
         function hash32(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
         // SORTEO JUSTO Y AUTOMÁTICO
-        //  1) Cierra la recepción (procesando)  2) lee solicitudes  3) primero los que NO tuvieron ticket el último día con servicio,
-        //  luego se completa con los que sí  4) guarda los tickets  5) publica "sorteado".
-        // Es idempotente: si dos paneles lo ejecutan a la vez, producen el mismo resultado y no se duplica nada.
         async function ejecutarSorteoJusto(turno, automatico = false) {
             if (drawing[turno]) return;
             drawing[turno] = true;
@@ -1847,7 +1971,7 @@ html{background:#050505!important}body{background:transparent!important}
             logSorteo(turno, 'Inicia el sorteo');
 
             try {
-                const fechaID = configGlobal[`${turno}_fecha`] || getFechaID();   // fecha de LA RONDA, no la de este instante
+                const fechaID = configGlobal[`${turno}_fecha`] || getFechaID();
                 const estadoRef = db.ref(`sistema/config/${turno}_estado`);
                 const inicio = configGlobal[`${turno}_inicio_recepcion`] || 0;
 
@@ -1857,7 +1981,6 @@ html{background:#050505!important}body{background:transparent!important}
                 if (actual === 'sorteado') { logSorteo(turno, 'Ya estaba sorteado'); return; }
                 if (actual !== 'recepcionando' && actual !== 'procesando') { logSorteo(turno, 'El turno no está en recepción: no se sortea'); return; }
                 if (automatico && actual === 'recepcionando') {
-                    // Se vuelve a leer del servidor: el tiempo pudo haberse ampliado o el sorteo automático apagado.
                     const d = (await conTimeout(fs.doc('turnos/' + turno).get({ source: 'server' }), 12000, paso)).data() || {};
                     const r = (await conTimeout(fs.doc('config/reglas').get({ source: 'server' }), 12000, paso).catch(() => null));
                     if (r && r.exists && fusionarReglas(r.data()).sorteoAuto[turno] === false) { logSorteo(turno, 'Sorteo automático desactivado'); return; }
@@ -1891,7 +2014,6 @@ html{background:#050505!important}body{background:transparent!important}
                 logSorteo(turno, `Solicitudes recibidas: ${Object.keys(solicitudesTodas).length}`);
 
                 paso = 'leer bloqueados e historial';
-                // El historial se lee solo hasta el último día con servicio (antes se leían siempre los 7 días).
                 const [baneados, dnisConTicketAyer] = await Promise.all([
                     conTimeout(db.ref('sistema/baneados').once('value'), 10000, 'leer bloqueados').then(sn => sn.val() || {}).catch(() => ({})),
                     conTimeout(ticketsUltimoServicio(fechaID), 20000, 'leer historial').catch(e => { logSorteo(turno, 'Sin historial: sorteo sin prioridad (' + (e.code || e.message) + ')'); return new Set(); })
@@ -1911,7 +2033,6 @@ html{background:#050505!important}body{background:transparent!important}
                     relegado: reglas.prioridad !== false && dnisConTicketAyer.has(dni),
                     puntaje: hash32(semilla + '|' + dni)
                 }));
-                // 1º los que NO tuvieron ticket ayer, 2º los que sí; dentro de cada grupo, orden aleatorio determinista.
                 arrayCompetencia.sort((a, b) => Number(a.relegado) - Number(b.relegado) || a.puntaje - b.puntaje || (a.dni < b.dni ? -1 : 1));
 
                 const cuposDisponibles = Math.max(0, Number(configGlobal.cupos) || 40);
@@ -1923,7 +2044,6 @@ html{background:#050505!important}body{background:transparent!important}
                     return;
                 }
 
-                // Guardar tickets (el turno sigue en 'procesando', que es lo que exigen las reglas).
                 const ticketsUpdate = {};
                 ganadores.forEach((g, index) => {
                     ticketsUpdate[`registros/${g.dni}`] = {
@@ -1938,7 +2058,6 @@ html{background:#050505!important}body{background:transparent!important}
                     await conTimeout(db.ref(`sistema/viajes/${fechaID}/${turno}`).update(ticketsUpdate), 25000, paso);
                     logSorteo(turno, `Tickets guardados: ${ganadores.length}`);
                 } catch (eT) {
-                    // Si otro panel ya guardó el mismo resultado, se continúa; si no, es un error real.
                     const ya = await conTimeout(db.ref(`sistema/viajes/${fechaID}/${turno}/contador`).once('value'), 10000, 'releer contador').catch(() => null);
                     if (!(ya && ya.exists())) throw eT;
                     logSorteo(turno, 'Otro panel ya había guardado los tickets: se continúa');
@@ -1968,7 +2087,6 @@ html{background:#050505!important}body{background:transparent!important}
             } catch (error) {
                 console.error('Error ejecutando sorteo:', error);
                 logSorteo(turno, `ERROR en el paso "${paso}": ${(error && (error.code || error.message)) || error}`);
-                // Si falló antes de publicar el resultado, el turno vuelve a recepcionando para reintentar solo.
                 try {
                     const estado = await db.ref(`sistema/config/${turno}_estado`).once('value');
                     if (estado.val() === 'procesando') await db.ref(`sistema/config/${turno}_estado`).set('recepcionando');
@@ -1981,7 +2099,6 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         function iniciarSistema() {
-            document.getElementById('header-user-dni').innerText = `DNI: ${delegadoActivo}`;
             escucharReglas();
 
             db.ref(`sistema/delegados_auth/sesiones/${delegadoActivo}/token`).on('value', snap => {
@@ -1996,20 +2113,33 @@ html{background:#050505!important}body{background:transparent!important}
                 }
             });
 
-            if (esAdminAutenticado() && delegadoActivo === ADMIN_DNI) {
+            if (esAdminPrincipal()) {
+                miRol = 'admin';
+                misAdminPermisos = {};
                 misPermisos = ['tarde1', 'tarde2', 'noche'];
-                document.getElementById('master-control-btn').classList.remove('hidden');
-                document.getElementById('master-extra-btns').classList.remove('hidden');
-                document.getElementById('admin-resumen').classList.remove('hidden');
+                actualizarVisibilidadPorRol();
                 // Primera vez: se crea la configuración con todas las reglas activadas.
                 (async () => { try { const r = fs.doc('config/reglas'); if (!(await r.get()).exists) await r.set(Object.assign({}, REGLAS_DEF, { ts: FVts() })); } catch (e) { console.warn('config/reglas:', e); } })();
                 
-                fs.collection('staff').where('rol', '==', 'delegado').onSnapshot(snap => {
+                fs.collection('staff').onSnapshot(snap => {
                     subDelegadosData = {};
-                    snap.forEach(x => { const v = x.data(); if (v.dni) subDelegadosData[v.dni] = { uid: x.id, activo: v.activo !== false, permisos: Object.keys(v.permisos || {}).filter(k => v.permisos[k]), ver: v.ver || 1 }; });
+                    snap.forEach(x => {
+                        const v = x.data();
+                        if (x.id === ADMIN_AUTH_UID || v.dni === ADMIN_DNI) return;
+                        if (v.dni && ['delegado', 'admin'].includes(v.rol)) {
+                            subDelegadosData[v.dni] = {
+                                uid: x.id,
+                                rol: v.rol === 'admin' ? 'admin' : 'delegado',
+                                activo: v.activo !== false,
+                                permisos: Object.keys(v.permisos || {}).filter(k => v.permisos[k]),
+                                adminPermisos: v.adminPermisos || {},
+                                ver: v.ver || 1
+                            };
+                        }
+                    });
                     renderListaDelegados();
                 });
-                // Primera vez: el administrador crea los 3 documentos de turno que leen los alumnos.
+                // Primera vez: el administrador principal crea los 3 documentos de turno que leen los alumnos.
                 TUR.forEach(async tt => { try { const r = fs.doc('turnos/' + tt); if (!(await r.get()).exists) await r.set({ estado: 'cerrado', fecha: getFechaID(), ventanaSeg: 120, cupos: 40 }); } catch (_) {} });
 
                 actualizarUI_Tarjetas();
@@ -2017,7 +2147,13 @@ html{background:#050505!important}body{background:transparent!important}
                 fs.doc('staff/' + auth.currentUser.uid).onSnapshot(snap => {
                     const v = snap.exists ? snap.data() : null;
                     if (!v || v.activo === false) { cerrarSesion(); }
-                    else { misPermisos = Object.keys(v.permisos || {}).filter(k => v.permisos[k]); actualizarUI_Tarjetas(); }
+                    else {
+                        miRol = v.rol === 'admin' ? 'admin' : 'delegado';
+                        misAdminPermisos = v.adminPermisos || {};
+                        misPermisos = Object.keys(v.permisos || {}).filter(k => v.permisos[k]);
+                        actualizarVisibilidadPorRol();
+                        actualizarUI_Tarjetas();
+                    }
                 });
             }
 
@@ -2027,16 +2163,6 @@ html{background:#050505!important}body{background:transparent!important}
             fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(r => { const d = r.headers.get('date'); if (d) serverTimeOffset = new Date(d).getTime() - Date.now(); }).catch(() => {});
             setInterval(evaluarTurnosAutomaticos, 8000); setTimeout(evaluarTurnosAutomaticos, 2500); mantenerPantalla();
 
-            /*
-             * LISTA OFICIAL EN VIVO
-             *
-             * Se leen directamente los datos del día:
-             *   - viajes/FECHA  -> resultados del sorteo
-             *   - asistencias/FECHA -> abordajes
-             *
-             * No se intenta leer alumnos completo. Solo se consulta
-             * alumnos/DNI para los tickets que realmente existen.
-             */
             iniciarListenersListaHoy();
 
             db.ref('sistema/config').on('value', snap => {
@@ -2065,21 +2191,15 @@ html{background:#050505!important}body{background:transparent!important}
                 configGlobal.noche_inicio_recepcion = d.noche_inicio_recepcion || 0;
                 TUR.forEach(t => { configGlobal[t + '_ventana'] = d[t + '_ventana'] || 120; configGlobal[t + '_extra'] = d[t + '_extra'] || 0; });
 
-                // Última hora de sorteo de cada turno.
                 configGlobal.tarde1_sorteo_ts = d.tarde1_sorteo_ts || 0;
                 configGlobal.tarde2_sorteo_ts = d.tarde2_sorteo_ts || 0;
                 configGlobal.noche_sorteo_ts = d.noche_sorteo_ts || 0;
 
                 actualizarUI_Tarjetas();
-
-                // Actualizar ocupación cuando cambie la capacidad del bus.
                 actualizarListaMaestraEnVivo();
-
-                // Re-evaluar el motor automático de inmediato con la configuración recién recibida.
                 try { evaluarTurnosAutomaticos(); tickSorteo(); } catch (_) {}
             });
         }
-
 
         let refrescoListaEnCurso = false;
         let refrescoListaPendiente = false;
@@ -2095,18 +2215,10 @@ html{background:#050505!important}body{background:transparent!important}
 
             fechaListenerLista = fechaHoy;
 
-            /*
-             * Cuando el sorteo escribe registros, este listener detecta
-             * el cambio y vuelve a construir la lista.
-             */
             db.ref(`sistema/viajes/${fechaHoy}`).on('value', () => {
                 actualizarListaMaestraEnVivo();
             });
 
-            /*
-             * Cuando un delegado escanea un ticket, se actualizan
-             * los contadores sin perder la lista sorteada.
-             */
             db.ref(`sistema/asistencias/${fechaHoy}`).on('value', () => {
                 actualizarListaMaestraEnVivo();
             });
@@ -2125,12 +2237,6 @@ html{background:#050505!important}body{background:transparent!important}
             try {
                 const fechaHoy = getFechaID();
 
-                /*
-                 * IMPORTANTE:
-                 * No se hace db.ref('sistema').once('value').
-                 * Las Rules pueden permitir hijos específicos sin
-                 * permitir la lectura del nodo padre.
-                 */
                 const [snapViajes, snapAsistencias] = await Promise.all([
                     db.ref(`sistema/viajes/${fechaHoy}`).once('value'),
                     db.ref(`sistema/asistencias/${fechaHoy}`).once('value')
@@ -2143,10 +2249,6 @@ html{background:#050505!important}body{background:transparent!important}
                 const historyData = [];
                 const dnisConTicket = new Set();
 
-                /*
-                 * Primero recogemos los registros guardados por el sorteo.
-                 * El contador NO decide la existencia de la lista.
-                 */
                 ['tarde1', 'tarde2', 'noche'].forEach(turno => {
                     const registros = (viajes[turno] && viajes[turno].registros)
                         ? viajes[turno].registros
@@ -2155,15 +2257,8 @@ html{background:#050505!important}body{background:transparent!important}
                     Object.keys(registros).forEach(dni => dnisConTicket.add(dni));
                 });
 
-                /*
-                 * Cantidad real de tickets sorteados.
-                 */
                 const ticketsTurnoActivo = dnisConTicket.size;
 
-                /*
-                 * Solo consultamos los alumnos que aparecen en los
-                 * registros sorteados.
-                 */
                 await Promise.all(
                     [...dnisConTicket].filter(d => !directorioAlumnos[d]).map(async dni => {
                         try {
@@ -2236,10 +2331,6 @@ html{background:#050505!important}body{background:transparent!important}
                     });
                 });
 
-                /*
-                 * Orden del resultado:
-                 * turno -> orden asignado por el sorteo.
-                 */
                 combined.sort((a, b) => {
                     if (ordenTurno[a.turnoKey] !== ordenTurno[b.turnoKey]) {
                         return ordenTurno[a.turnoKey] - ordenTurno[b.turnoKey];
@@ -2249,10 +2340,6 @@ html{background:#050505!important}body{background:transparent!important}
 
                 listaGlobalAlumnos = combined;
 
-                /*
-                 * OCUPACIÓN DEL BUS
-                 * Usa registros reales, no contador.
-                 */
                 const cuposMaximos = Number(configGlobal.cupos) || 40;
 
                 document.getElementById('txt-cupos').innerText =
@@ -2268,9 +2355,6 @@ html{background:#050505!important}body{background:transparent!important}
                 document.getElementById('barra-cupos').style.background =
                     porcentaje >= 100 ? '#ef4444' : '#00E5FF';
 
-                /*
-                 * CONTADORES DE ABORDAJE
-                 */
                 document.getElementById('contador-glo').innerText =
                     Object.keys(asistencias).length;
 
@@ -2279,19 +2363,12 @@ html{background:#050505!important}body{background:transparent!important}
                         .filter(a => a && a.delegado === delegadoActivo)
                         .length;
 
-                /*
-                 * Render inmediato de la lista.
-                 */
                 renderMasterList(combined);
                 renderHistorial(historyData);
 
             } catch (error) {
                 console.error('Error sincronizando lista oficial:', error);
 
-                /*
-                 * No reemplazar una lista válida por un mensaje de error
-                 * si hubo una caída momentánea de conexión.
-                 */
                 if (listaGlobalAlumnos.length === 0) {
                     document.getElementById('contenedor-lista-maestra').innerHTML = `
                         <div class="text-center py-10">
@@ -2357,14 +2434,12 @@ html{background:#050505!important}body{background:transparent!important}
 
             if(!nombreAlumno) { notificarFlash("TICKET CADUCADO", "error", "No figura en ninguna lista de hoy"); if(soundError.readyState) soundError.play(); return liberarCamara(); }
 
-            // DNI bloqueado por infringir normas: no puede abordar aunque tenga ticket.
             try {
                 const banSnap = await db.ref(`sistema/baneados/${dniScanned}`).once('value');
                 if (banSnap.exists()) { notificarFlash("DNI BLOQUEADO", "error", "No puede abordar: infringió las normas"); if(soundError.readyState) soundError.play(); return liberarCamara(); }
             } catch (_) {}
 
             if (turnoDelTicket && configGlobal[`limite_${turnoDelTicket}`]) {
-                const now = new Date(Date.now() + serverTimeOffset);
                 const currentMins = getPeruTimeMins();
                 const limiteStr = configGlobal[`limite_${turnoDelTicket}`];
                 const limiteMins = parseInt(limiteStr.split(':')[0], 10) * 60 + parseInt(limiteStr.split(':')[1], 10);
@@ -2380,7 +2455,6 @@ html{background:#050505!important}body{background:transparent!important}
             if(snapAsis.exists()) { notificarFlash("YA ESCANEADO", "warning", "El alumno ya subió al bus"); if(soundError.readyState) soundError.play(); return liberarCamara(); }
 
             await db.ref(`sistema/asistencias/${fechaHoy}/${dniScanned}`).set({ nombre: nombreAlumno, hora: new Date().toLocaleTimeString(), delegado: delegadoActivo });
-            // Marca que en este turno sí se escaneó: solo así se sanciona a quienes no abordaron.
             fs.doc(`embarques/${fechaHoy}_${turnoDelTicket}`).set({ ts: FVts() }).catch(e => console.warn('Marca de embarque:', e));
             soundOk.play(); notificarFlash("VERIFICADO ✅", "success", nombreAlumno); liberarCamara();
         }
@@ -2436,7 +2510,7 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         async function borrarEscaneos() {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return Swal.fire('Permiso Denegado', 'Solo el administrador principal puede borrar todos los escaneos.', 'error');
+            if (!exigirPermisoAdmin('borrarEscaneos', 'Borrar Escaneos')) return;
             Swal.fire({ title: '¿Borrar Historial?', text: 'Se eliminarán todos los escaneos de hoy (y con ellos las sanciones que generarían). Los tickets emitidos NO se borrarán.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#374151', confirmButtonText: 'Sí, borrar', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
             }).then(async (result) => { if (result.isConfirmed) { try { const f = getFechaID(); await db.ref(`sistema/asistencias/${f}`).remove(); await Promise.all(TUR.map(t => fs.doc(`embarques/${f}_${t}`).delete())); } catch (e) { return errorFirebase('No se pudieron borrar los escaneos', e); } notificarFlash("ESCANEOS BORRADOS", "success", "Historial limpio"); } });
         }
@@ -2508,7 +2582,6 @@ html{background:#050505!important}body{background:transparent!important}
             `;
         }
 
-        // Marca verificado desde la lista: ejecuta el mismo proceso que un QR escaneado.
         function marcarVerificadoManual(dni) {
             onScanSuccess(String(dni));
         }
@@ -2516,7 +2589,6 @@ html{background:#050505!important}body{background:transparent!important}
         function toggleLista(show) { document.getElementById('master-list-view').style.display = show ? 'flex' : 'none'; }
         
         function horaLimaDe(ms) { return new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ms)); }
-        // ---------- Imagen del comunicado (se comprime y se guarda dentro del propio comunicado) ----------
         let comImgData = null;
         function refrescarPreviewComunicado() {
             const box = document.getElementById('com-img-box'), im = document.getElementById('com-preview'), inp = document.getElementById('com-imagen');
@@ -2559,11 +2631,11 @@ html{background:#050505!important}body{background:transparent!important}
             catch (e) { inp.value = ''; notificarFlash('IMAGEN NO VÁLIDA', 'error', (e && e.message) || 'No se pudo procesar'); }
         }
 
-        // ---------- Bloqueo de DNI (solo administrador) ----------
+        // ---------- Bloqueo de DNI ----------
         let baneosListener = null;
         function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
         function abrirBaneos() {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!exigirPermisoAdmin('baneos', 'Bloquear DNI')) return;
             document.getElementById('modal-baneos').style.display = 'flex';
             if (!baneosListener) {
                 baneosListener = snap => renderBaneados(snap.val() || {});
@@ -2594,11 +2666,11 @@ html{background:#050505!important}body{background:transparent!important}
             }).join('');
         }
         async function bloquearDni() {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!exigirPermisoAdmin('baneos', 'Bloquear DNI')) return;
             const dni = document.getElementById('ban-dni').value.trim();
             const motivo = document.getElementById('ban-motivo').value.trim().slice(0, 120);
             if (!/^\d{8}$/.test(dni)) return notificarFlash('DNI INVÁLIDO', 'error', 'Debe tener 8 dígitos');
-            if (dni === ADMIN_DNI) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'No puedes bloquear al administrador');
+            if (dni === ADMIN_DNI) return notificarFlash('OPERACIÓN BLOQUEADA', 'error', 'No puedes bloquear al administrador principal');
             let nombre = '';
             try { const a = (await db.ref('alumnos/' + dni).once('value')).val(); nombre = (a && a.Estudiante) || ''; } catch (_) {}
             const r = await Swal.fire({
@@ -2610,18 +2682,17 @@ html{background:#050505!important}body{background:transparent!important}
             try {
                 const fecha = getFechaID(); const up = {};
                 up[`sistema/baneados/${dni}`] = { motivo: motivo || 'Infracción de normas', nombre: nombre || null, por: delegadoActivo, ts: SV_TS };
-                // Si ya había enviado solicitud hoy, se retira para que no figure en el sorteo.
                 ['tarde1', 'tarde2', 'noche'].forEach(t => { up[`sistema/solicitudes/${fecha}/${t}/${dni}`] = null; });
                 await db.ref().update(up);
                 document.getElementById('ban-dni').value = ''; document.getElementById('ban-motivo').value = '';
                 notificarFlash('DNI BLOQUEADO', 'success', dni);
             } catch (e) {
                 console.error(e);
-                Swal.fire({ icon: 'error', title: 'No se pudo bloquear', text: (e && e.code === 'PERMISSION_DENIED') ? 'Firebase rechazó el cambio: publica las reglas nuevas de la base de datos.' : ((e && e.message) || 'Error desconocido'), background: '#111', color: '#fff' });
+                Swal.fire({ icon: 'error', title: 'No se pudo bloquear', text: (e && e.code === 'PERMISSION_DENIED') ? 'No tienes acceso a ello o faltan las reglas nuevas.' : ((e && e.message) || 'Error desconocido'), background: '#111', color: '#fff' });
             }
         }
         async function desbloquearDni(dni) {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!exigirPermisoAdmin('baneos', 'Desbloquear DNI')) return;
             if (!/^\d{8}$/.test(dni)) return;
             const r = await Swal.fire({ title: '¿Desbloquear?', text: `El DNI ${dni} volverá a poder participar en los sorteos.`, icon: 'question', showCancelButton: true, confirmButtonColor: '#10b981', cancelButtonColor: '#374151', confirmButtonText: 'Sí, desbloquear', cancelButtonText: 'Cancelar', background: '#111', color: '#fff' });
             if (!r.isConfirmed) return;
@@ -2630,7 +2701,7 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         async function abrirComunicado() {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return notificarFlash('ACCESO DENEGADO', 'error', 'Solo el administrador principal');
+            if (!exigirPermisoAdmin('comunicado', 'Comunicado')) return;
             document.getElementById('modal-comunicado').style.display = 'flex';
             try {
                 const c = (await db.ref('sistema/comunicado').once('value')).val();
@@ -2642,7 +2713,7 @@ html{background:#050505!important}body{background:transparent!important}
             } catch (e) {}
         }
         async function publicarComunicado() {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return;
+            if (!exigirPermisoAdmin('comunicado', 'Comunicado')) return;
             const texto = document.getElementById('com-texto').value.trim().slice(0, 280);
             if (!texto && !comImgData) return notificarFlash('MENSAJE VACÍO', 'error', 'Escribe un mensaje o adjunta una imagen');
             let hasta = null; const hv = document.getElementById('com-hasta').value;
@@ -2654,10 +2725,10 @@ html{background:#050505!important}body{background:transparent!important}
                 await db.ref('sistema/comunicado').set({ texto: texto || null, hasta, imagen: comImgData || null, ts: SV_TS });
                 document.getElementById('modal-comunicado').style.display = 'none';
                 notificarFlash('COMUNICADO PUBLICADO', 'success', hv ? `Visible hasta las ${hv}` : 'Visible hasta que lo elimines');
-            } catch (e) { notificarFlash('ERROR', 'error', 'Firebase rechazó el comunicado (revisa las reglas)'); }
+            } catch (e) { notificarFlash('ERROR', 'error', 'Firebase rechazó el comunicado (revisa permisos o reglas)'); }
         }
         async function eliminarComunicado() {
-            if (!esAdminAutenticado() || delegadoActivo !== ADMIN_DNI) return;
+            if (!exigirPermisoAdmin('comunicado', 'Comunicado')) return;
             try { await db.ref('sistema/comunicado').remove(); document.getElementById('modal-comunicado').style.display = 'none'; notificarFlash('COMUNICADO ELIMINADO', 'success', 'Ya no se muestra a los alumnos'); }
             catch (e) { notificarFlash('ERROR', 'error', 'No se pudo eliminar'); }
         }
@@ -2683,7 +2754,7 @@ html{background:#050505!important}body{background:transparent!important}
                 Swal.fire({ icon: 'error', title: 'No se pudo cambiar', text: bad ? 'La contraseña actual es incorrecta.' : ((e && e.message) || 'Error desconocido'), background: '#111', color: '#fff' });
             }
         }
-        // VIGILANTE: dispara el sorteo apenas pasan los 2 minutos, usando la hora del servidor.
+
         function tickSorteo() {
             try { pintarMotor(); } catch (_) {}
             if (!configCargada || !reglasCargadas) return;
@@ -2692,7 +2763,6 @@ html{background:#050505!important}body{background:transparent!important}
             ['tarde1', 'tarde2', 'noche'].forEach(t => {
                 if (!misPermisos.includes(t)) return;
                 const ini = configGlobal[`${t}_inicio_recepcion`] || 0;
-                // Vigilante anti-cuelgue: si un sorteo lleva más de 45 s sin terminar, se libera y el turno vuelve a 'recepcionando' para reintentar.
                 if (drawing[t] && drawingSince[t] && Date.now() - drawingSince[t] > 45000) {
                     drawing[t] = false;
                     if (configGlobal[`${t}_estado`] === 'procesando') db.ref(`sistema/config/${t}_estado`).set('recepcionando').catch(() => {});
@@ -2704,21 +2774,16 @@ html{background:#050505!important}body{background:transparent!important}
                 }
             });
         }
-        // El temporizador corre en un Worker: el navegador no lo frena cuando la pestaña está en segundo plano.
         (function () {
             try {
                 const w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},1000)'], { type: 'text/javascript' })));
                 w.onmessage = () => { try { tickSorteo(); } catch (_) {} };
             } catch (e) { setInterval(() => { try { tickSorteo(); } catch (_) {} }, 1000); }
         })();
-        // Respaldo en el hilo principal: si el Worker fuera bloqueado por el navegador, el motor sigue corriendo.
-        // (Es seguro que ambos corran: abrirProgramados y ejecutarSorteoJusto tienen sus propios bloqueos.)
         setInterval(() => { try { tickSorteo(); } catch (_) {} }, 2000);
         window.addEventListener('online', () => { try { tickSorteo(); } catch (_) {} });
         window.addEventListener('focus', () => { try { tickSorteo(); } catch (_) {} });
 
-        // Indicador del motor automático (abajo a la izquierda): muestra la hora del último latido del servidor.
-        // Si la hora que ves ahí no avanza, esta pestaña está dormida y el modo automático NO está corriendo en este equipo.
         function pintarMotor() {
             const sc = document.getElementById('scanner-container');
             let el = document.getElementById('motor-chip');
@@ -2742,7 +2807,6 @@ html{background:#050505!important}body{background:transparent!important}
             el.style.color = col;
         }
 
-        // Mantiene la pantalla encendida mientras el panel está abierto (celulares).
         async function mantenerPantalla() { try { if ('wakeLock' in navigator) window._wl = await navigator.wakeLock.request('screen'); } catch (_) {} }
         document.addEventListener('visibilitychange', () => { if (!document.hidden) { mantenerPantalla(); tickSorteo(); } });
         function notificarFlash(titulo, tipo, sub) {
