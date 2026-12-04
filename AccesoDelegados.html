@@ -319,6 +319,7 @@ html{background:#050505!important}body{background:transparent!important}
                     <div class="ct-row"><span>Una sola solicitud por alumno al día</span><label class="switch"><input type="checkbox" id="rg-unaPorDia" onchange="guardarRegla('unaPorDia', this.checked)"><span class="slider"></span></label></div>
                     <div class="ct-row"><span>Suspender un día a quien tuvo ticket y no fue escaneado</span><label class="switch"><input type="checkbox" id="rg-suspension" onchange="guardarRegla('suspension', this.checked)"><span class="slider"></span></label></div>
                     <div class="ct-row"><span>Prioridad a quien no tuvo ticket el último día de servicio</span><label class="switch"><input type="checkbox" id="rg-prioridad" onchange="guardarRegla('prioridad', this.checked)"><span class="slider"></span></label></div>
+                    <div class="ct-row"><span>Mostrar lista oficial en lista.html (visible para estudiantes)</span><label class="switch"><input type="checkbox" id="rg-listaPublica" onchange="guardarRegla('listaPublica', this.checked)"><span class="slider"></span></label></div>
                     <p class="ct-lbl mt-3">Días con servicio (la sanción cae en el siguiente día marcado)</p>
                     <div id="rg-dias" class="flex flex-wrap gap-2"></div>
                 </section>
@@ -366,6 +367,7 @@ html{background:#050505!important}body{background:transparent!important}
                     <option value="tarde2">Tarde 6:00 p. m.</option>
                     <option value="noche">Noche 10:15 p. m.</option>
                 </select>
+                <button onclick="publicarListaPublicaManual()" class="bg-emerald-500 text-black px-4 py-2 rounded-xl text-[10px] font-black uppercase shadow-lg hover:bg-emerald-400 flex flex-col items-center"><i class="fa-solid fa-globe text-lg mb-1"></i>Publicar lista.html</button>
                 <button onclick="generarReporteAutomatizado()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase shadow-lg hover:bg-blue-500 flex flex-col items-center"><i class="fa-solid fa-download text-lg mb-1"></i>Descargar lista filtrada</button>
                 <button onclick="toggleLista(false)" aria-label="Cerrar lista" class="bg-white/10 w-12 h-12 rounded-xl flex items-center justify-center text-white text-2xl hover:bg-red-600 transition"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -495,6 +497,25 @@ html{background:#050505!important}body{background:transparent!important}
                         <span id="txt-cupos" class="font-bold">0 / 40</span>
                     </div>
                     <div class="progress-bar h-3"><div id="barra-cupos" class="progress-fill"></div></div>
+                </div>
+                <div class="mt-4 p-4 glass relative w-full border border-cyan-500/25">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="text-left">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-black uppercase tracking-widest text-cyan-400"><i class="fa-solid fa-globe mr-1"></i> Lista Pública (lista.html)</span>
+                                <span id="badge-pub-estado" class="text-[9px] font-black uppercase px-2.5 py-0.5 rounded bg-gray-800 text-gray-300 border border-white/10">Verificando...</span>
+                            </div>
+                            <p id="txt-pub-detalle" class="text-[10px] text-gray-400 mt-1">Muestra solo nombre, DNI protegido (7*****) y facultad. Publica o haz visible/oculta la lista para los estudiantes.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" onclick="publicarListaPublicaManual()" id="btn-publicar-lista" class="bg-emerald-500 hover:bg-emerald-400 text-black text-[10px] font-black px-3.5 py-2.5 rounded-xl uppercase tracking-wider transition flex items-center gap-1.5 shadow-lg">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Publicar en lista.html
+                            </button>
+                            <button type="button" onclick="toggleVisibilidadListaHoy()" id="btn-toggle-visibilidad-lista" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 text-[10px] font-black px-3.5 py-2.5 rounded-xl uppercase tracking-wider transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-eye"></i> Hacer Pública
+                            </button>
+                        </div>
+                    </div>
                 </div>
                 <details class="mt-4 text-[10px] text-gray-400">
                     <summary class="cursor-pointer font-black uppercase tracking-widest">Registro del sorteo (diagnóstico)</summary>
@@ -1243,7 +1264,7 @@ html{background:#050505!important}body{background:transparent!important}
         /* =====================================================================
            REGLAS DEL SISTEMA (config/reglas) · las lee todo el panel; solo admins autorizados las cambian
            ===================================================================== */
-        const REGLAS_DEF = { recepcion: true, unaPorDia: true, suspension: true, prioridad: true,
+        const REGLAS_DEF = { recepcion: true, unaPorDia: true, suspension: true, prioridad: true, listaPublica: true,
             habilitado: { tarde1: true, tarde2: true, noche: true }, sorteoAuto: { tarde1: true, tarde2: true, noche: true },
             diasServicio: [1, 2, 3, 4, 5, 6] };   // 0 = domingo
         let reglas = JSON.parse(JSON.stringify(REGLAS_DEF)), reglasCargadas = false;
@@ -1273,6 +1294,7 @@ html{background:#050505!important}body{background:transparent!important}
                 reglas = fusionarReglas(s.exists ? s.data() : null); reglasCargadas = true;
                 if (configCargada) actualizarUI_Tarjetas();
                 pintarControlTotal();
+                pintarEstadoListaPublicaUI();
             }, err => {
                 reglasCargadas = true;
                 console.warn('config/reglas:', err);
@@ -1409,7 +1431,7 @@ html{background:#050505!important}body{background:transparent!important}
                 if (dur && document.activeElement !== dur) dur.value = Math.round((Number(configGlobal[`${t}_ventana`]) || 120) / 60 * 100) / 100;
                 document.querySelectorAll('.ct-amp-' + t).forEach(b => { b.disabled = est !== 'recepcionando'; b.style.opacity = b.disabled ? '.35' : '1'; });
             });
-            ['recepcion', 'unaPorDia', 'suspension', 'prioridad'].forEach(k => chk('rg-' + k, reglas[k] !== false));
+            ['recepcion', 'unaPorDia', 'suspension', 'prioridad', 'listaPublica'].forEach(k => chk('rg-' + k, reglas[k] !== false));
             [0, 1, 2, 3, 4, 5, 6].forEach(n => chk('rg-dia-' + n, reglas.diasServicio.includes(n)));
             set('ct-prox', 'el ' + fechaCorta(siguienteDiaServicio(ct.fecha)));
             pintarRelojesCT(); pintarPendientesCT(escaneados); pintarSolicitudesCT();
@@ -1522,11 +1544,69 @@ html{background:#050505!important}body{background:transparent!important}
 
         /* ---------- Lista Pública Anonimizada (lista.html) ---------- */
         const _listasPubSync = {};
+        let _listasPubHoyState = {};
+        let _listasPubUnsubs = [];
         function enmascararDniPublico(dni) {
             const s = String(dni || '').replace(/\D/g, '');
             return s.length >= 8 ? (s.slice(0, 1) + '*****' + s.slice(-2)) : '********';
         }
-        async function publicarListaPublica(fecha, turno, lista, cupos) {
+        function pintarEstadoListaPublicaUI() {
+            const badge = document.getElementById('badge-pub-estado');
+            const detalle = document.getElementById('txt-pub-detalle');
+            const btnVis = document.getElementById('btn-toggle-visibilidad-lista');
+            if (!badge || !btnVis) return;
+
+            const docsHoy = TUR.map(t => _listasPubHoyState[t]).filter(Boolean);
+            const totalItems = docsHoy.reduce((sum, d) => sum + (Number(d.total) || (Array.isArray(d.items) ? d.items.length : 0)), 0);
+            const visiblesCount = docsHoy.filter(d => d.visible !== false).length;
+            const globalActivo = reglas.listaPublica !== false;
+
+            if (!globalActivo) {
+                badge.className = 'text-[9px] font-black uppercase px-2.5 py-0.5 rounded bg-red-900/50 text-red-300 border border-red-500/40';
+                badge.innerHTML = '<i class="fa-solid fa-eye-slash mr-1"></i> Oculta globalmente';
+                if (detalle) detalle.textContent = 'La lista oficial está oculta en lista.html para los estudiantes. Pulsa "Hacer Pública" o "Publicar en lista.html" para mostrarla.';
+                btnVis.innerHTML = '<i class="fa-solid fa-eye"></i> Hacer Pública';
+                btnVis.className = 'bg-cyan-400 hover:bg-white text-black text-[10px] font-black px-3.5 py-2.5 rounded-xl uppercase tracking-wider transition flex items-center gap-1.5 shadow-lg';
+                return;
+            }
+            if (!docsHoy.length) {
+                badge.className = 'text-[9px] font-black uppercase px-2.5 py-0.5 rounded bg-gray-800 text-gray-300 border border-white/10';
+                badge.innerHTML = '<i class="fa-regular fa-clock mr-1"></i> Sin publicar hoy';
+                if (detalle) detalle.textContent = 'Aún no hay turnos sorteados publicados hoy. Al terminar un sorteo o al pulsar "Publicar en lista.html" aparecerá aquí.';
+                btnVis.innerHTML = '<i class="fa-solid fa-eye"></i> Hacer Pública';
+                btnVis.className = 'bg-white/10 hover:bg-white/20 text-white border border-white/20 text-[10px] font-black px-3.5 py-2.5 rounded-xl uppercase tracking-wider transition flex items-center gap-1.5';
+                return;
+            }
+            if (visiblesCount === 0) {
+                badge.className = 'text-[9px] font-black uppercase px-2.5 py-0.5 rounded bg-amber-900/50 text-amber-300 border border-amber-500/40';
+                badge.innerHTML = `<i class="fa-solid fa-eye-slash mr-1"></i> Oculta (${totalItems} alumnos)`;
+                if (detalle) detalle.textContent = 'La lista de hoy está guardada pero oculta para los estudiantes. Pulsa "Hacer Pública" para mostrarla en lista.html.';
+                btnVis.innerHTML = '<i class="fa-solid fa-eye"></i> Hacer Pública';
+                btnVis.className = 'bg-cyan-400 hover:bg-white text-black text-[10px] font-black px-3.5 py-2.5 rounded-xl uppercase tracking-wider transition flex items-center gap-1.5 shadow-lg';
+                return;
+            }
+            const turnosTxt = TUR.filter(t => _listasPubHoyState[t] && _listasPubHoyState[t].visible !== false).map(t => NOMBRE_T[t]).join(' · ');
+            badge.className = 'text-[9px] font-black uppercase px-2.5 py-0.5 rounded bg-emerald-900/50 text-emerald-300 border border-emerald-500/40';
+            badge.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Visible en lista.html (${totalItems})`;
+            if (detalle) detalle.textContent = `Turnos visibles hoy para estudiantes: ${turnosTxt || 'Publicados'}.`;
+            btnVis.innerHTML = '<i class="fa-solid fa-eye-slash"></i> Ocultar Lista';
+            btnVis.className = 'bg-amber-900/40 hover:bg-amber-700 text-amber-300 hover:text-white border border-amber-500/40 text-[10px] font-black px-3.5 py-2.5 rounded-xl uppercase tracking-wider transition flex items-center gap-1.5';
+        }
+        function escucharListasPublicasHoy() {
+            _listasPubUnsubs.forEach(u => { try { u(); } catch (_) {} });
+            _listasPubUnsubs = [];
+            _listasPubHoyState = {};
+            const hoy = getFechaID();
+            TUR.forEach(t => {
+                const u = fs.doc(`listas_publicas/${hoy}_${t}`).onSnapshot(sn => {
+                    _listasPubHoyState[t] = sn.exists ? sn.data() : null;
+                    pintarEstadoListaPublicaUI();
+                }, () => {});
+                _listasPubUnsubs.push(u);
+            });
+            pintarEstadoListaPublicaUI();
+        }
+        async function publicarListaPublica(fecha, turno, lista, cupos, visible = true) {
             if (!fecha || !TUR.includes(turno) || (!esAdminPrincipal() && !puedeTurno(turno))) return;
             const cuposNum = Math.max(1, Number(cupos) || Number(configGlobal.cupos) || 40);
             const faltantes = lista.filter(x => !x.facultad).map(x => String(x.dni || '')).filter(d => /^\d{8}$/.test(d));
@@ -1557,6 +1637,7 @@ html{background:#050505!important}body{background:transparent!important}
                 cupos: cuposNum,
                 total: items.length,
                 items,
+                visible: visible !== false,
                 ts: FVts()
             });
             _listasPubSync[`${fecha}_${turno}`] = items.length;
@@ -1582,8 +1663,92 @@ html{background:#050505!important}body{background:transparent!important}
                         hora: String((regs[d] || {}).hora || '--:--'),
                         sentadoAyer: previos.has(d)
                     }));
-                    await publicarListaPublica(fecha, t, lista, configGlobal.cupos);
+                    await publicarListaPublica(fecha, t, lista, configGlobal.cupos, true);
                 } catch (_) {}
+            }
+        }
+        async function publicarListaPublicaManual() {
+            if (!auth.currentUser) return;
+            const fechaHoy = getFechaID();
+            Swal.fire({ title: 'Publicando en lista.html...', text: 'Sincronizando registros anonimizados de hoy', allowOutsideClick: false, background: '#111', color: '#fff', didOpen: () => Swal.showLoading() });
+            try {
+                const [snapVia, previos] = await Promise.all([
+                    fs.collection('viajes').where('fecha', '==', fechaHoy).get(),
+                    ticketsUltimoServicio(fechaHoy).catch(() => new Set())
+                ]);
+                const porTurno = { tarde1: [], tarde2: [], noche: [] };
+                snapVia.forEach(docSnap => {
+                    const v = docSnap.data() || {};
+                    if (TUR.includes(v.turno)) {
+                        porTurno[v.turno].push({
+                            dni: v.dni,
+                            orden: Number(v.orden) || 999,
+                            nombre: String(v.nombre || 'Estudiante'),
+                            facultad: String(v.facultad || ''),
+                            hora: String(v.hora || '--:--'),
+                            sentadoAyer: previos.has(v.dni)
+                        });
+                    }
+                });
+                let turnosPub = 0, totalAlu = 0;
+                for (const t of TUR) {
+                    if (!porTurno[t].length) continue;
+                    if (!esAdminPrincipal() && !puedeTurno(t)) continue;
+                    await publicarListaPublica(fechaHoy, t, porTurno[t], configGlobal.cupos, true);
+                    turnosPub++;
+                    totalAlu += porTurno[t].length;
+                }
+                if (reglas.listaPublica === false && (esAdminPrincipal() || tienePermisoAdmin('reglas'))) {
+                    const nuevo = Object.assign({}, reglas, { listaPublica: true });
+                    const doc = {}; Object.keys(REGLAS_DEF).forEach(k => doc[k] = nuevo[k]); doc.ts = FVts();
+                    await fs.doc('config/reglas').set(doc);
+                }
+                if (!turnosPub) {
+                    return Swal.fire({
+                        icon: 'info',
+                        title: 'Sin sorteos hoy en tus turnos',
+                        text: 'Todavía no hay estudiantes sorteados hoy en los turnos que gestionas. Realiza primero el sorteo.',
+                        background: '#111', color: '#fff'
+                    });
+                }
+                const avisoGlobal = reglas.listaPublica === false ? '<br><br><small style="color:#fbbf24">Nota: El administrador tiene desactivada la vista global de lista.html.</small>' : '';
+                Swal.fire({
+                    icon: 'success',
+                    title: '¡Lista publicada en lista.html!',
+                    html: `Se publicaron <b>${totalAlu}</b> estudiante(s) en <b>${turnosPub}</b> turno(s) (solo nombre, DNI 7***** y facultad).${avisoGlobal}`,
+                    background: '#111', color: '#fff', confirmButtonColor: '#10b981'
+                });
+            } catch (e) {
+                errorFirebase('No se pudo publicar la lista', e);
+            }
+        }
+        async function toggleVisibilidadListaHoy() {
+            if (!auth.currentUser) return;
+            const fechaHoy = getFechaID();
+            const esAdminReglas = esAdminPrincipal() || tienePermisoAdmin('reglas');
+            const docsHoy = TUR.map(t => ({ t, d: _listasPubHoyState[t] })).filter(x => !!x.d);
+            const algunVisible = docsHoy.some(x => x.d.visible !== false);
+            const actualmenteVisible = (reglas.listaPublica !== false) && (docsHoy.length === 0 || algunVisible);
+            const hacerVisible = !actualmenteVisible;
+
+            try {
+                if (esAdminReglas) {
+                    const nuevo = Object.assign({}, reglas, { listaPublica: hacerVisible });
+                    const doc = {}; Object.keys(REGLAS_DEF).forEach(k => doc[k] = nuevo[k]); doc.ts = FVts();
+                    await fs.doc('config/reglas').set(doc);
+                }
+                const misDocs = docsHoy.filter(x => esAdminPrincipal() || puedeTurno(x.t));
+                if (misDocs.length) {
+                    await Promise.all(misDocs.map(x => fs.doc(`listas_publicas/${fechaHoy}_${x.t}`).update({ visible: hacerVisible, ts: FVts() })));
+                } else if (hacerVisible) {
+                    return publicarListaPublicaManual();
+                } else if (!esAdminReglas) {
+                    return notificarFlash('SIN LISTA HOY', 'info', 'Primero sortea o publica un turno');
+                }
+                notificarFlash(hacerVisible ? 'LISTA PÚBLICA ACTIVADA' : 'LISTA OCULTA', hacerVisible ? 'success' : 'warning',
+                    hacerVisible ? 'Los estudiantes ya pueden ver lista.html' : 'La lista quedó oculta temporalmente');
+            } catch (e) {
+                errorFirebase('No se pudo cambiar la visibilidad', e);
             }
         }
 
@@ -1674,6 +1839,7 @@ html{background:#050505!important}body{background:transparent!important}
                 paso = 'borrar control de abordaje'; await conLimite(await consulta('control'), x => x.ref.delete());
                 paso = 'borrar tickets'; await conLimite(viajes, x => x.ref.delete());
                 for (const col of ['sorteos', 'resumen', 'embarques', 'reportes', 'listas_publicas']) { paso = 'borrar ' + col; await Promise.all(turnos.map(t => fs.doc(`${col}/${fecha}_${t}`).delete().catch(() => {}))); }
+                turnos.forEach(t => delete _listasPubSync[`${fecha}_${t}`]);
                 paso = 'cerrar turnos';
                 const del = firebase.firestore.FieldValue.delete();
                 for (const t of turnos) {
@@ -2179,6 +2345,7 @@ html{background:#050505!important}body{background:transparent!important}
 
         function iniciarSistema() {
             escucharReglas();
+            escucharListasPublicasHoy();
 
             db.ref(`sistema/delegados_auth/sesiones/${delegadoActivo}/token`).on('value', snap => {
                 const firebaseToken = snap.val();
