@@ -339,11 +339,12 @@ html{background:#050505!important}body{background:transparent!important}
                 </section>
 
                 <section class="glass p-4">
-                    <h4 class="ct-h">Reportes</h4>
+                    <h4 class="ct-h">Reportes y Lista por Fecha</h4>
                     <div class="flex flex-wrap gap-2 items-center">
                         <input type="date" id="ct-rep-fecha" style="background:#000;border:1px solid rgba(0,229,255,.3);color:#fff;padding:10px;border-radius:10px;color-scheme:dark">
-                        <button id="ct-btn-ver-rep" class="ct-btn" onclick="verReporte()">Ver reporte</button>
+                        <button id="ct-btn-ver-rep" class="ct-btn" onclick="verReporte()">Ver reporte y lista</button>
                         <button id="ct-btn-desc-rep" class="ct-btn ct-verde" onclick="descargarReporte()"><i class="fa-solid fa-file-excel"></i> Descargar Excel</button>
+                        <button class="ct-btn" style="border-color:#00E5FF;color:#00E5FF" onclick="publicarFechaReporte()"><i class="fa-solid fa-globe"></i> Publicar en lista.html</button>
                     </div>
                     <div id="ct-reporte" class="mt-3 overflow-x-auto"></div>
                 </section>
@@ -1667,59 +1668,119 @@ html{background:#050505!important}body{background:transparent!important}
                 } catch (_) {}
             }
         }
+        let _histPubSyncDone = false;
+        async function publicarFechaDesdeViajes(fecha, opciones = {}) {
+            if (!auth.currentUser || !fecha) return { turnosPub: 0, totalAlu: 0 };
+            const soloSiFalta = !!opciones.soloSiFalta;
+            const forceVisible = opciones.forceVisible !== false;
+            const snapVia = await fs.collection('viajes').where('fecha', '==', fecha).get();
+            if (snapVia.empty) return { turnosPub: 0, totalAlu: 0 };
+
+            const porTurno = { tarde1: [], tarde2: [], noche: [] };
+            snapVia.forEach(docSnap => {
+                const v = docSnap.data() || {};
+                if (TUR.includes(v.turno)) porTurno[v.turno].push(v);
+            });
+
+            const turnosConDatos = TUR.filter(t => porTurno[t].length && (esAdminPrincipal() || puedeTurno(t)));
+            if (!turnosConDatos.length) return { turnosPub: 0, totalAlu: 0 };
+
+            const turnosPendientes = [];
+            for (const t of turnosConDatos) {
+                if (soloSiFalta) {
+                    const ex = await fs.doc(`listas_publicas/${fecha}_${t}`).get().catch(() => null);
+                    if (ex && ex.exists) continue;
+                }
+                turnosPendientes.push(t);
+            }
+            if (!turnosPendientes.length) return { turnosPub: 0, totalAlu: 0 };
+
+            const necesitaFac = turnosPendientes.some(t => porTurno[t].some(v => !v.facultad));
+            const [previos, solFacMap] = await Promise.all([
+                ticketsUltimoServicio(fecha).catch(() => new Set()),
+                necesitaFac
+                    ? fs.collection('solicitudes').where('fecha', '==', fecha).get()
+                        .then(qs => { const m = {}; qs.forEach(x => { const d = x.data() || {}; if (d.dni && d.facultad) m[d.dni] = d.facultad; }); return m; })
+                        .catch(() => ({}))
+                    : Promise.resolve({})
+            ]);
+
+            let turnosPub = 0, totalAlu = 0;
+            for (const t of turnosPendientes) {
+                const repSnap = await fs.doc(`reportes/${fecha}_${t}`).get().catch(() => null);
+                const cuposDia = (repSnap && repSnap.exists && Number(repSnap.data().cupos)) || configGlobal.cupos || 40;
+                const lista = porTurno[t].map(v => ({
+                    dni: v.dni,
+                    orden: Number(v.orden) || 999,
+                    nombre: String(v.nombre || 'Estudiante'),
+                    facultad: String(v.facultad || solFacMap[v.dni] || ''),
+                    hora: String(v.hora || '--:--'),
+                    sentadoAyer: previos.has(v.dni)
+                }));
+                await publicarListaPublica(fecha, t, lista, cuposDia, forceVisible);
+                turnosPub++;
+                totalAlu += lista.length;
+            }
+            return { turnosPub, totalAlu };
+        }
+        async function sincronizarUltimosDiasPublicos(dias = 7) {
+            if (!auth.currentUser || _histPubSyncDone) return;
+            _histPubSyncDone = true;
+            const hoy = getFechaID();
+            for (let i = 0; i <= dias; i++) {
+                try { await publicarFechaDesdeViajes(sumarDias(hoy, -i), { soloSiFalta: true, forceVisible: true }); } catch (_) {}
+            }
+        }
         async function publicarListaPublicaManual() {
             if (!auth.currentUser) return;
             const fechaHoy = getFechaID();
-            Swal.fire({ title: 'Publicando en lista.html...', text: 'Sincronizando registros anonimizados de hoy', allowOutsideClick: false, background: '#111', color: '#fff', didOpen: () => Swal.showLoading() });
+            Swal.fire({ title: 'Publicando en lista.html...', text: 'Sincronizando hoy y últimos 7 días', allowOutsideClick: false, background: '#111', color: '#fff', didOpen: () => Swal.showLoading() });
             try {
-                const [snapVia, previos] = await Promise.all([
-                    fs.collection('viajes').where('fecha', '==', fechaHoy).get(),
-                    ticketsUltimoServicio(fechaHoy).catch(() => new Set())
-                ]);
-                const porTurno = { tarde1: [], tarde2: [], noche: [] };
-                snapVia.forEach(docSnap => {
-                    const v = docSnap.data() || {};
-                    if (TUR.includes(v.turno)) {
-                        porTurno[v.turno].push({
-                            dni: v.dni,
-                            orden: Number(v.orden) || 999,
-                            nombre: String(v.nombre || 'Estudiante'),
-                            facultad: String(v.facultad || ''),
-                            hora: String(v.hora || '--:--'),
-                            sentadoAyer: previos.has(v.dni)
-                        });
-                    }
-                });
-                let turnosPub = 0, totalAlu = 0;
-                for (const t of TUR) {
-                    if (!porTurno[t].length) continue;
-                    if (!esAdminPrincipal() && !puedeTurno(t)) continue;
-                    await publicarListaPublica(fechaHoy, t, porTurno[t], configGlobal.cupos, true);
-                    turnosPub++;
-                    totalAlu += porTurno[t].length;
+                const resHoy = await publicarFechaDesdeViajes(fechaHoy, { soloSiFalta: false, forceVisible: true });
+                let diasHist = 0, aluHist = 0;
+                for (let i = 1; i <= 7; i++) {
+                    const r = await publicarFechaDesdeViajes(sumarDias(fechaHoy, -i), { soloSiFalta: true, forceVisible: true }).catch(() => ({ turnosPub: 0, totalAlu: 0 }));
+                    if (r.turnosPub > 0) { diasHist++; aluHist += r.totalAlu; }
                 }
                 if (reglas.listaPublica === false && (esAdminPrincipal() || tienePermisoAdmin('reglas'))) {
                     const nuevo = Object.assign({}, reglas, { listaPublica: true });
                     const doc = {}; Object.keys(REGLAS_DEF).forEach(k => doc[k] = nuevo[k]); doc.ts = FVts();
                     await fs.doc('config/reglas').set(doc);
                 }
-                if (!turnosPub) {
+                if (!resHoy.turnosPub && !diasHist) {
                     return Swal.fire({
                         icon: 'info',
-                        title: 'Sin sorteos hoy en tus turnos',
-                        text: 'Todavía no hay estudiantes sorteados hoy en los turnos que gestionas. Realiza primero el sorteo.',
+                        title: 'Sin sorteos pendientes por publicar',
+                        text: 'No se encontraron sorteos nuevos en hoy ni en los últimos 7 días para los turnos que gestionas.',
                         background: '#111', color: '#fff'
                     });
                 }
+                const partes = [];
+                if (resHoy.turnosPub) partes.push(`<b>Hoy:</b> ${resHoy.totalAlu} estudiante(s) en ${resHoy.turnosPub} turno(s)`);
+                if (diasHist) partes.push(`<b>Historial recuperado:</b> ${aluHist} estudiante(s) de ${diasHist} día(s) anterior(es)`);
                 const avisoGlobal = reglas.listaPublica === false ? '<br><br><small style="color:#fbbf24">Nota: El administrador tiene desactivada la vista global de lista.html.</small>' : '';
                 Swal.fire({
                     icon: 'success',
                     title: '¡Lista publicada en lista.html!',
-                    html: `Se publicaron <b>${totalAlu}</b> estudiante(s) en <b>${turnosPub}</b> turno(s) (solo nombre, DNI 7***** y facultad).${avisoGlobal}`,
+                    html: partes.join('<br>') + '<br><br><span style="font-size:11px;color:#94a3b8">Solo muestra nombre, DNI protegido (7*****) y facultad.</span>' + avisoGlobal,
                     background: '#111', color: '#fff', confirmButtonColor: '#10b981'
                 });
             } catch (e) {
                 errorFirebase('No se pudo publicar la lista', e);
+            }
+        }
+        async function publicarFechaReporte() {
+            const f = document.getElementById('ct-rep-fecha').value;
+            if (!f) return notificarFlash('ELIGE UNA FECHA', 'warning', 'Selecciona la fecha del reporte');
+            Swal.fire({ title: 'Publicando ' + fechaCorta(f) + '...', allowOutsideClick: false, background: '#111', color: '#fff', didOpen: () => Swal.showLoading() });
+            try {
+                const res = await publicarFechaDesdeViajes(f, { soloSiFalta: false, forceVisible: true });
+                if (!res.turnosPub) {
+                    return Swal.fire({ icon: 'info', title: 'Sin boletos en esa fecha', text: 'No hay registros de sorteo en ' + fechaCorta(f) + ' para publicar.', background: '#111', color: '#fff' });
+                }
+                Swal.fire({ icon: 'success', title: 'Publicado en lista.html', html: `Se publicaron <b>${res.totalAlu}</b> estudiante(s) del <b>${fechaCorta(f)}</b> (${res.turnosPub} turno(s)).`, background: '#111', color: '#fff', confirmButtonColor: '#10b981' });
+            } catch (e) {
+                errorFirebase('No se pudo publicar esta fecha', e);
             }
         }
         async function toggleVisibilidadListaHoy() {
@@ -1782,7 +1843,7 @@ html{background:#050505!important}body{background:transparent!important}
                 if (reglas.suspension === false && sancion.startsWith('SUSP')) sancion = 'NO (suspensión desactivada)';
                 return {
                     turnoKey: x.turno, orden: v ? Number(v.orden) : 9999,
-                    Turno: NOMBRE_T[x.turno] || x.turno, DNI: x.dni, 'Código': (s && s.codigo) || '', Estudiante: x.nombre || '', Facultad: (s && s.facultad) || '',
+                    Turno: NOMBRE_T[x.turno] || x.turno, DNI: x.dni, 'Código': (s && s.codigo) || '', Estudiante: x.nombre || '', Facultad: (s && s.facultad) || (v && v.facultad) || '',
                     'Hora solicitud': s ? hhmm(s.ts) : '', Resultado: v ? (Number(v.orden) <= cupos ? 'ASIENTO' : 'DE PIE') : 'SIN CUPO', 'N°': v ? Number(v.orden) : '',
                     'Tuvo ticket el día anterior': previos.has(x.dni) ? 'SÍ' : 'NO', 'Abordó': v ? (a ? 'SÍ' : 'NO') : '', 'Hora escaneo': a ? (a.hora || hhmm(a.ts)) : '', 'Escaneado por': a ? a.delegado : '', 'Sanción': sancion
                 };
@@ -1803,9 +1864,34 @@ html{background:#050505!important}body{background:transparent!important}
             const f = document.getElementById('ct-rep-fecha').value, box = document.getElementById('ct-reporte'); if (!f) return;
             box.innerHTML = vacioCT('Generando…');
             try {
-                const { resumen } = await armarReporte(f);
+                const { resumen, detalle } = await armarReporte(f);
                 const cols = Object.keys(resumen[0]).filter(c => c !== 'Fecha');
-                box.innerHTML = `<table class="ct-tabla"><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${resumen.map(r => `<tr>${cols.map(c => `<td>${escHtml(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+                const tablaResumen = `<table class="ct-tabla"><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${resumen.map(r => `<tr>${cols.map(c => `<td>${escHtml(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+                const conTicket = detalle.filter(d => d.Resultado !== 'SIN CUPO');
+                const filasLista = (conTicket.length ? conTicket : detalle);
+                const tablaLista = filasLista.length
+                    ? `<div class="mt-4">
+                        <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                            <p class="ct-lbl" style="margin:0">Lista de estudiantes (${conTicket.length} con asiento/ticket · ${detalle.length} registros)</p>
+                        </div>
+                        <div style="max-height:320px;overflow:auto;border:1px solid rgba(255,255,255,.08);border-radius:10px">
+                            <table class="ct-tabla">
+                                <thead><tr><th>N°</th><th>Turno</th><th>Estudiante</th><th>DNI</th><th>Facultad</th><th>Resultado</th><th>Ayer</th><th>Abordó</th></tr></thead>
+                                <tbody>${filasLista.map(d => `<tr>
+                                    <td><b>${escHtml(d['N°'] || '—')}</b></td>
+                                    <td>${escHtml(d.Turno)}</td>
+                                    <td>${escHtml(d.Estudiante)}</td>
+                                    <td style="font-family:monospace">${escHtml(d.DNI)}</td>
+                                    <td>${escHtml(d.Facultad || '—')}</td>
+                                    <td><b style="color:${d.Resultado === 'ASIENTO' ? '#34d399' : (d.Resultado === 'DE PIE' ? '#fbbf24' : '#94a3b8')}">${escHtml(d.Resultado)}</b></td>
+                                    <td>${escHtml(d['Tuvo ticket el día anterior'])}</td>
+                                    <td>${escHtml(d['Abordó'] || '—')}</td>
+                                </tr>`).join('')}</tbody>
+                            </table>
+                        </div>
+                    </div>`
+                    : `<p class="text-[10px] text-gray-500 italic mt-3">No hubo solicitudes ni tickets registrados el ${fechaCorta(f)}.</p>`;
+                box.innerHTML = tablaResumen + tablaLista;
             } catch (e) { box.innerHTML = ''; errorFirebase('No se pudo generar el reporte', e); }
         }
         async function descargarReporte() {
@@ -2399,9 +2485,11 @@ html{background:#050505!important}body{background:transparent!important}
                         misPermisos = Object.keys(v.permisos || {}).filter(k => v.permisos[k]);
                         actualizarVisibilidadPorRol();
                         actualizarUI_Tarjetas();
+                        sincronizarUltimosDiasPublicos(7).catch(() => {});
                     }
                 });
             }
+            if (esAdminPrincipal()) setTimeout(() => sincronizarUltimosDiasPublicos(7).catch(() => {}), 1500);
 
             const scanner = new Html5QrcodeScanner("reader", { fps: 15, qrbox: 250 });
             scanner.render(onScanSuccess);
