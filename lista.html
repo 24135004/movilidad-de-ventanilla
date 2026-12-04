@@ -1,1 +1,735 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UNAC | Lista Oficial e Historial de Asientos 2026-B</title>
 
+    <!-- LIBRERÍAS EXTERNAS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Share+Tech+Mono&family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <!-- FIREBASE COMPAT -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root { --accent: #00E5FF; --dark: #050505; }
+        body, html { margin: 0; padding: 0; min-height: 100vh; background-color: var(--dark); font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden; user-select: none; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-up { animation: fadeInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .main-wrapper {
+            position: relative; z-index: 10; min-height: 100vh; width: 100%; display: flex; flex-direction: column;
+            background:
+                radial-gradient(circle at 80% 15%, rgba(0, 229, 255, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 50% 50%, rgba(12, 16, 24, 0.72) 0%, rgba(5, 5, 5, 0.98) 100%),
+                url('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=1920');
+            background-size: cover; background-position: center; background-attachment: fixed;
+        }
+        .main-wrapper::before {
+            content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+            background-image:
+                linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+            background-size: 54px 54px;
+            -webkit-mask-image: radial-gradient(circle at 75% 20%, #000 0%, transparent 72%);
+            mask-image: radial-gradient(circle at 75% 20%, #000 0%, transparent 72%);
+        }
+
+        header { width: 100%; max-width: 1200px; padding: 26px 20px; z-index: 1000; margin: 0 auto; }
+        .nav-link { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: rgba(255, 255, 255, 0.6); text-transform: uppercase; position: relative; transition: 0.3s; }
+        .nav-link:hover, .active-link { color: var(--accent); }
+        .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -6px; left: 0; background: var(--accent); transition: width 0.3s; }
+        .nav-link:hover::after, .active-link::after { width: 100%; }
+
+        #mobile-menu { position: fixed; inset: 0; background: rgba(5,5,5,0.98); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 32px; backdrop-filter: blur(18px); }
+        #mobile-menu.active { display: flex; }
+
+        .tech-panel {
+            background: linear-gradient(155deg, rgba(13, 20, 33, 0.88), rgba(6, 9, 16, 0.94));
+            border: 1px solid rgba(0, 229, 255, 0.18);
+            border-radius: 26px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .kpi-card {
+            background: rgba(8, 13, 22, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 16px 18px;
+        }
+        .tab-chip {
+            padding: 9px 15px; border-radius: 12px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+            border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); color: #94a3b8; transition: 0.2s; cursor: pointer;
+        }
+        .tab-chip:hover { color: #ffffff; border-color: rgba(0, 229, 255, 0.4); }
+        .tab-chip.active { background: var(--accent); color: #041016; border-color: var(--accent); box-shadow: 0 0 20px rgba(0, 229, 255, 0.25); }
+
+        .input-search {
+            background: rgba(3, 7, 14, 0.86); border: 1px solid rgba(0, 229, 255, 0.25); color: #ffffff;
+            border-radius: 14px; padding: 11px 14px 11px 38px; font-size: 12px; outline: none; transition: 0.2s; width: 100%;
+        }
+        .input-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.14); }
+        .select-tech {
+            background: rgba(3, 7, 14, 0.86); border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f0;
+            border-radius: 14px; padding: 10px 12px; font-size: 11px; font-weight: 700; outline: none;
+        }
+        .select-tech:focus { border-color: var(--accent); }
+
+        .seat-badge {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 62px;
+            padding: 5px 10px; border-radius: 10px; font-family: 'Share Tech Mono', monospace; font-weight: 900; font-size: 13px;
+        }
+        .seat-ok { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); color: #34d399; }
+        .seat-stand { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; }
+
+        .row-hover { transition: background 0.15s ease; }
+        .row-hover:hover { background: rgba(0, 229, 255, 0.05); }
+
+        /* Fondo de partículas sutil */
+        #bg-fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: 0.55; }
+
+        @media (max-width: 768px) { .nav-desktop { display: none; } }
+
+        /* CRÉDITO DEL CREADOR (igual que ticket.html) */
+        footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; padding: 0 0 40px; overflow: hidden; background: linear-gradient(to top, rgba(0,229,255,.06), transparent); border-top: 1px solid rgba(255,255,255,.06); }
+        .road { position: relative; height: 34px; margin-bottom: 26px; border-bottom: 2px solid rgba(255,255,255,.08); }
+        .road::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: repeating-linear-gradient(90deg, var(--accent) 0 22px, transparent 22px 52px); opacity: .55; animation: lane 1.4s linear infinite; }
+        @keyframes lane { to { background-position: -52px 0; } }
+        .bus-run { position: absolute; bottom: 4px; left: -60px; font-size: 22px; color: var(--accent); filter: drop-shadow(0 0 10px rgba(0,229,255,.8)); animation: drive 9s linear infinite; }
+        @keyframes drive { 0% { left: -80px; } 100% { left: 105%; } }
+        .credit-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 16px; }
+        .made { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #8b95a0; font-weight: 600; }
+        .beat { color: #ff5c7a; display: inline-block; animation: beat 1.2s ease-in-out infinite; }
+        @keyframes beat { 0%,100% { transform: scale(1); } 20% { transform: scale(1.35); } 40% { transform: scale(1); } 60% { transform: scale(1.2); } }
+        .by { font-family: 'Montserrat'; font-weight: 800; font-size: clamp(.8rem, 2.4vw, 1.1rem); letter-spacing: clamp(3px, 1.4vw, 10px); text-transform: uppercase; color: #cfd8de; }
+        .shine { background: linear-gradient(100deg, #00E5FF 20%, #ffffff 40%, #00E5FF 60%, #7affc1 80%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: shine 3.2s linear infinite; display: inline-block; }
+        @keyframes shine { to { background-position: -250% 0; } }
+        .glow-line { width: 120px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: breathe 2.4s ease-in-out infinite; }
+        @keyframes breathe { 0%,100% { opacity: .35; transform: scaleX(.6); } 50% { opacity: 1; transform: scaleX(1.15); } }
+        .copy { font-size: 9px; color: #6b747d; letter-spacing: 1px; text-transform: uppercase; font-style: italic; font-weight: 300; margin-top: 4px; }
+    </style>
+<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
+<body>
+
+    <canvas id="bg-fx"></canvas>
+
+    <!-- MENÚ MÓVIL -->
+    <div id="mobile-menu">
+        <button onclick="toggleMenu()" class="absolute top-10 right-10 text-cyan-400 text-4xl"><i class="fa-solid fa-xmark"></i></button>
+        <a href="index.html" class="text-xl font-black uppercase text-white">Inicio</a>
+        <a href="rutas.html" class="text-xl font-black uppercase text-white">Rutas</a>
+        <a href="ticket.html" class="text-xl font-black uppercase text-white">Ticket</a>
+        <a href="lista.html" class="text-xl font-black uppercase text-cyan-400 underline decoration-cyan-400">Lista</a>
+        <a href="registro.html" class="text-xl font-black uppercase text-white">Registro</a>
+        <a href="noticias.html" class="text-xl font-black uppercase text-white">Noticias</a>
+        <a href="contacto.html" class="text-xl font-black uppercase text-white">Contacto</a>
+    </div>
+
+    <div class="main-wrapper">
+        <header class="flex justify-between items-center relative z-20 animate-fade-up">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 bg-cyan-400 rounded flex items-center justify-center shadow-lg"><i class="fa-solid fa-bus text-black text-lg"></i></div>
+                <div class="flex flex-col text-left leading-none uppercase">
+                    <span class="text-[10px] font-black tracking-widest leading-none">UNAC</span>
+                    <span class="text-[9px] text-cyan-400 font-bold">Movilidad</span>
+                </div>
+            </div>
+            <nav class="hidden md:flex gap-8 nav-desktop">
+                <a href="index.html" class="nav-link">Inicio</a>
+                <a href="rutas.html" class="nav-link">Rutas</a>
+                <a href="ticket.html" class="nav-link">Ticket</a>
+                <a href="lista.html" class="nav-link active-link">Lista</a>
+                <a href="registro.html" class="nav-link">Registro</a>
+                <a href="noticias.html" class="nav-link">Noticias</a>
+                <a href="contacto.html" class="nav-link">Contacto</a>
+            </nav>
+            <button onclick="toggleMenu()" class="md:hidden bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 px-4 py-2 rounded-lg font-black text-xs">MENU <i class="fa-solid fa-bars-staggered"></i></button>
+        </header>
+
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 py-4 w-full flex-grow relative z-20 animate-fade-up">
+
+            <!-- ENCABEZADO TECNOLÓGICO -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-6">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/30 text-cyan-300 text-[10px] font-black uppercase tracking-[2px] mb-3">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Publicación Automática en Tiempo Real
+                    </div>
+                    <h1 class="text-4xl sm:text-5xl font-black uppercase italic tracking-tighter leading-none font-['Montserrat']">
+                        Lista <span class="text-cyan-400">Oficial</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 mt-2 max-w-xl leading-relaxed font-medium">
+                        Transparencia de cupos e historial de asientos asignados. Se muestra únicamente <strong class="text-white">nombre, DNI protegido y facultad</strong> junto con el registro de si obtuvo asiento en el servicio anterior.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="bg-black/60 border border-white/10 rounded-2xl px-4 py-2.5 text-right">
+                        <span class="block text-[9px] font-bold uppercase tracking-widest text-slate-400">Hora Lima · Perú</span>
+                        <span id="clock-lima" class="font-mono text-sm font-black text-cyan-400">--:--:--</span>
+                    </div>
+                    <button onclick="verificarMiDniModal()" class="bg-cyan-400 hover:bg-white text-black font-black px-5 py-3.5 rounded-2xl text-[11px] uppercase tracking-widest transition shadow-[0_0_24px_rgba(0,229,255,0.28)] flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-user-check"></i> Verificar mi DNI
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPIs DEL DÍA / HISTORIAL -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                <div class="kpi-card">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-slate-400 block">Con Asiento / Publicados</span>
+                    <div class="flex items-baseline justify-between mt-1.5">
+                        <span id="kpi-total" class="text-3xl font-black font-mono text-white">0</span>
+                        <span id="kpi-fecha-tag" class="text-[10px] font-mono text-cyan-400">--/--</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-emerald-400 block">No Sentados Ayer (Prioridad)</span>
+                    <div class="flex items-baseline justify-between mt-1.5">
+                        <span id="kpi-prioridad" class="text-3xl font-black font-mono text-emerald-400">0</span>
+                        <i class="fa-solid fa-star text-emerald-400/50"></i>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-amber-400 block">Sentados Ayer (Repitieron)</span>
+                    <div class="flex items-baseline justify-between mt-1.5">
+                        <span id="kpi-ayer" class="text-3xl font-black font-mono text-amber-400">0</span>
+                        <i class="fa-solid fa-clock-rotate-left text-amber-400/50"></i>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-slate-400 block mb-1.5">Estado de Turnos Hoy</span>
+                    <div id="turnos-status-strip" class="grid grid-cols-3 gap-1.5 text-center text-[9px] font-mono font-bold">
+                        <div class="bg-black/50 rounded-lg py-1 px-1 border border-white/5 text-slate-400">2PM<br>--</div>
+                        <div class="bg-black/50 rounded-lg py-1 px-1 border border-white/5 text-slate-400">6PM<br>--</div>
+                        <div class="bg-black/50 rounded-lg py-1 px-1 border border-white/5 text-slate-400">10PM<br>--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL PRINCIPAL DE FILTROS + TABLA -->
+            <div class="tech-panel p-4 sm:p-6">
+
+                <!-- SELECTOR DE MODO Y FECHA -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-modo-hoy" onclick="cambiarModo('hoy')" class="tab-chip active">
+                            <i class="fa-solid fa-bolt mr-1"></i> Hoy
+                        </button>
+                        <button id="btn-modo-ayer" onclick="cambiarModo('ayer')" class="tab-chip">
+                            <i class="fa-solid fa-calendar-day mr-1"></i> Ayer
+                        </button>
+                        <button id="btn-modo-historial" onclick="cambiarModo('historial')" class="tab-chip">
+                            <i class="fa-solid fa-clock-rotate-left mr-1"></i> Historial (7 días)
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <label for="fecha-custom" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Otra fecha:</label>
+                        <input type="date" id="fecha-custom" class="select-tech font-mono" onchange="seleccionarFechaManual(this.value)">
+                    </div>
+                </div>
+
+                <!-- BARRA DE BÚSQUEDA Y FILTROS -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 my-4">
+                    <div class="lg:col-span-5 relative">
+                        <i class="fa-solid fa-magnifying-glass text-cyan-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="buscador" class="input-search" placeholder="Buscar por nombre, 7***** o facultad..." oninput="aplicarFiltros()">
+                    </div>
+                    <div class="lg:col-span-2">
+                        <select id="filtro-turno" class="select-tech w-full" onchange="aplicarFiltros()">
+                            <option value="todos">Todos los turnos</option>
+                            <option value="tarde1">Tarde · 2:00 PM</option>
+                            <option value="tarde2">Tarde · 6:00 PM</option>
+                            <option value="noche">Noche · 10:15 PM</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-2">
+                        <select id="filtro-ayer" class="select-tech w-full" onchange="aplicarFiltros()">
+                            <option value="todos">Ayer: Todos</option>
+                            <option value="no">No sentado ayer</option>
+                            <option value="si">Sí sentado ayer</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3">
+                        <select id="filtro-facultad" class="select-tech w-full" onchange="aplicarFiltros()">
+                            <option value="todas">Todas las facultades</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- PÍLDORAS DE FECHAS DISPONIBLES EN MODO HISTORIAL -->
+                <div id="historial-dias-bar" class="hidden mb-4 p-3 rounded-2xl bg-black/40 border border-white/10">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-cyan-400 mb-2">
+                        <i class="fa-solid fa-database mr-1.5"></i> Días con listas registradas (últimos 7 días)
+                    </p>
+                    <div id="historial-dias-chips" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- ESTADO DE CARGA / VACÍO -->
+                <div id="estado-lista" class="hidden py-12 text-center">
+                    <i id="estado-icono" class="fa-solid fa-satellite-dish text-4xl text-cyan-400/60 mb-3"></i>
+                    <p id="estado-titulo" class="text-sm font-black uppercase tracking-wider text-white">Cargando lista oficial...</p>
+                    <p id="estado-sub" class="text-xs text-slate-400 mt-1 max-w-md mx-auto leading-relaxed"></p>
+                </div>
+
+                <!-- TABLA ESCRITORIO -->
+                <div id="tabla-wrap" class="hidden overflow-x-auto rounded-2xl border border-white/10 bg-black/40">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-white/10 bg-white/[0.03] text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                <th class="py-3.5 px-4">Asiento</th>
+                                <th class="py-3.5 px-4">Estudiante</th>
+                                <th class="py-3.5 px-4">DNI</th>
+                                <th class="py-3.5 px-4">Facultad</th>
+                                <th class="py-3.5 px-4">Turno</th>
+                                <th class="py-3.5 px-4 text-right">Historial Ayer</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-lista" class="divide-y divide-white/[0.06] text-xs"></tbody>
+                    </table>
+                </div>
+
+                <!-- TARJETAS MÓVIL -->
+                <div id="cards-wrap" class="hidden space-y-3 md:hidden"></div>
+
+                <!-- PIE INFORMATIVO -->
+                <div class="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+                    <span><i class="fa-solid fa-shield-halved text-cyan-400 mr-1"></i> DNI parcial protegido por privacidad UNAC</span>
+                    <span id="contador-visible" class="font-mono text-slate-300">Mostrando 0 registros</span>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- CRÉDITO DEL CREADOR -->
+        <footer class="credit">
+            <div class="road"><div class="bus-run"><i class="fa-solid fa-bus"></i></div></div>
+            <div class="credit-inner">
+                <span class="made">Hecho con <i class="fa-solid fa-heart beat"></i> para la comunidad UNAC</span>
+                <span class="by">Sistema creado por <b class="shine">SEBASTIAN</b></span>
+                <span class="glow-line"></span>
+                <span class="copy">© 2026-B UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        function toggleMenu() { document.getElementById('mobile-menu').classList.toggle('active'); }
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBvxOBfhMYeoS-luNnoO6iHnzg6rLIEWyc",
+            authDomain: "unac-movilidad-2026b.firebaseapp.com",
+            projectId: "unac-movilidad-2026b",
+            storageBucket: "unac-movilidad-2026b.firebasestorage.app",
+            messagingSenderId: "183446638608",
+            appId: "1:183446638608:web:97df62e6b5c9cff1b3fa95"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const TURNOS = ['tarde1', 'tarde2', 'noche'];
+        const NOMBRES_TURNO = { tarde1: '2:00 PM', tarde2: '6:00 PM', noche: '10:15 PM' };
+        const NOMBRES_COMPLETOS = { tarde1: 'TARDE 2:00 PM', tarde2: 'TARDE 6:00 PM', noche: 'NOCHE 10:15 PM' };
+
+        let serverOffset = 0;
+        let modoActual = 'hoy';
+        let fechaActiva = '';
+        let registrosDia = []; // array plano normalizado para la fecha activa
+        let historialCache = {}; // { fecha: [registros...] }
+        let unsubs = [];
+        let estadosTurnos = {};
+
+        const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const hoyLima = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + serverOffset));
+        function sumarDias(fechaStr, dias) {
+            const d = new Date(fechaStr + 'T12:00:00Z');
+            d.setUTCDate(d.getUTCDate() + dias);
+            return d.toISOString().slice(0, 10);
+        }
+        function fechaCorta(f) { return f ? f.split('-').reverse().join('/') : '--/--'; }
+        function maskDni(d) {
+            const s = String(d || '').replace(/\D/g, '');
+            return s.length >= 8 ? (s.slice(0, 1) + '*****' + s.slice(-2)) : '********';
+        }
+
+        function actualizarReloj() {
+            const el = document.getElementById('clock-lima');
+            if (!el) return;
+            el.textContent = new Date(Date.now() + serverOffset).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour12: false });
+        }
+
+        function limpiarSuscripciones() {
+            unsubs.forEach(u => { try { u(); } catch (_) {} });
+            unsubs = [];
+        }
+
+        function escucharTurnosHoy() {
+            const fHoy = hoyLima();
+            TURNOS.forEach(t => {
+                db.doc('turnos/' + t).onSnapshot(sn => {
+                    const d = sn.exists ? sn.data() : {};
+                    const est = (d.estado && d.fecha === fHoy) ? d.estado : 'cerrado';
+                    estadosTurnos[t] = est;
+                    pintarStripTurnos();
+                }, () => {});
+            });
+        }
+
+        function pintarStripTurnos() {
+            const wrap = document.getElementById('turnos-status-strip');
+            if (!wrap) return;
+            const map = {
+                sorteado: { txt: 'LISTA', cls: 'border-emerald-400/50 text-emerald-300 bg-emerald-500/10' },
+                recepcionando: { txt: 'ABIERTO', cls: 'border-amber-400/50 text-amber-300 bg-amber-500/10' },
+                procesando: { txt: 'SORTEO', cls: 'border-cyan-400/50 text-cyan-300 bg-cyan-500/10' },
+                cerrado: { txt: 'CERRADO', cls: 'border-white/5 text-slate-500 bg-black/50' }
+            };
+            const lbl = { tarde1: '2PM', tarde2: '6PM', noche: '10PM' };
+            wrap.innerHTML = TURNOS.map(t => {
+                const st = map[estadosTurnos[t] || 'cerrado'] || map.cerrado;
+                return `<div class="rounded-lg py-1 px-1 border ${st.cls}">${lbl[t]}<br>${st.txt}</div>`;
+            }).join('');
+        }
+
+        function normalizarDocLista(docData, turno) {
+            if (!docData || !Array.isArray(docData.items)) return [];
+            const cupos = Number(docData.cupos) || 40;
+            return docData.items.map(item => ({
+                orden: Number(item.orden) || 0,
+                sentado: (Number(item.orden) || 0) <= cupos,
+                nombre: String(item.nombre || 'ESTUDIANTE'),
+                dniMask: String(item.dniMask || '********'),
+                facultad: String(item.facultad || 'UNAC'),
+                hora: String(item.hora || '--:--'),
+                sentadoAyer: !!item.sentadoAyer,
+                turno: turno,
+                fecha: docData.fecha || fechaActiva
+            }));
+        }
+
+        function cargarFechaEnVivo(fecha) {
+            limpiarSuscripciones();
+            fechaActiva = fecha;
+            document.getElementById('fecha-custom').value = fecha;
+            document.getElementById('kpi-fecha-tag').textContent = fechaCorta(fecha);
+            mostrarCargando('Sincronizando listas del ' + fechaCorta(fecha) + '...');
+
+            const porTurno = { tarde1: [], tarde2: [], noche: [] };
+            let respondidos = 0;
+
+            const recomponer = () => {
+                const unidos = [];
+                TURNOS.forEach(t => unidos.push(...porTurno[t]));
+                unidos.sort((a, b) => TURNOS.indexOf(a.turno) - TURNOS.indexOf(b.turno) || a.orden - b.orden);
+                registrosDia = unidos;
+                actualizarFacultades(unidos);
+                aplicarFiltros();
+            };
+
+            TURNOS.forEach(t => {
+                const un = db.doc(`listas_publicas/${fecha}_${t}`).onSnapshot(sn => {
+                    porTurno[t] = sn.exists ? normalizarDocLista(sn.data(), t) : [];
+                    respondidos++;
+                    recomponer();
+                }, err => {
+                    console.warn('Error leyendo lista pública:', err);
+                    respondidos++;
+                    if (respondidos >= 3 && !registrosDia.length) {
+                        mostrarVacio('No se pudo cargar la lista', 'Verifica tu conexión a internet o publica las reglas de Firestore actualizadas.');
+                    }
+                });
+                unsubs.push(un);
+            });
+        }
+
+        async function cargarHistorial7Dias() {
+            limpiarSuscripciones();
+            mostrarCargando('Consultando historial de los últimos 7 días...');
+            const base = hoyLima();
+            const fechas = Array.from({ length: 7 }, (_, i) => sumarDias(base, -i));
+            historialCache = {};
+
+            await Promise.all(fechas.map(async f => {
+                const docs = await Promise.all(TURNOS.map(t => db.doc(`listas_publicas/${f}_${t}`).get().catch(() => null)));
+                const lista = [];
+                docs.forEach((sn, idx) => {
+                    if (sn && sn.exists) lista.push(...normalizarDocLista(sn.data(), TURNOS[idx]));
+                });
+                lista.sort((a, b) => TURNOS.indexOf(a.turno) - TURNOS.indexOf(b.turno) || a.orden - b.orden);
+                if (lista.length) historialCache[f] = lista;
+            }));
+
+            const disponibles = Object.keys(historialCache).sort((a, b) => b.localeCompare(a));
+            const bar = document.getElementById('historial-dias-bar');
+            const chips = document.getElementById('historial-dias-chips');
+            bar.classList.remove('hidden');
+
+            if (!disponibles.length) {
+                chips.innerHTML = '<span class="text-xs text-slate-400">Todavía no hay listas publicadas en los últimos 7 días.</span>';
+                registrosDia = [];
+                actualizarFacultades([]);
+                aplicarFiltros();
+                return;
+            }
+
+            const renderChips = (sel) => {
+                chips.innerHTML = disponibles.map(f => {
+                    const label = f === base ? 'Hoy ' + fechaCorta(f) : f === sumarDias(base, -1) ? 'Ayer ' + fechaCorta(f) : fechaCorta(f);
+                    const cls = f === sel ? 'tab-chip active' : 'tab-chip';
+                    return `<button type="button" onclick="seleccionarDiaHistorial('${f}')" class="${cls}">${label} (${historialCache[f].length})</button>`;
+                }).join('');
+            };
+
+            window.seleccionarDiaHistorial = f => {
+                fechaActiva = f;
+                document.getElementById('kpi-fecha-tag').textContent = fechaCorta(f);
+                document.getElementById('fecha-custom').value = f;
+                registrosDia = historialCache[f] || [];
+                renderChips(f);
+                actualizarFacultades(registrosDia);
+                aplicarFiltros();
+            };
+
+            seleccionarDiaHistorial(disponibles[0]);
+        }
+
+        function cambiarModo(modo) {
+            modoActual = modo;
+            ['hoy', 'ayer', 'historial'].forEach(m => {
+                document.getElementById('btn-modo-' + m).classList.toggle('active', m === modo);
+            });
+            document.getElementById('historial-dias-bar').classList.toggle('hidden', modo !== 'historial');
+            const base = hoyLima();
+            if (modo === 'hoy') cargarFechaEnVivo(base);
+            else if (modo === 'ayer') cargarFechaEnVivo(sumarDias(base, -1));
+            else cargarHistorial7Dias();
+        }
+
+        function seleccionarFechaManual(val) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return;
+            modoActual = 'custom';
+            ['hoy', 'ayer', 'historial'].forEach(m => document.getElementById('btn-modo-' + m).classList.remove('active'));
+            document.getElementById('historial-dias-bar').classList.add('hidden');
+            cargarFechaEnVivo(val);
+        }
+
+        function actualizarFacultades(lista) {
+            const sel = document.getElementById('filtro-facultad');
+            const prev = sel.value;
+            const facs = [...new Set(lista.map(x => x.facultad).filter(Boolean))].sort();
+            sel.innerHTML = '<option value="todas">Todas las facultades</option>' +
+                facs.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+            if (facs.includes(prev)) sel.value = prev;
+        }
+
+        function aplicarFiltros() {
+            const q = document.getElementById('buscador').value.trim().toLowerCase();
+            const fTurno = document.getElementById('filtro-turno').value;
+            const fAyer = document.getElementById('filtro-ayer').value;
+            const fFac = document.getElementById('filtro-facultad').value;
+
+            const baseTurno = fTurno === 'todos' ? registrosDia : registrosDia.filter(x => x.turno === fTurno);
+            document.getElementById('kpi-total').textContent = baseTurno.length;
+            document.getElementById('kpi-prioridad').textContent = baseTurno.filter(x => !x.sentadoAyer).length;
+            document.getElementById('kpi-ayer').textContent = baseTurno.filter(x => x.sentadoAyer).length;
+
+            const filtrados = baseTurno.filter(x => {
+                if (fAyer === 'no' && x.sentadoAyer) return false;
+                if (fAyer === 'si' && !x.sentadoAyer) return false;
+                if (fFac !== 'todas' && x.facultad !== fFac) return false;
+                if (q) {
+                    const texto = `${x.nombre} ${x.dniMask} ${x.facultad}`.toLowerCase();
+                    if (!texto.includes(q)) return false;
+                }
+                return true;
+            });
+
+            renderResultados(filtrados, baseTurno.length);
+        }
+
+        function mostrarCargando(msg) {
+            document.getElementById('tabla-wrap').classList.add('hidden');
+            document.getElementById('cards-wrap').classList.add('hidden');
+            document.getElementById('estado-lista').classList.remove('hidden');
+            document.getElementById('estado-icono').className = 'fa-solid fa-satellite-dish text-4xl text-cyan-400 animate-bounce mb-3';
+            document.getElementById('estado-titulo').textContent = msg;
+            document.getElementById('estado-sub').textContent = 'Conectando con la base oficial de Movilidad UNAC.';
+        }
+
+        function mostrarVacio(titulo, sub) {
+            document.getElementById('tabla-wrap').classList.add('hidden');
+            document.getElementById('cards-wrap').classList.add('hidden');
+            document.getElementById('estado-lista').classList.remove('hidden');
+            document.getElementById('estado-icono').className = 'fa-solid fa-clipboard-list text-4xl text-slate-600 mb-3';
+            document.getElementById('estado-titulo').textContent = titulo;
+            document.getElementById('estado-sub').textContent = sub;
+        }
+
+        function renderResultados(lista, totalSinFiltroTexto) {
+            document.getElementById('contador-visible').textContent = `Mostrando ${lista.length} de ${totalSinFiltroTexto} registros`;
+
+            if (!totalSinFiltroTexto) {
+                const esHoy = fechaActiva === hoyLima();
+                return mostrarVacio(
+                    esHoy ? 'Aún no hay lista publicada para hoy' : 'Sin registros para esta fecha',
+                    esHoy ? 'Cuando finalice el sorteo de un turno, la lista de asientos aparecerá aquí automáticamente.' : 'Prueba seleccionando otra fecha o revisa el Historial de los últimos 7 días.'
+                );
+            }
+            if (!lista.length) {
+                return mostrarVacio('Sin coincidencias', 'No se encontraron estudiantes con los filtros actuales.');
+            }
+
+            document.getElementById('estado-lista').classList.add('hidden');
+            document.getElementById('tabla-wrap').classList.remove('hidden');
+            document.getElementById('cards-wrap').classList.remove('hidden');
+
+            document.getElementById('tbody-lista').innerHTML = lista.map(x => {
+                const badgeAsiento = x.sentado
+                    ? `<span class="seat-badge seat-ok"><i class="fa-solid fa-chair text-[10px]"></i> ${String(x.orden).padStart(2, '0')}</span>`
+                    : `<span class="seat-badge seat-stand"><i class="fa-solid fa-person text-[10px]"></i> ${String(x.orden).padStart(2, '0')}</span>`;
+                const badgeAyer = x.sentadoAyer
+                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-black uppercase"><i class="fa-solid fa-clock-rotate-left"></i> Sentado ayer</span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-black uppercase"><i class="fa-solid fa-check"></i> No fue sentado ayer</span>`;
+                return `
+                <tr class="row-hover">
+                    <td class="py-3 px-4">${badgeAsiento}</td>
+                    <td class="py-3 px-4 font-bold text-white uppercase">${esc(x.nombre)}</td>
+                    <td class="py-3 px-4"><span class="font-mono font-bold text-cyan-300 bg-cyan-400/10 border border-cyan-400/25 px-2.5 py-1 rounded-lg tracking-wider">${esc(x.dniMask)}</span></td>
+                    <td class="py-3 px-4 text-slate-300 uppercase text-[11px] font-semibold">${esc(x.facultad)}</td>
+                    <td class="py-3 px-4"><span class="font-mono text-[11px] font-bold text-slate-200 bg-white/5 px-2.5 py-1 rounded-lg border border-white/10">${NOMBRES_TURNO[x.turno] || esc(x.turno)}</span></td>
+                    <td class="py-3 px-4 text-right">${badgeAyer}</td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('cards-wrap').innerHTML = lista.map(x => {
+                const badgeAsiento = x.sentado
+                    ? `<span class="seat-badge seat-ok"><i class="fa-solid fa-chair text-[10px]"></i> ${String(x.orden).padStart(2, '0')}</span>`
+                    : `<span class="seat-badge seat-stand"><i class="fa-solid fa-person text-[10px]"></i> ${String(x.orden).padStart(2, '0')}</span>`;
+                const badgeAyer = x.sentadoAyer
+                    ? `<span class="text-amber-300 font-black"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Sentado ayer: SÍ</span>`
+                    : `<span class="text-emerald-300 font-black"><i class="fa-solid fa-check mr-1"></i>No fue sentado ayer</span>`;
+                return `
+                <div class="bg-black/50 border border-white/10 rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        ${badgeAsiento}
+                        <span class="font-mono text-[10px] font-bold text-cyan-300 bg-cyan-400/10 border border-cyan-400/25 px-2.5 py-1 rounded-lg">${esc(x.dniMask)}</span>
+                        <span class="font-mono text-[10px] font-bold text-slate-300 bg-white/5 px-2.5 py-1 rounded-lg">${NOMBRES_TURNO[x.turno] || esc(x.turno)}</span>
+                    </div>
+                    <div>
+                        <p class="text-xs font-black text-white uppercase">${esc(x.nombre)}</p>
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase mt-0.5">${esc(x.facultad)}</p>
+                    </div>
+                    <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[10px]">
+                        ${badgeAyer}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Consulta personal privada de un DNI: lee únicamente el registro propio del alumno para hoy y el último servicio anterior.
+        async function verificarMiDniModal() {
+            const { value: dni } = await Swal.fire({
+                title: '<span style="color:#00E5FF">VERIFICAR MI HISTORIAL</span>',
+                html: '<p style="font-size:12px;color:#cbd5e1;margin-bottom:10px">Ingresa tu DNI de 8 dígitos para verificar si obtuviste asiento hoy o en el servicio anterior.</p>',
+                input: 'text',
+                inputPlaceholder: 'Ej: 71886034',
+                inputAttributes: { maxlength: 8, inputmode: 'numeric' },
+                background: '#080d16', color: '#fff',
+                confirmButtonText: 'CONSULTAR', confirmButtonColor: '#00E5FF',
+                showCancelButton: true, cancelButtonText: 'CERRAR',
+                preConfirm: v => {
+                    const clean = String(v || '').replace(/\D/g, '');
+                    if (!/^\d{8}$/.test(clean)) { Swal.showValidationMessage('Ingresa un DNI válido de 8 dígitos'); return false; }
+                    return clean;
+                }
+            });
+            if (!dni) return;
+
+            Swal.fire({ title: 'Consultando...', allowOutsideClick: false, background: '#080d16', color: '#fff', didOpen: () => Swal.showLoading() });
+
+            try {
+                const hoyF = hoyLima();
+                const alSnap = await db.doc('alumnos/' + dni).get();
+                if (!alSnap.exists) {
+                    return Swal.fire({ icon: 'warning', title: 'DNI no encontrado', text: 'Este DNI no figura en el padrón oficial actual.', background: '#080d16', color: '#fff', confirmButtonColor: '#00E5FF' });
+                }
+                const al = alSnap.data() || {};
+
+                // Revisar hoy
+                const hoySnaps = await Promise.all(TURNOS.map(t => db.doc(`viajes/${hoyF}_${t}_${dni}`).get()));
+                let ticketHoy = null;
+                hoySnaps.forEach((sn, idx) => { if (sn.exists) ticketHoy = Object.assign({ turno: TURNOS[idx] }, sn.data()); });
+
+                // Revisar últimos 7 días anteriores
+                let ticketAyer = null;
+                for (let i = 1; i <= 7 && !ticketAyer; i++) {
+                    const f = sumarDias(hoyF, -i);
+                    const snaps = await Promise.all(TURNOS.map(t => db.doc(`viajes/${f}_${t}_${dni}`).get()));
+                    snaps.forEach((sn, idx) => { if (sn.exists && !ticketAyer) ticketAyer = Object.assign({ fecha: f, turno: TURNOS[idx] }, sn.data()); });
+                }
+
+                const html = `
+                    <div style="text-align:left;font-size:12px;color:#e2e8f0;line-height:1.6">
+                        <div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);margin-bottom:12px">
+                            <b style="color:#fff;display:block;text-transform:uppercase">${esc(al.Estudiante || al.estudiante || al.nombre || 'Estudiante UNAC')}</b>
+                            <span style="color:#00E5FF;font-family:monospace;font-weight:800">${maskDni(dni)}</span> · <span style="color:#94a3b8">${esc(al.Facultad || al.facultad || al.FACULTAD || 'UNAC')}</span>
+                        </div>
+                        <p style="margin-bottom:8px"><b>Hoy (${fechaCorta(hoyF)}):</b> ${ticketHoy ? `<span style="color:#34d399;font-weight:800">✔ ASIENTO N° ${String(ticketHoy.orden).padStart(2, '0')} (${NOMBRES_COMPLETOS[ticketHoy.turno]})</span>` : '<span style="color:#94a3b8">Sin asiento asignado hoy</span>'}</p>
+                        <p><b>Último servicio previo:</b> ${ticketAyer ? `<span style="color:#fbbf24;font-weight:800">SÍ obtuvo asiento N° ${String(ticketAyer.orden).padStart(2, '0')} el ${fechaCorta(ticketAyer.fecha)} (${NOMBRES_COMPLETOS[ticketAyer.turno]})</span>` : '<span style="color:#34d399;font-weight:800">NO fue sentado recientemente (Prioridad activa)</span>'}</p>
+                    </div>`;
+
+                Swal.fire({ title: 'Estado Individual', html, icon: 'info', background: '#080d16', color: '#fff', confirmButtonColor: '#00E5FF', confirmButtonText: 'ENTENDIDO' });
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'Error de consulta', text: 'No se pudo consultar en este momento.', background: '#080d16', color: '#fff' });
+            }
+        }
+
+        // Partículas de fondo
+        (function initParticles() {
+            const c = document.getElementById('bg-fx');
+            if (!c) return;
+            const x = c.getContext('2d');
+            let W, H, P = [], run = true;
+            const N = window.innerWidth < 700 ? 32 : 58;
+            function rs() { W = c.width = innerWidth; H = c.height = innerHeight; }
+            rs(); addEventListener('resize', rs);
+            for (let i = 0; i < N; i++) P.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: Math.random() * 1.4 + .5 });
+            document.addEventListener('visibilitychange', () => { run = !document.hidden; if (run) f(); });
+            function f() {
+                if (!run) return;
+                x.clearRect(0, 0, W, H);
+                for (let i = 0; i < N; i++) {
+                    const p = P[i];
+                    p.x += p.vx; p.y += p.vy;
+                    if (p.x < 0 || p.x > W) p.vx *= -1;
+                    if (p.y < 0 || p.y > H) p.vy *= -1;
+                    x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fillStyle = 'rgba(0,229,255,.55)'; x.fill();
+                    for (let j = i + 1; j < N; j++) {
+                        const q = P[j], dx = p.x - q.x, dy = p.y - q.y, d = dx * dx + dy * dy;
+                        if (d < 13000) { x.strokeStyle = 'rgba(0,229,255,' + (.16 * (1 - d / 13000)) + ')'; x.lineWidth = .6; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); x.stroke(); }
+                    }
+                }
+                requestAnimationFrame(f);
+            }
+            f();
+        })();
+
+        // Inicio
+        fetch(location.href, { method: 'HEAD', cache: 'no-store' })
+            .then(r => { const d = r.headers.get('date'); if (d) serverOffset = new Date(d).getTime() - Date.now(); })
+            .catch(() => {})
+            .finally(() => {
+                actualizarReloj();
+                setInterval(actualizarReloj, 1000);
+                escucharTurnosHoy();
+                cambiarModo('hoy');
+            });
+    </script>
+</body>
+</html>
