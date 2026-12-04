@@ -18,7 +18,17 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
     <style>
-        :root { --accent: #00E5FF; --dark: #050505; --fire: #ff4500; --white-clean: #f8f9fa; }
+        :root {
+            --accent: #00E5FF;
+            --dark: #050505;
+            --fire: #ff4500;
+            --white-clean: #f8f9fa;
+            --ticket-color: #00E5FF;
+            --ticket-dark: #083344;
+            --ticket-soft: #ecfeff;
+            --ticket-glow: rgba(0, 229, 255, 0.35);
+            --ticket-text: #04212a;
+        }
         body, html { margin: 0; padding: 0; min-height: 100vh; background-color: var(--dark); font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden; user-select: none; }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade-up { animation: fadeInUp 0.8s ease-out forwards; }
@@ -39,6 +49,50 @@
         .glass-panel { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(15px); border-radius: 40px; }
         .input-display { width: 100%; background: rgba(0,0,0,0.7); border: 1px solid rgba(0, 229, 255, 0.3); padding: 22px; border-radius: 20px; text-align: center; font-size: 32px; font-weight: 900; color: #fff; outline: none; letter-spacing: 10px; }
 
+        /* TICKET SIMPLE, PRÁCTICO Y DETALLADO CON COLOR DIARIO */
+        .ticket-simple {
+            background: #ffffff;
+            border-radius: 28px;
+            overflow: hidden;
+            border: 2.5px solid var(--ticket-color);
+            box-shadow: 0 24px 60px rgba(0,0,0,0.85), 0 0 32px var(--ticket-glow);
+        }
+        .ticket-head {
+            background: linear-gradient(160deg, #06080f 0%, var(--ticket-dark) 100%);
+            color: #ffffff;
+            padding: 20px 22px 18px;
+            text-align: center;
+            border-bottom: 5px solid var(--ticket-color);
+        }
+        .ticket-color-pill {
+            display: inline-block;
+            background: var(--ticket-color);
+            color: var(--ticket-text);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            text-transform: uppercase;
+            margin-top: 10px;
+        }
+        .qr-box-simple {
+            padding: 10px;
+            background: #ffffff;
+            border: 3px solid var(--ticket-color);
+            border-radius: 20px;
+            box-shadow: 0 8px 22px var(--ticket-glow);
+            display: inline-block;
+        }
+        .ticket-notice-simple {
+            background: var(--ticket-soft);
+            border-left: 4px solid var(--ticket-color);
+            border-radius: 0 12px 12px 0;
+            padding: 12px 14px;
+            text-align: left;
+        }
+
         .hidden-section { display: none !important; }
         #globe-area { width: 100%; height: 200px; pointer-events: none; opacity: 0.8; }
 
@@ -48,7 +102,7 @@ html{background:#050505!important}body{background:transparent!important}
 #bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.35;pointer-events:none}
 .main-wrapper{background:radial-gradient(circle at 50% 50%,rgba(5,5,5,.10) 0%,rgba(5,5,5,.60) 100%)!important}
 </style>
-</head>
+<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
 <body>
 
     <!-- HUD DE CARGA -->
@@ -109,74 +163,76 @@ html{background:#050505!important}body{background:transparent!important}
                 </div>
             </div>
 
-            <!-- PASO 2 : TICKET GENERADO -->
+            <!-- PASO 2 : TICKET GENERADO (SIMPLE, PRÁCTICO Y DETALLADO POR COLOR DIARIO) -->
             <div id="step-3" class="hidden-section w-full animate-fade-up text-center">
 
-                <div class="relative bg-white pb-6 rounded-[40px] overflow-hidden shadow-[0_30px_60px_rgba(0,0,0,0.8)] border border-white/10 max-w-sm mx-auto">
+                <div class="ticket-simple max-w-sm mx-auto pb-5">
 
-                    <div class="bg-[#050505] text-white p-6 text-center border-b-[6px] border-cyan-400 rounded-t-[40px] relative">
+                    <div class="ticket-head">
                         <h2 class="text-xl font-black uppercase tracking-widest font-['Montserrat']">Movilidad UNAC</h2>
-                        <p class="text-[9px] text-cyan-400 tracking-[3px] mt-1 font-bold">PASE DIGITAL AUTORIZADO</p>
-                        <div class="absolute -bottom-3 left-[-10px] w-6 h-6 bg-[#050505] rounded-full"></div>
-                        <div class="absolute -bottom-3 right-[-10px] w-6 h-6 bg-[#050505] rounded-full"></div>
+                        <p class="text-[9px] tracking-[3px] mt-1 font-bold uppercase" style="color: var(--ticket-color);">PASE DIGITAL AUTORIZADO</p>
+                        <span id="ticket-color-label" class="ticket-color-pill">COLOR DEL DÍA</span>
                     </div>
 
-                    <div class="px-8 pt-6">
-                        <p id="t-fecha" class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4"></p>
+                    <div class="px-6 pt-5">
+                        <p id="t-fecha" class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4"></p>
 
-                        <div id="seat-icon-container" class="bg-green-100 border-2 border-green-500 text-green-700 px-6 py-4 rounded-2xl flex items-center justify-center gap-4 shadow-lg shadow-green-500/20 mb-6 mx-auto w-full max-w-[250px]">
-                            <i id="seat-icon" class="fa-solid fa-chair text-4xl"></i>
+                        <div id="seat-icon-container" class="bg-green-100 border-2 border-green-500 text-green-700 px-6 py-3.5 rounded-2xl flex items-center justify-center gap-4 shadow-sm mb-5 mx-auto w-full max-w-[240px]">
+                            <i id="seat-icon" class="fa-solid fa-chair text-3xl"></i>
                             <div class="flex flex-col text-left">
                                 <span id="seat-text-label" class="text-[10px] font-black uppercase tracking-widest leading-none mb-1 text-green-800">N° Asiento</span>
                                 <span id="seat-area" class="text-4xl font-black uppercase tracking-tighter font-['Montserrat'] leading-none">--</span>
                             </div>
                         </div>
 
-                        <div class="flex justify-center mb-6">
-                            <div id="qrcode-vip" class="p-3 bg-white border-2 border-gray-200 rounded-3xl shadow-sm"></div>
-                        </div>
-
-                        <div class="bg-gray-50 border border-gray-200 rounded-[25px] p-5 mb-5 text-left shadow-inner">
-                            <div class="border-b border-gray-200 pb-2 mb-2">
-                                <p class="text-[7px] text-gray-500 font-bold uppercase tracking-widest">Estudiante Autorizado</p>
-                                <p id="t-nom" class="text-xs font-black text-gray-900 uppercase leading-tight mt-1"></p>
-                            </div>
-                            <div class="grid grid-cols-2 gap-4 border-b border-gray-200 pb-2 mb-2">
-                                <div>
-                                    <p class="text-[7px] text-gray-500 font-bold uppercase tracking-widest">DNI</p>
-                                    <p id="t-dni" class="text-[11px] font-black text-gray-900 mt-1"></p>
-                                </div>
-                                <div>
-                                    <p class="text-[7px] text-gray-500 font-bold uppercase tracking-widest">Código</p>
-                                    <p id="t-cod" class="text-[11px] font-black text-gray-900 mt-1"></p>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <p class="text-[7px] text-gray-500 font-bold uppercase tracking-widest">Hora Emisión</p>
-                                    <p id="t-hora" class="text-[11px] font-black text-blue-600 mt-1"></p>
-                                </div>
-                                <div>
-                                    <p class="text-[7px] text-gray-500 font-bold uppercase tracking-widest">Turno</p>
-                                    <div id="t-turno-name" class="bg-[#050505] text-cyan-400 text-[9px] px-2 py-1 rounded-md font-black inline-block mt-1 uppercase text-center leading-tight">TARDE</div>
-                                </div>
+                        <div class="flex justify-center mb-5">
+                            <div class="qr-box-simple">
+                                <div id="qrcode-vip"></div>
                             </div>
                         </div>
 
-                        <div class="bg-cyan-50 border-l-4 border-cyan-400 p-4 rounded-r-xl text-left shadow-sm">
-                            <div class="flex gap-3 items-start">
-                                <i class="fa-solid fa-triangle-exclamation text-cyan-600 mt-0.5 text-lg"></i>
-                                <p class="text-[9px] font-medium text-gray-800 leading-relaxed text-justify">
-                                    <span class="text-black font-black uppercase block mb-1 tracking-widest text-[10px]">Validación Obligatoria</span>
-                                    Este pase digital es personal e intransferible. Para hacer efectivo su viaje, es estrictamente obligatorio formar la cola y <strong class="text-black">presentar este código QR para ser escaneado por el delegado</strong> en la puerta del bus. Sin esta verificación, perderá su acceso.
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-4 text-left">
+                            <div class="border-b border-slate-200 pb-2 mb-2">
+                                <p class="text-[8px] text-slate-500 font-bold uppercase tracking-widest">Estudiante Autorizado</p>
+                                <p id="t-nom" class="text-xs font-black text-slate-900 uppercase leading-tight mt-0.5"></p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 border-b border-slate-200 pb-2 mb-2">
+                                <div>
+                                    <p class="text-[8px] text-slate-500 font-bold uppercase tracking-widest">DNI</p>
+                                    <p id="t-dni" class="text-xs font-black font-mono text-slate-900 mt-0.5"></p>
+                                </div>
+                                <div>
+                                    <p class="text-[8px] text-slate-500 font-bold uppercase tracking-widest">Código</p>
+                                    <p id="t-cod" class="text-xs font-black font-mono text-slate-900 mt-0.5"></p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 items-center">
+                                <div>
+                                    <p class="text-[8px] text-slate-500 font-bold uppercase tracking-widest">Hora Emisión</p>
+                                    <p id="t-hora" class="text-xs font-black font-mono text-slate-900 mt-0.5"></p>
+                                </div>
+                                <div>
+                                    <p class="text-[8px] text-slate-500 font-bold uppercase tracking-widest">Turno</p>
+                                    <div id="t-turno-name" class="text-[9px] px-2.5 py-1 rounded-md font-black inline-block mt-1 uppercase text-center leading-tight text-white" style="background: var(--ticket-dark); border: 1px solid var(--ticket-color);">TARDE</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ticket-notice-simple">
+                            <div class="flex gap-2.5 items-start">
+                                <i class="fa-solid fa-triangle-exclamation mt-0.5 text-sm" style="color: var(--ticket-dark);"></i>
+                                <p class="text-[9px] font-medium text-slate-800 leading-relaxed text-justify">
+                                    <span class="text-slate-950 font-black uppercase block mb-0.5 tracking-widest text-[9.5px]">Validación Obligatoria</span>
+                                    Este pase digital es personal e intransferible. Presenta este <strong class="text-slate-950">código QR al delegado en la puerta del bus</strong> para registrar tu abordaje.
                                 </p>
                             </div>
                         </div>
-                        <div id="t-escaneo" class="hidden-section mt-4 p-4 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed" role="status"></div>
+
+                        <div id="t-escaneo" class="hidden-section mt-4 p-3.5 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed" role="status"></div>
                     </div>
                 </div>
 
-                <button onclick="window.location.href='ticket.html'" class="mt-8 bg-white/5 border border-white/10 text-white font-black px-10 py-4 rounded-xl uppercase tracking-widest text-[10px] hover:bg-cyan-400 hover:text-black transition shadow-lg">Finalizar y Salir</button>
+                <button onclick="window.location.href='ticket.html'" class="mt-7 bg-white/5 border border-white/15 text-white font-black px-10 py-4 rounded-xl uppercase tracking-widest text-[10px] hover:bg-cyan-400 hover:text-black transition shadow-lg">Finalizar y Salir</button>
             </div>
 
             <div id="globe-area" class="mt-4"></div>
@@ -201,6 +257,51 @@ const [nomTurno, letra] = TURNOS[turno];
 const dni = S.getItem('alumno_dni') || '';
 let off = 0; // desfase con la hora real del servidor
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date(Date.now() + off));
+
+// Color aleatorio determinístico por fecha: todos los tickets del mismo día comparten el mismo color y cambia cada día sin repetir el anterior.
+const PALETA_DIARIA = [
+  { nombre: 'ESMERALDA',     hex: '#10b981', dark: '#064e3b', soft: '#ecfdf5', glow: 'rgba(16,185,129,0.40)',  text: '#022c22' },
+  { nombre: 'CIAN ELÉCTRICO',hex: '#00E5FF', dark: '#083344', soft: '#ecfeff', glow: 'rgba(0,229,255,0.40)',   text: '#04212a' },
+  { nombre: 'ÁMBAR SOLAR',   hex: '#f59e0b', dark: '#451a03', soft: '#fffbeb', glow: 'rgba(245,158,11,0.40)',  text: '#291002' },
+  { nombre: 'VIOLETA REAL',  hex: '#8b5cf6', dark: '#2e1065', soft: '#f5f3ff', glow: 'rgba(139,92,246,0.42)',  text: '#ffffff' },
+  { nombre: 'CARMESÍ',       hex: '#ef4444', dark: '#450a0a', soft: '#fef2f2', glow: 'rgba(239,68,68,0.42)',   text: '#ffffff' },
+  { nombre: 'AZUL COBALTO',  hex: '#3b82f6', dark: '#172554', soft: '#eff6ff', glow: 'rgba(59,130,246,0.42)',  text: '#ffffff' },
+  { nombre: 'FUCSIA NEÓN',   hex: '#ec4899', dark: '#500724', soft: '#fdf2f8', glow: 'rgba(236,72,153,0.42)',  text: '#ffffff' },
+  { nombre: 'VERDE LIMA',    hex: '#84cc16', dark: '#1a2e05', soft: '#f7fee7', glow: 'rgba(132,204,22,0.40)',  text: '#142304' },
+  { nombre: 'TURQUESA',      hex: '#14b8a6', dark: '#042f2e', soft: '#f0fdfa', glow: 'rgba(20,184,166,0.40)',  text: '#032322' },
+  { nombre: 'NARANJA FUEGO', hex: '#f97316', dark: '#431407', soft: '#fff7ed', glow: 'rgba(249,115,22,0.42)',  text: '#2b0c03' },
+  { nombre: 'ÍNDIGO',        hex: '#6366f1', dark: '#1e1b4b', soft: '#eef2ff', glow: 'rgba(99,102,241,0.42)',  text: '#ffffff' },
+  { nombre: 'ORO IMPERIAL',  hex: '#eab308', dark: '#422006', soft: '#fefce8', glow: 'rgba(234,179,8,0.40)',   text: '#271303' }
+];
+function hashFechaStr(f) {
+  let h = 2166136261;
+  const s = 'UNAC-MOV-2026B-' + String(f || '');
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13;
+  return h >>> 0;
+}
+function indiceColorDia(f) {
+  const n = PALETA_DIARIA.length;
+  const idx = hashFechaStr(f) % n;
+  const d = new Date(f + 'T12:00:00Z');
+  if (isNaN(d.getTime())) return idx;
+  d.setUTCDate(d.getUTCDate() - 1);
+  const ayer = d.toISOString().slice(0, 10);
+  const idxAyer = hashFechaStr(ayer) % n;
+  return idx === idxAyer ? (idx + 1 + (hashFechaStr(f + '-x') % (n - 1))) % n : idx;
+}
+function aplicarColorDiarioTicket(fechaStr) {
+  const f = /^\d{4}-\d{2}-\d{2}$/.test(fechaStr || '') ? fechaStr : hoy();
+  const c = PALETA_DIARIA[indiceColorDia(f)];
+  const r = document.documentElement.style;
+  r.setProperty('--ticket-color', c.hex);
+  r.setProperty('--ticket-dark', c.dark);
+  r.setProperty('--ticket-soft', c.soft);
+  r.setProperty('--ticket-glow', c.glow);
+  r.setProperty('--ticket-text', c.text);
+  const lbl = document.getElementById('ticket-color-label');
+  if (lbl) lbl.textContent = 'COLOR DEL DÍA: ' + c.nombre;
+}
 
 let cnt = 0;
 let T = null, ronda = null, baneado = null, enviando = false, enviada = false, resultado = null, verif = false, unsub = null, actual = '';
@@ -272,6 +373,7 @@ async function verificar() {
 
 function render(al, v) {
   S.setItem('auth_timestamp', Date.now());
+  aplicarColorDiarioTicket((T && T.fecha) ? T.fecha : hoy());
   const z = { timeZone: 'America/Lima' };
   $('t-fecha').textContent = new Date().toLocaleDateString('es-PE', { ...z, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase();
   $('t-nom').textContent = al.estudiante || v.nombre || 'Estudiante UNAC';
@@ -280,8 +382,8 @@ function render(al, v) {
   $('t-turno').textContent = nomTurno;
   const orden = Number(v.orden) || 0; $('seat').textContent = String(orden).padStart(2, '0');
   if (orden > (Number(T.cupos) || 40)) {
-    $('seat-box').className = 'bg-amber-100 border-2 border-amber-500 text-amber-700 px-6 py-4 rounded-2xl flex items-center justify-center gap-4 mb-6';
-    $('seat-icon').className = 'fa-solid fa-person text-4xl'; $('seat-label').textContent = 'Viaja de pie · N°';
+    $('seat-box').className = 'bg-amber-100 border-2 border-amber-500 text-amber-700 px-6 py-3.5 rounded-2xl flex items-center justify-center gap-4 mb-5 mx-auto w-full max-w-[240px]';
+    $('seat-icon').className = 'fa-solid fa-person text-3xl'; $('seat-label').textContent = 'Viaja de pie · N°';
   }
   $('qr').innerHTML = '';
   new QRCode($('qr'), { text: `UNAC-V-${dni}-${letra}-${v.orden}`, width: 170, height: 170, colorDark: '#050505', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
@@ -297,10 +399,10 @@ function vigilarEscaneo() {
   const f = T.fecha;
   unsubEsc = db.doc(`asistencias/${f}_${dni}`).onSnapshot(sn => {
     const el = $('t-escaneo'); el.classList.remove('hidden-section');
-    if (sn.exists) { el.className = 'mt-4 p-4 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed bg-green-100 border-green-500 text-green-800'; el.textContent = '✔ Abordaje verificado por el delegado'; return; }
+    if (sn.exists) { el.className = 'mt-4 p-3.5 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed bg-green-100 border-green-500 text-green-800'; el.textContent = '✔ Abordaje verificado por el delegado'; return; }
     const c = mi.ctl, cuando = (c && c.fecha === f) ? 'el ' + diaCorto(c.bloquea) : 'el siguiente día de servicio';
     const msg = 'Tienes que ser escaneado por el delegado.' + (reglas.suspension !== false ? ` Caso contrario serás suspendido ${cuando} y no podrás solicitar tickets.` : '');
-    el.className = 'mt-4 p-4 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed bg-red-100 border-red-500 text-red-700'; el.textContent = '⚠ ' + msg;
+    el.className = 'mt-4 p-3.5 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed bg-red-100 border-red-500 text-red-700'; el.textContent = '⚠ ' + msg;
     if (!avisado) { avisado = true; swal({ title: '¡Tienes ticket hoy!', text: msg, icon: 'warning', confirmButtonText: 'ENTENDIDO' }); }
   }, () => {});
 }
