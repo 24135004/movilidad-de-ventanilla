@@ -2226,18 +2226,42 @@ html{background:#050505!important}body{background:transparent!important}
                     showCancelButton: true, confirmButtonColor: '#10b981', confirmButtonText: 'Sí, Abrir', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
                 }).then((res) => {
                     if(res.isConfirmed) {
-                        db.ref(`sistema/viajes/${getFechaID()}/${t}/contador`).once('value').then(sn => {
-                            if (sn.exists()) return Swal.fire({ title: 'Turno ya sorteado hoy', text: 'Para volver a sortear este turno primero usa "Reset Total".', icon: 'info', background: '#111', color: '#fff' });
-                            return abrirRecepcion(t).then(ok => notificarFlash(ok ? "RECEPCIÓN INICIADA" : "NO SE PUDO ABRIR", ok ? "success" : "error", ok ? "Cronómetro iniciado" : "El turno ya fue abierto o sorteado hoy"));
-                        }).catch(err => {
-                            console.error('Error al abrir turno:', err);
-                            const rawEst = configGlobal[`${t}_estado_raw`] || 'cerrado';
-                            const msg = (err && err.code === 'permission-denied')
-                                ? `Firebase bloqueó la apertura (${err.code}). ${rawEst === 'sorteado' ? 'El turno quedó como SORTEADO de hace menos de 6 h: pide al Admin Principal usar Reset de turno / Reset Total.' : 'Verifica que estén publicadas las Reglas v4 en Firebase Console y que tu cuenta tenga permiso para este turno.'}`
-                                : ((err && (err.message || err.code)) || 'Firebase rechazó la apertura');
-                            logSorteo(t, 'Error al abrir: ' + msg);
-                            Swal.fire({ icon: 'error', title: 'Firebase rechazó la apertura', text: msg, background: '#111', color: '#fff' });
-                        });
+                        (async () => {
+                            let paso = 'consultar sorteos';
+                            try {
+                                const sn = await db.ref(`sistema/viajes/${getFechaID()}/${t}/contador`).once('value');
+                                if (sn.exists()) {
+                                    return Swal.fire({ title: 'Turno ya sorteado hoy', text: 'Para volver a sortear este turno primero usa "Reset Total".', icon: 'info', background: '#111', color: '#fff' });
+                                }
+                                paso = 'abrir turnos/' + t;
+                                const ok = await abrirRecepcion(t);
+                                notificarFlash(ok ? "RECEPCIÓN INICIADA" : "NO SE PUDO ABRIR", ok ? "success" : "error", ok ? "Cronómetro iniciado" : "El turno ya fue abierto o sorteado hoy");
+                            } catch (err) {
+                                console.error('Error al abrir turno en paso ' + paso + ':', err);
+                                let diag = '';
+                                try {
+                                    const uid = auth.currentUser ? auth.currentUser.uid : 'sin-uid';
+                                    const [stS, tS] = await Promise.all([
+                                        fs.doc('staff/' + uid).get().catch(() => null),
+                                        fs.doc('turnos/' + t).get().catch(() => null)
+                                    ]);
+                                    const st = stS && stS.exists ? stS.data() : null;
+                                    const td = tS && tS.exists ? tS.data() : null;
+                                    const tienePermT = !!(st && st.permisos && st.permisos[t]);
+                                    const activoOk = !!(st && st.activo === true);
+                                    if (!st) diag = `Falta tu documento staff/${uid} en Firestore.`;
+                                    else if (!activoOk) diag = `Tu documento staff tiene activo=${String(st.activo)}.`;
+                                    else if (!tienePermT && !(st.rol === 'admin' && st.adminPermisos && st.adminPermisos.controlTotal)) diag = `Tu cuenta en Firestore no tiene marcado el permiso del turno "${t}".`;
+                                    else if (!td) diag = `No existe el documento turnos/${t} en Firestore (debe ingresar primero el Admin Principal).`;
+                                    else diag = `Tu cuenta SÍ tiene permiso en Firestore (rol=${st.rol}, ${t}=${tienePermT}, turnos/${t}.estado=${td.estado}). Eso confirma que en Firebase Console → Firestore → Reglas NO están publicadas las reglas nuevas (copia la pestaña Reglas y pulsa Publicar).`;
+                                } catch (_) {}
+                                const msg = (err && err.code === 'permission-denied')
+                                    ? (diag || `Firebase bloqueó ${paso} (${err.code}).`)
+                                    : `${paso}: ${(err && (err.message || err.code)) || 'Firebase rechazó la apertura'}`;
+                                logSorteo(t, 'Error al abrir (' + paso + '): ' + msg);
+                                Swal.fire({ icon: 'error', title: 'Firebase rechazó la apertura', text: msg, background: '#111', color: '#fff' });
+                            }
+                        })();
                     }
                 });
             } 
