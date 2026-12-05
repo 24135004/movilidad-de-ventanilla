@@ -787,6 +787,9 @@ html{background:#050505!important}body{background:transparent!important}
             if (esAdminPrincipal()) return true;
             return miRol === 'admin' && !!misAdminPermisos && misAdminPermisos[perm] === true;
         }
+        function puedeTurno(t) {
+            return esAdminPrincipal() || misPermisos.includes(t) || tienePermisoAdmin('controlTotal');
+        }
         function denegarAcceso(detalle = '') {
             notificarFlash('SIN ACCESO', 'error', 'No tienes acceso a ello');
             Swal.fire({
@@ -2212,7 +2215,7 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         function cambiarEstadoTurno(t, accion) {
-            if (!esAdminPrincipal() && !misPermisos.includes(t)) {
+            if (!puedeTurno(t)) {
                 return denegarAcceso(`No tienes acceso a ello (turno ${NOMBRE_T[t] || t}).`);
             }
             let estadoActual = configGlobal[`${t}_estado`] || 'cerrado';
@@ -2241,19 +2244,27 @@ html{background:#050505!important}body{background:transparent!important}
                                 let diag = '';
                                 try {
                                     const uid = auth.currentUser ? auth.currentUser.uid : 'sin-uid';
-                                    const [stS, tS] = await Promise.all([
+                                    const [stS, tS, rgS] = await Promise.all([
                                         fs.doc('staff/' + uid).get().catch(() => null),
-                                        fs.doc('turnos/' + t).get().catch(() => null)
+                                        fs.doc('turnos/' + t).get().catch(() => null),
+                                        fs.doc('config/reglas').get().catch(() => null)
                                     ]);
                                     const st = stS && stS.exists ? stS.data() : null;
                                     const td = tS && tS.exists ? tS.data() : null;
+                                    const rg = rgS && rgS.exists ? rgS.data() : null;
                                     const tienePermT = !!(st && st.permisos && st.permisos[t]);
+                                    const tieneCT = !!(st && st.rol === 'admin' && st.adminPermisos && st.adminPermisos.controlTotal);
                                     const activoOk = !!(st && st.activo === true);
+                                    const habOff = !!(rg && rg.habilitado && rg.habilitado[t] === false);
+                                    const keysPermitidas = new Set(['estado', 'fecha', 'ventanaSeg', 'cupos', 'inicioRecepcion', 'sorteoTs', 'progActiva', 'hora', 'limite', 'progMin', 'extraSeg', 'extraRonda']);
+                                    const extras = td ? Object.keys(td).filter(k => !keysPermitidas.has(k)) : [];
                                     if (!st) diag = `Falta tu documento staff/${uid} en Firestore.`;
                                     else if (!activoOk) diag = `Tu documento staff tiene activo=${String(st.activo)}.`;
-                                    else if (!tienePermT && !(st.rol === 'admin' && st.adminPermisos && st.adminPermisos.controlTotal)) diag = `Tu cuenta en Firestore no tiene marcado el permiso del turno "${t}".`;
-                                    else if (!td) diag = `No existe el documento turnos/${t} en Firestore (debe ingresar primero el Admin Principal).`;
-                                    else diag = `Tu cuenta SÍ tiene permiso en Firestore (rol=${st.rol}, ${t}=${tienePermT}, turnos/${t}.estado=${td.estado}). Eso confirma que en Firebase Console → Firestore → Reglas NO están publicadas las reglas nuevas (copia la pestaña Reglas y pulsa Publicar).`;
+                                    else if (!tienePermT && !tieneCT) diag = `Tu cuenta en Firestore no tiene marcado el permiso del turno "${t}" ni "Control Total".`;
+                                    else if (habOff) diag = `El turno "${t}" está deshabilitado en config/reglas.habilitado.${t}=false.`;
+                                    else if (td && extras.length) diag = `El documento turnos/${t} tenía campos antiguos (${extras.join(', ')}). Publica las Reglas v5 de la pestaña Reglas para permitir abrirlo.`;
+                                    else if (td && !('ventanaSeg' in td)) diag = `El documento turnos/${t} no tiene ventanaSeg. Publica las Reglas v5 de la pestaña Reglas para permitir abrirlo.`;
+                                    else diag = `Tu cuenta SÍ tiene permiso (rol=${st.rol}, ${t}=${tienePermT}, controlTotal=${tieneCT}, turnos/${t}=${td ? td.estado : 'sin-doc'}). Publica las Reglas v5 de la pestaña Reglas en Firebase Console → Firestore → Reglas y recarga la página.`;
                                 } catch (_) {}
                                 const msg = (err && err.code === 'permission-denied')
                                     ? (diag || `Firebase bloqueó ${paso} (${err.code}).`)
