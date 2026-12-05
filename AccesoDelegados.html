@@ -518,6 +518,7 @@ html{background:#050505!important}body{background:transparent!important}
                         </div>
                     </div>
                 </div>
+                <div id="motor-chip" class="hidden mt-3 px-3 py-2 rounded-xl bg-black/75 border border-cyan-500/30 text-[10px] font-mono font-bold uppercase tracking-wider text-center"></div>
                 <details class="mt-4 text-[10px] text-gray-400">
                     <summary class="cursor-pointer font-black uppercase tracking-widest">Registro del sorteo (diagnóstico)</summary>
                     <pre id="sorteo-log" class="mt-2 whitespace-pre-wrap max-h-48 overflow-y-auto bg-black/40 p-3 rounded-lg" style="user-select:text"></pre>
@@ -2228,7 +2229,15 @@ html{background:#050505!important}body{background:transparent!important}
                         db.ref(`sistema/viajes/${getFechaID()}/${t}/contador`).once('value').then(sn => {
                             if (sn.exists()) return Swal.fire({ title: 'Turno ya sorteado hoy', text: 'Para volver a sortear este turno primero usa "Reset Total".', icon: 'info', background: '#111', color: '#fff' });
                             return abrirRecepcion(t).then(ok => notificarFlash(ok ? "RECEPCIÓN INICIADA" : "NO SE PUDO ABRIR", ok ? "success" : "error", ok ? "Cronómetro iniciado" : "El turno ya fue abierto o sorteado hoy"));
-                        }).catch(() => notificarFlash("ERROR", "error", "Firebase rechazó la apertura"));
+                        }).catch(err => {
+                            console.error('Error al abrir turno:', err);
+                            const rawEst = configGlobal[`${t}_estado_raw`] || 'cerrado';
+                            const msg = (err && err.code === 'permission-denied')
+                                ? `Firebase bloqueó la apertura (${err.code}). ${rawEst === 'sorteado' ? 'El turno quedó como SORTEADO de hace menos de 6 h: pide al Admin Principal usar Reset de turno / Reset Total.' : 'Verifica que estén publicadas las Reglas v4 en Firebase Console y que tu cuenta tenga permiso para este turno.'}`
+                                : ((err && (err.message || err.code)) || 'Firebase rechazó la apertura');
+                            logSorteo(t, 'Error al abrir: ' + msg);
+                            Swal.fire({ icon: 'error', title: 'Firebase rechazó la apertura', text: msg, background: '#111', color: '#fff' });
+                        });
                     }
                 });
             } 
@@ -3122,15 +3131,11 @@ html{background:#050505!important}body{background:transparent!important}
 
         function pintarMotor() {
             const sc = document.getElementById('scanner-container');
-            let el = document.getElementById('motor-chip');
+            const el = document.getElementById('motor-chip');
+            if (!el) return;
             const visible = !!sc && !sc.classList.contains('hidden');
-            if (!visible) { if (el) el.style.display = 'none'; return; }
-            if (!el) {
-                el = document.createElement('div'); el.id = 'motor-chip';
-                el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:60;font:700 9px/1.3 monospace;letter-spacing:.5px;text-transform:uppercase;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.78);border:1px solid rgba(0,229,255,.35);pointer-events:none;max-width:75vw';
-                document.body.appendChild(el);
-            }
-            el.style.display = 'block';
+            el.classList.toggle('hidden', !visible);
+            if (!visible) return;
             const hh = new Date(Date.now() + serverTimeOffset).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour12: false });
             let txt, col;
             if (!configCargada) { txt = '🤖 Motor auto · conectando…'; col = '#facc15'; }
