@@ -101,8 +101,9 @@ html{background:#050505!important}body{background:transparent!important}
 .ct-tabla{width:100%;font-size:10px;border-collapse:collapse;text-align:center}
 .ct-tabla th,.ct-tabla td{border:1px solid rgba(255,255,255,.12);padding:6px;white-space:nowrap}
 .ct-tabla th{color:#00E5FF;text-transform:uppercase;font-size:9px}
+.badge-navidad{background:linear-gradient(90deg,#059669,#16a34a);color:#fff;padding:3px 8px;border-radius:6px;font-size:9px;font-weight:900;letter-spacing:.5px;border:1px solid rgba(250,204,21,.5)}
 </style>
-<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 
     <div id="flash-notif">
@@ -293,6 +294,105 @@ html{background:#050505!important}body{background:transparent!important}
         </div>
     </div>
 
+    <!-- MODAL COLABORACIÓN NAVIDAD -->
+    <div id="modal-navidad" class="modal-overlay">
+        <div class="glass p-5 sm:p-6 w-[95%] max-w-2xl relative max-h-[94vh] overflow-y-auto border border-emerald-500/40">
+            <button onclick="cerrarNavidad()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-2xl"></i></button>
+            <div class="flex items-center gap-3 mb-1">
+                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-emerald-600 flex items-center justify-center text-white shadow"><i class="fa-solid fa-gifts"></i></span>
+                <div class="text-left">
+                    <h2 class="text-lg sm:text-xl font-black text-emerald-400 uppercase italic leading-none">Colaboración Navidad 2026-B</h2>
+                    <p class="text-[9px] text-gray-400 uppercase tracking-widest mt-1">2 asientos gratis (2:00 PM / 6:00 PM) · Canje directo sin escaneo obligatorio</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 my-4 text-center">
+                <div class="bg-black/50 border border-emerald-500/30 rounded-xl p-2.5">
+                    <span class="text-[8px] font-black uppercase text-gray-400 block">Identificados</span>
+                    <b id="nav-stat-total" class="text-xl text-emerald-400">0</b>
+                </div>
+                <div class="bg-black/50 border border-yellow-500/30 rounded-xl p-2.5">
+                    <span class="text-[8px] font-black uppercase text-gray-400 block">Asientos Canjeados</span>
+                    <b id="nav-stat-usados" class="text-xl text-yellow-400">0</b>
+                </div>
+                <div class="bg-black/50 border border-cyan-500/30 rounded-xl p-2.5">
+                    <span class="text-[8px] font-black uppercase text-gray-400 block">Disponibles</span>
+                    <b id="nav-stat-disp" class="text-xl text-cyan-400">0</b>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 items-center justify-between mb-3">
+                <input type="text" id="nav-buscar" placeholder="Buscar por DNI, nombre o facultad..." oninput="renderListaNavidad()" style="margin-bottom:0;padding:10px 12px;font-size:12px;text-align:left;flex:1;min-width:180px">
+                <select id="nav-filtro" onchange="renderListaNavidad()" style="background:rgba(0,0,0,0.65);border:1px solid rgba(16,185,129,0.4);color:#fff;padding:10px;border-radius:12px;font-size:11px;font-weight:800;outline:none;">
+                    <option value="todos">Todos</option>
+                    <option value="pendientes">Con cupos gratis</option>
+                    <option value="completos">Ya canjearon 2/2</option>
+                </select>
+                <button type="button" onclick="sincronizarNavidadFaltantes(true)" class="bg-emerald-500 hover:bg-emerald-400 text-black font-black px-3 py-2.5 rounded-xl text-[10px] uppercase tracking-wider shrink-0">
+                    <i class="fa-solid fa-rotate mr-1"></i> Sincronizar 50
+                </button>
+            </div>
+
+            <div id="lista-navidad" class="max-h-72 overflow-y-auto space-y-2 pr-1 mb-4">
+                <p class="text-[10px] text-gray-500 italic text-center py-4">Cargando colaboradores navideños...</p>
+            </div>
+
+            <details class="bg-black/40 border border-white/10 rounded-xl p-3 text-left mb-3">
+                <summary class="text-[10px] font-black uppercase tracking-widest text-amber-300 cursor-pointer"><i class="fa-solid fa-plus-circle mr-1"></i> Agregar / Actualizar colaborador (o vincular Yapeo pendiente)</summary>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+                    <input type="text" id="nav-add-dni" maxlength="8" inputmode="numeric" placeholder="DNI (8 dígitos)" oninput="this.value=this.value.replace(/[^0-9]/g,'')" style="margin-bottom:0;padding:10px;font-size:12px">
+                    <input type="text" id="nav-add-cod" maxlength="20" placeholder="Código estudiante" style="margin-bottom:0;padding:10px;font-size:12px">
+                    <input type="text" id="nav-add-nom" maxlength="120" placeholder="Nombre completo" style="margin-bottom:0;padding:10px;font-size:12px">
+                    <input type="text" id="nav-add-fac" maxlength="40" placeholder="Facultad (Ej: FIIS)" style="margin-bottom:0;padding:10px;font-size:12px">
+                </div>
+                <button type="button" onclick="guardarColaboradorNavidad()" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-[10px] uppercase tracking-widest">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar Beneficiario (2 asientos gratis)
+                </button>
+                <p class="text-[9px] text-amber-200/80 mt-2 leading-relaxed"><b>Yapeos por identificar en relación (S/ 5.00 c/u):</b> Ruth Val. · Neyda Vil. · Jose Ver. · Ingrid Ram-Plin · Brenda Per. · Jenny San. (Total hoja: S/ 280.00).</p>
+            </details>
+        </div>
+    </div>
+
+    <!-- MODAL QR CHOCOLATADA VENTANILLA -->
+    <div id="modal-chocolatada" class="modal-overlay">
+        <div class="glass p-6 w-[92%] max-w-sm relative max-h-[92vh] overflow-y-auto border border-amber-500/40">
+            <button onclick="cerrarChocolatada()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-2xl"></i></button>
+            <h2 class="text-xl font-black text-amber-400 uppercase italic mb-1"><i class="fa-solid fa-mug-hot"></i> QR Chocolatada Ventanilla</h2>
+            <p id="choc-estado-admin" class="text-[9px] text-gray-400 uppercase tracking-widest mb-4">Cargando configuración...</p>
+
+            <div class="bg-black/40 border border-white/10 rounded-xl p-3 mb-3 flex items-center justify-between">
+                <span class="text-[11px] font-black uppercase text-white">Activar pase en Ticket y Tarde</span>
+                <label class="switch"><input type="checkbox" id="choc-activo"><span class="slider"></span></label>
+            </div>
+
+            <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest block text-left mb-1">Fecha del evento</label>
+            <input type="date" id="choc-fecha" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid rgba(245,158,11,0.4);color:white;padding:12px;border-radius:12px;margin-bottom:12px;outline:none;font-weight:700;color-scheme:dark">
+
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="text-[9px] font-black text-amber-300 uppercase tracking-widest block text-left mb-1">Hora activación (QR)</label>
+                    <input type="time" id="choc-inicio" style="margin-bottom:12px;padding:10px;border-color:rgba(245,158,11,0.4)">
+                </div>
+                <div>
+                    <label class="text-[9px] font-black text-gray-400 uppercase tracking-widest block text-left mb-1">Hora fin (opcional)</label>
+                    <input type="time" id="choc-fin" style="margin-bottom:12px;padding:10px">
+                </div>
+            </div>
+
+            <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest block text-left mb-1">Lugar / Punto de entrega</label>
+            <input type="text" id="choc-lugar" maxlength="120" placeholder="Ej: Paradero Ventanilla / Campus UNAC" style="margin-bottom:12px;padding:10px;font-size:13px;text-align:left">
+
+            <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest block text-left mb-1">Detalle del evento</label>
+            <textarea id="choc-detalle" maxlength="300" rows="3" style="width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(245,158,11,.4);color:#fff;padding:10px;border-radius:12px;outline:none;font-size:12px;margin-bottom:12px"></textarea>
+
+            <label class="text-[10px] font-black text-red-400 uppercase tracking-widest block text-left mb-1">Aviso obligatorio (No es asiento)</label>
+            <textarea id="choc-aviso" maxlength="240" rows="2" style="width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(239,68,68,.4);color:#fecaca;padding:10px;border-radius:12px;outline:none;font-size:11px;margin-bottom:12px"></textarea>
+
+            <button onclick="guardarChocolatada()" class="btn-gold mb-2" style="background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff"><i class="fa-solid fa-floppy-disk mr-1"></i> Guardar y Sincronizar</button>
+            <button onclick="desactivarChocolatada()" class="w-full bg-red-900/40 text-red-300 border border-red-600 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-red-700 hover:text-white transition"><i class="fa-solid fa-power-off mr-1"></i> Desactivar Chocolatada</button>
+        </div>
+    </div>
+
     <!-- ===== CONTROL TOTAL ===== -->
     <div id="control-total" style="position:fixed;inset:0;background:#050505;z-index:1050;display:none;flex-direction:column">
         <header class="p-4 border-b border-white/10 flex justify-between items-center bg-black">
@@ -424,6 +524,8 @@ html{background:#050505!important}body{background:transparent!important}
 
             <div id="master-extra-btns" class="hidden w-full max-w-2xl mx-auto mb-6 grid grid-cols-2 gap-3">
                 <button id="btn-control-total" onclick="abrirControlTotal()" class="col-span-2 bg-cyan-400 text-black font-black py-4 rounded-xl uppercase text-xs tracking-widest hover:bg-white transition shadow-lg"><i class="fa-solid fa-sliders"></i> Control Total · Reglas, tiempos, sanciones y reportes</button>
+                <button id="btn-navidad" onclick="abrirNavidad()" class="bg-gradient-to-r from-emerald-900/60 to-red-900/50 text-emerald-300 border border-emerald-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:brightness-125 transition shadow-lg"><i class="fa-solid fa-gifts"></i> Colaboración Navidad</button>
+                <button id="btn-chocolatada" onclick="abrirChocolatada()" class="bg-amber-900/40 text-amber-300 border border-amber-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-amber-700 hover:text-white transition shadow-lg"><i class="fa-solid fa-mug-hot"></i> QR Chocolatada</button>
                 <button id="btn-comunicado" onclick="abrirComunicado()" class="bg-yellow-900/40 text-yellow-400 border border-yellow-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-yellow-700 hover:text-white transition shadow-lg"><i class="fa-solid fa-bullhorn"></i> Comunicado</button>
                 <button onclick="cambiarMiClave()" class="bg-white/5 text-gray-200 border border-white/20 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-white/15 transition shadow-lg"><i class="fa-solid fa-key"></i> Mi contraseña</button>
                 <button id="btn-baneos" onclick="abrirBaneos()" class="col-span-2 bg-red-900/40 text-red-400 border border-red-500 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-red-700 hover:text-white transition shadow-lg"><i class="fa-solid fa-user-slash"></i> Bloquear DNI (infractores)</button>
@@ -678,9 +780,9 @@ html{background:#050505!important}body{background:transparent!important}
                 case 'sols': return { ref: colQ('solicitudes', d.f, d.t), shape: qs => { if (qs.empty) return null; const o = {}; qs.forEach(x => { const v = x.data(); o[v.dni || x.id.split('_')[2]] = { nombre: v.nombre, codigo: v.codigo || '', facultad: v.facultad || '', hora: hhmm(v.ts) }; }); return o; } };
                 case 'sol': return { ref: fs.doc(`solicitudes/${d.f}_${d.t}_${d.d}`), shape: s => { if (!s.exists) return null; const v = s.data(); return { nombre: v.nombre, codigo: v.codigo || '', facultad: v.facultad || '', hora: hhmm(v.ts) }; } };
                 case 'cnt': return { ref: fs.doc(`resumen/${d.f}_${d.t}`), shape: s => s.exists ? (Number(s.data().solicitudes) || 0) : null };
-                case 'viajesF': return { ref: colQ('viajes', d.f), shape: qs => { if (qs.empty) return null; const o = {}; qs.forEach(x => { const v = x.data(); o[v.turno] = o[v.turno] || { registros: {}, contador: 0 }; o[v.turno].registros[v.dni] = { nombre: v.nombre, orden: v.orden, hora: v.hora || hhmm(v.ts) }; o[v.turno].contador++; }); return o; } };
+                case 'viajesF': return { ref: colQ('viajes', d.f), shape: qs => { if (qs.empty) return null; const o = {}; qs.forEach(x => { const v = x.data(); o[v.turno] = o[v.turno] || { registros: {}, contador: 0 }; o[v.turno].registros[v.dni] = { nombre: v.nombre, facultad: v.facultad || '', orden: v.orden, hora: v.hora || hhmm(v.ts), navidadCanje: !!v.navidadCanje }; o[v.turno].contador++; }); return o; } };
                 case 'contador': return { ref: fs.doc(`sorteos/${d.f}_${d.t}`), shape: s => s.exists ? (Number(s.data().contador) || 0) : null };
-                case 'viaje': return { ref: fs.doc(`viajes/${d.f}_${d.t}_${d.d}`), shape: s => { if (!s.exists) return null; const v = s.data(); return { nombre: v.nombre, orden: v.orden, hora: v.hora || hhmm(v.ts) }; } };
+                case 'viaje': return { ref: fs.doc(`viajes/${d.f}_${d.t}_${d.d}`), shape: s => { if (!s.exists) return null; const v = s.data(); return { nombre: v.nombre, facultad: v.facultad || '', orden: v.orden, hora: v.hora || hhmm(v.ts), navidadCanje: !!v.navidadCanje }; } };
                 case 'asisF': return { ref: colQ('asistencias', d.f), shape: qs => { if (qs.empty) return null; const o = {}; qs.forEach(x => { const v = x.data(); o[v.dni] = { nombre: v.nombre, hora: v.hora || hhmm(v.ts), delegado: v.delegado }; }); return o; } };
                 case 'asis': return { ref: fs.doc(`asistencias/${d.f}_${d.d}`), shape: s => { if (!s.exists) return null; const v = s.data(); return { nombre: v.nombre, hora: v.hora || hhmm(v.ts), delegado: v.delegado }; } };
                 case 'banAll': return { ref: fs.collection('baneados'), shape: qs => { if (qs.empty) return null; const o = {}; qs.forEach(x => o[x.id] = plain(x.data())); return o; } };
@@ -1343,6 +1445,8 @@ html{background:#050505!important}body{background:transparent!important}
 
             marcarBloqueo(document.getElementById('btn-gestionar-usuarios'), esPrinc);
             marcarBloqueo(document.getElementById('btn-control-total'), tienePermisoAdmin('controlTotal'));
+            marcarBloqueo(document.getElementById('btn-navidad'), tienePermisoAdmin('controlTotal') || tienePermisoAdmin('reglas'));
+            marcarBloqueo(document.getElementById('btn-chocolatada'), tienePermisoAdmin('reglas') || tienePermisoAdmin('comunicado') || tienePermisoAdmin('bus') || tienePermisoAdmin('controlTotal'));
             marcarBloqueo(document.getElementById('btn-comunicado'), tienePermisoAdmin('comunicado'));
             marcarBloqueo(document.getElementById('btn-baneos'), tienePermisoAdmin('baneos'));
             marcarBloqueo(document.getElementById('btn-ajustes-bus'), tienePermisoAdmin('bus'));
@@ -1425,7 +1529,7 @@ html{background:#050505!important}body{background:transparent!important}
             set('ct-tot-sol', new Set(ct.sol.map(x => x.dni)).size);
             const conTicket = new Set(ct.via.map(x => x.dni));
             set('ct-tot-tic', conTicket.size); set('ct-tot-abo', escaneados.size);
-            set('ct-tot-fal', [...conTicket].filter(d => !escaneados.has(d)).length);
+            set('ct-tot-fal', ct.via.filter(x => !x.navidadCanje && !escaneados.has(x.dni)).length);
             TUR.forEach(t => {
                 const via = ct.via.filter(x => x.turno === t), est = configGlobal[`${t}_estado`] || 'cerrado';
                 set('ct-est-' + t, turnoActivado(t) ? est : 'desactivado');
@@ -1446,7 +1550,7 @@ html{background:#050505!important}body{background:transparent!important}
         function listaPendientes() {
             const escaneados = new Set(ct.asi.map(a => a.dni));
             const perdonados = new Set(ct.ctl.filter(c => c.perdonado === true).map(c => c.id));
-            return ct.via.filter(x => !escaneados.has(x.dni) && !perdonados.has(x.dni));
+            return ct.via.filter(x => !x.navidadCanje && !escaneados.has(x.dni) && !perdonados.has(x.dni));
         }
         function pintarPendientesCT() {
             const l = listaPendientes().sort((a, b) => a.turno.localeCompare(b.turno) || a.orden - b.orden);
@@ -1843,13 +1947,14 @@ html{background:#050505!important}body{background:transparent!important}
             const detalle = Object.keys(filas).map(k => {
                 const { s, v } = filas[k], x = s || v, a = asis[x.dni];
                 let sancion = '';
-                if (v && !a) sancion = pdni[x.dni] ? 'PERDONADO' : (emb[x.turno] ? 'SUSPENSIÓN ' + fechaCorta(siguienteDiaServicio(fecha)) : (fecha === getFechaID() ? 'PENDIENTE' : 'NO (turno sin escaneos)'));
+                if (v && v.navidadCanje) sancion = 'CANJE NAVIDAD (Sin escaneo)';
+                else if (v && !a) sancion = pdni[x.dni] ? 'PERDONADO' : (emb[x.turno] ? 'SUSPENSIÓN ' + fechaCorta(siguienteDiaServicio(fecha)) : (fecha === getFechaID() ? 'PENDIENTE' : 'NO (turno sin escaneos)'));
                 if (reglas.suspension === false && sancion.startsWith('SUSP')) sancion = 'NO (suspensión desactivada)';
                 return {
                     turnoKey: x.turno, orden: v ? Number(v.orden) : 9999,
                     Turno: NOMBRE_T[x.turno] || x.turno, DNI: x.dni, 'Código': (s && s.codigo) || '', Estudiante: x.nombre || '', Facultad: (s && s.facultad) || (v && v.facultad) || '',
-                    'Hora solicitud': s ? hhmm(s.ts) : '', Resultado: v ? (Number(v.orden) <= cupos ? 'ASIENTO' : 'DE PIE') : 'SIN CUPO', 'N°': v ? Number(v.orden) : '',
-                    'Tuvo ticket el día anterior': previos.has(x.dni) ? 'SÍ' : 'NO', 'Abordó': v ? (a ? 'SÍ' : 'NO') : '', 'Hora escaneo': a ? (a.hora || hhmm(a.ts)) : '', 'Escaneado por': a ? a.delegado : '', 'Sanción': sancion
+                    'Hora solicitud': s ? hhmm(s.ts) : (v && v.navidadCanje ? (v.hora || 'Canje') : ''), Resultado: v ? (Number(v.orden) <= cupos ? (v.navidadCanje ? 'CANJE NAVIDAD' : 'ASIENTO') : 'DE PIE') : 'SIN CUPO', 'N°': v ? Number(v.orden) : '',
+                    'Tuvo ticket el día anterior': previos.has(x.dni) ? 'SÍ' : 'NO', 'Abordó': v ? (a ? 'SÍ' : (v.navidadCanje ? 'NO REQ.' : 'NO')) : '', 'Hora escaneo': a ? (a.hora || hhmm(a.ts)) : '', 'Escaneado por': a ? a.delegado : '', 'Sanción': sancion
                 };
             }).sort((a, b) => TUR.indexOf(a.turnoKey) - TUR.indexOf(b.turnoKey) || a.orden - b.orden || a.Estudiante.localeCompare(b.Estudiante));
             const resumen = TUR.map(t => {
@@ -1935,7 +2040,7 @@ html{background:#050505!important}body{background:transparent!important}
                 for (const t of turnos) {
                     const ref = fs.doc('turnos/' + t), s = await ref.get(), base = { estado: 'cerrado', fecha };
                     if (!s.exists) await ref.set(Object.assign({ ventanaSeg: 120, cupos: 40 }, base));
-                    else await ref.update(Object.assign({ inicioRecepcion: del, sorteoTs: del, extraSeg: del, extraRonda: del }, base));
+                    else await ref.update(Object.assign({ inicioRecepcion: del, sorteoTs: del, extraSeg: del, extraRonda: del, canjesHoyCount: del, canjesHoyFecha: del }, base));
                     sorteadoCache[t] = null; abriendo[t] = 0;
                 }
             } catch (e) { throw Object.assign(new Error(`Falló al ${paso}: ${(e && (e.code || e.message)) || e}`), { code: e && e.code }); }
@@ -2367,16 +2472,23 @@ html{background:#050505!important}body{background:transparent!important}
                 }
                 notificarFlash('CALCULANDO...', 'warning', reglas.prioridad !== false ? 'Prioridad a quienes no tuvieron ticket ayer' : 'Sorteo sin prioridad');
 
-                paso = 'leer solicitudes';
-                const snapSol = await conTimeout(db.ref(`sistema/solicitudes/${fechaID}/${turno}`).once('value'), 20000, paso);
-                if (!snapSol.exists()) {
+                paso = 'leer canjes navideños y solicitudes';
+                const [snapViajesPrev, snapSol] = await Promise.all([
+                    conTimeout(fs.collection('viajes').where('fecha', '==', fechaID).where('turno', '==', turno).get(), 15000, 'leer canjes previos').catch(() => null),
+                    conTimeout(db.ref(`sistema/solicitudes/${fechaID}/${turno}`).once('value'), 20000, paso)
+                ]);
+                const canjesExistentes = snapViajesPrev ? snapViajesPrev.docs.map(d => d.data()) : [];
+                const dnisYaSentados = new Set(canjesExistentes.map(v => v.dni));
+                const asientosOcupados = new Set(canjesExistentes.map(v => Number(v.orden)).filter(n => n >= 1));
+
+                if (!snapSol.exists() && canjesExistentes.length === 0) {
                     await conTimeout(estadoRef.set('cerrado'), 12000, 'cerrar turno sin solicitudes');
                     logSorteo(turno, 'Sin solicitudes: turno cerrado');
                     Swal.fire({title: 'Sin solicitudes', text: 'No se recibió ninguna solicitud para este turno. El turno quedó cerrado; puedes abrirlo nuevamente.', icon: 'info', background: '#111', color: '#fff'});
                     return;
                 }
-                const solicitudesTodas = snapSol.val() || {};
-                logSorteo(turno, `Solicitudes recibidas: ${Object.keys(solicitudesTodas).length}`);
+                const solicitudesTodas = snapSol.exists() ? (snapSol.val() || {}) : {};
+                logSorteo(turno, `Solicitudes recibidas: ${Object.keys(solicitudesTodas).length} · Canjes Navidad previos: ${canjesExistentes.length}`);
 
                 paso = 'leer bloqueados e historial';
                 const [baneados, dnisConTicketAyer] = await Promise.all([
@@ -2385,8 +2497,8 @@ html{background:#050505!important}body{background:transparent!important}
                 ]);
 
                 const solicitudes = {};
-                Object.keys(solicitudesTodas).forEach(d => { if (!baneados[d]) solicitudes[d] = solicitudesTodas[d]; });
-                const excluidosPorBaneo = Object.keys(solicitudesTodas).length - Object.keys(solicitudes).length;
+                Object.keys(solicitudesTodas).forEach(d => { if (!baneados[d] && !dnisYaSentados.has(d)) solicitudes[d] = solicitudesTodas[d]; });
+                const excluidosPorBaneo = Object.keys(solicitudesTodas).filter(d => !!baneados[d]).length;
 
                 logSorteo(turno, `Con ticket en el último día de servicio: ${dnisConTicketAyer.size} · bloqueados excluidos: ${excluidosPorBaneo}`);
 
@@ -2400,43 +2512,63 @@ html{background:#050505!important}body{background:transparent!important}
                 }));
                 arrayCompetencia.sort((a, b) => Number(a.relegado) - Number(b.relegado) || a.puntaje - b.puntaje || (a.dni < b.dni ? -1 : 1));
 
-                const cuposDisponibles = Math.max(0, Number(configGlobal.cupos) || 40);
+                const cuposTotales = Math.max(1, Number(configGlobal.cupos) || 40);
+                const cuposDisponibles = Math.max(0, cuposTotales - canjesExistentes.length);
                 const ganadores = arrayCompetencia.slice(0, cuposDisponibles);
-                if (!ganadores.length) {
+                if (!ganadores.length && canjesExistentes.length === 0) {
                     await conTimeout(estadoRef.set('cerrado'), 12000, 'cerrar turno sin participantes');
                     logSorteo(turno, 'Sin participantes válidos: turno cerrado');
                     Swal.fire({title: 'Sin cupos', text: 'No hay participantes para asignar.', icon: 'info', background: '#111', color: '#fff'});
                     return;
                 }
 
+                const asientosLibres = [];
+                for (let n = 1; n <= cuposTotales; n++) {
+                    if (!asientosOcupados.has(n)) asientosLibres.push(n);
+                }
+                let siguienteExtra = cuposTotales + 1;
                 const ticketsUpdate = {};
-                ganadores.forEach((g, index) => {
+                const ganadoresConOrden = ganadores.map((g, index) => {
+                    const numAsiento = asientosLibres[index] || (siguienteExtra++);
                     ticketsUpdate[`registros/${g.dni}`] = {
                         nombre: String(g.data.nombre || 'Estudiante'),
                         facultad: String(g.data.facultad || ''),
-                        orden: index + 1,
+                        orden: numAsiento,
                         hora: String(g.data.hora || '--:--')
                     };
+                    return { g, orden: numAsiento };
                 });
-                ticketsUpdate['contador'] = ganadores.length;
+                const totalTicketsEmitidos = canjesExistentes.length + ganadoresConOrden.length;
+                ticketsUpdate['contador'] = totalTicketsEmitidos;
                 paso = 'guardar los tickets';
                 try {
                     await conTimeout(db.ref(`sistema/viajes/${fechaID}/${turno}`).update(ticketsUpdate), 25000, paso);
-                    logSorteo(turno, `Tickets guardados: ${ganadores.length}`);
+                    logSorteo(turno, `Tickets guardados: ${totalTicketsEmitidos} (${canjesExistentes.length} canje Navidad + ${ganadoresConOrden.length} sorteo)`);
                 } catch (eT) {
                     const ya = await conTimeout(db.ref(`sistema/viajes/${fechaID}/${turno}/contador`).once('value'), 10000, 'releer contador').catch(() => null);
                     if (!(ya && ya.exists())) throw eT;
                     logSorteo(turno, 'Otro panel ya había guardado los tickets: se continúa');
                 }
 
-                await publicarListaPublica(fechaID, turno, ganadores.map((g, index) => ({
-                    dni: g.dni,
-                    orden: index + 1,
-                    nombre: String(g.data.nombre || 'Estudiante'),
-                    facultad: String(g.data.facultad || ''),
-                    hora: String(g.data.hora || '--:--'),
-                    sentadoAyer: !!g.tuvoTicketAyer
-                })), cuposDisponibles).catch(e => logSorteo(turno, `Aviso lista pública: ${e.code || e.message}`));
+                const listaPublicaCompleta = [
+                    ...canjesExistentes.map(v => ({
+                        dni: v.dni,
+                        orden: Number(v.orden) || 1,
+                        nombre: String(v.nombre || 'Estudiante'),
+                        facultad: String(v.facultad || ''),
+                        hora: String(v.hora || '--:--'),
+                        sentadoAyer: dnisConTicketAyer.has(v.dni)
+                    })),
+                    ...ganadoresConOrden.map(({ g, orden }) => ({
+                        dni: g.dni,
+                        orden,
+                        nombre: String(g.data.nombre || 'Estudiante'),
+                        facultad: String(g.data.facultad || ''),
+                        hora: String(g.data.hora || '--:--'),
+                        sentadoAyer: !!g.tuvoTicketAyer
+                    }))
+                ];
+                await publicarListaPublica(fechaID, turno, listaPublicaCompleta, cuposTotales).catch(e => logSorteo(turno, `Aviso lista pública: ${e.code || e.message}`));
 
                 paso = 'publicar el estado sorteado';
                 await conTimeout(db.ref('sistema/config').update({
@@ -2448,13 +2580,13 @@ html{background:#050505!important}body{background:transparent!important}
                 const priorizados = ganadores.filter(g => !g.tuvoTicketAyer).length;
                 const conTicketAyer = ganadores.length - priorizados;
                 await fs.doc(`reportes/${fechaID}_${turno}`).set({
-                    fecha: fechaID, turno, solicitudes: Object.keys(solicitudesTodas).length, bloqueados: excluidosPorBaneo, cupos: cuposDisponibles,
-                    tickets: ganadores.length, priorizados, repetidores: conTicketAyer, sinCupo: arrayCompetencia.length - ganadores.length,
+                    fecha: fechaID, turno, solicitudes: Object.keys(solicitudesTodas).length, bloqueados: excluidosPorBaneo, cupos: cuposTotales,
+                    tickets: totalTicketsEmitidos, priorizados, repetidores: conTicketAyer, sinCupo: arrayCompetencia.length - ganadores.length,
                     prioridad: reglas.prioridad !== false, modo: automatico ? 'auto' : 'manual', por: delegadoActivo, ts: FVts()
                 }).catch(e => logSorteo(turno, `No se guardó el reporte: ${e.code || e.message}`));
                 const resultado = Swal.fire({
                     title: '¡Sorteo finalizado!',
-                    html: `Tickets asignados: <b>${ganadores.length}</b><br>Sin ticket el último día (prioridad): <b>${priorizados}</b><br>Completados con quienes sí tuvieron ticket: <b>${conTicketAyer}</b>${excluidosPorBaneo > 0 ? `<br>DNI bloqueados excluidos: <b>${excluidosPorBaneo}</b>` : ''}<br><br>Turno bloqueado para evitar un segundo sorteo.`,
+                    html: `Tickets asignados: <b>${totalTicketsEmitidos}</b>${canjesExistentes.length ? `<br>Canjes Navidad descontados: <b>${canjesExistentes.length}</b>` : ''}<br>Por sorteo (prioridad): <b>${priorizados}</b><br>Completados con ticket previo: <b>${conTicketAyer}</b>${excluidosPorBaneo > 0 ? `<br>DNI bloqueados excluidos: <b>${excluidosPorBaneo}</b>` : ''}<br><br>Turno bloqueado para evitar un segundo sorteo.`,
                     icon: 'success', showCancelButton: true, confirmButtonColor: '#10b981', cancelButtonColor: '#374151',
                     confirmButtonText: 'Descargar esta lista', cancelButtonText: 'Ver luego', background: '#111', color: '#fff'
                 });
@@ -2530,10 +2662,16 @@ html{background:#050505!important}body{background:transparent!important}
                         actualizarVisibilidadPorRol();
                         actualizarUI_Tarjetas();
                         sincronizarUltimosDiasPublicos(7).catch(() => {});
+                        if (tienePermisoAdmin('controlTotal') || tienePermisoAdmin('reglas')) {
+                            setTimeout(() => sincronizarNavidadFaltantes(false).catch(() => {}), 1500);
+                        }
                     }
                 });
             }
-            if (esAdminPrincipal()) setTimeout(() => sincronizarUltimosDiasPublicos(7).catch(() => {}), 1500);
+            if (esAdminPrincipal()) {
+                setTimeout(() => sincronizarUltimosDiasPublicos(7).catch(() => {}), 1500);
+                setTimeout(() => sincronizarNavidadFaltantes(false).catch(() => {}), 1800);
+            }
 
             const scanner = new Html5QrcodeScanner("reader", { fps: 15, qrbox: 250 });
             scanner.render(onScanSuccess);
@@ -2693,7 +2831,8 @@ html{background:#050505!important}body{background:transparent!important}
                             orden: Number(ticket.orden) || 999,
                             turno: nombreTurno,
                             turnoKey: turno,
-                            verificado: !!asistencia
+                            verificado: !!asistencia,
+                            navidadCanje: !!ticket.navidadCanje
                         });
 
                         if (asistencia) {
@@ -2786,6 +2925,12 @@ html{background:#050505!important}body{background:transparent!important}
             isScannerCooldown = true; document.getElementById('scanner-cooldown-overlay').style.display = 'flex'; 
             
             const liberarCamara = () => { setTimeout(() => { isScannerCooldown = false; document.getElementById('scanner-cooldown-overlay').style.display = 'none'; }, 2500); };
+
+            if (String(text || '').startsWith('UNAC-CHOC-')) {
+                notificarFlash("PASE CHOCOLATADA", "warning", "Este QR no es asiento de bus · Es pase de Chocolatada Ventanilla");
+                if(soundOk.readyState) soundOk.play();
+                return liberarCamara();
+            }
 
             let dniScanned = ""; 
             if (text.startsWith('UNAC-V-')) { const parts = text.split('-'); if (parts.length >= 3) dniScanned = parts[2]; }
@@ -2938,11 +3083,14 @@ html{background:#050505!important}body{background:transparent!important}
                 </div>
                 ${visibles.map((s, index) => {
                     const tieneAsiento = Number(s.orden) <= cupos;
+                    const esCanjeNav = !!s.navidadCanje;
+                    const estadoColor = s.verificado ? 'status-green' : (esCanjeNav ? 'status-green' : 'status-red');
                     return `
-                        <div class="p-4 rounded-xl student-card ${s.verificado ? 'status-green' : 'status-red'} flex flex-col md:flex-row justify-between md:items-center glass">
+                        <div class="p-4 rounded-xl student-card ${estadoColor} flex flex-col md:flex-row justify-between md:items-center glass">
                             <div class="flex-grow">
-                                <div class="flex items-center gap-2 mb-2">
+                                <div class="flex flex-wrap items-center gap-2 mb-2">
                                     <span class="${tieneAsiento ? 'badge-seat' : 'badge-stand'}">${tieneAsiento ? 'ASIENTO' : 'PARADO'}</span>
+                                    ${esCanjeNav ? '<span class="badge-navidad"><i class="fa-solid fa-gift mr-1"></i>CANJE NAVIDAD</span>' : ''}
                                     <span class="text-[10px] text-cyan-400 font-black">#${Number(s.orden) || (index + 1)}</span>
                                     <p class="text-[11px] font-black uppercase text-white">${s.nombre}</p>
                                 </div>
@@ -2951,10 +3099,11 @@ html{background:#050505!important}body{background:transparent!important}
                                     <span class="text-[9px] font-mono text-gray-300 bg-black/50 border border-white/10 px-2 py-1 rounded">CÓDIGO: ${s.codigo}</span>
                                     <span class="text-[9px] font-bold text-cyan-400 flex items-center ml-1">TICKET: ${s.hora || '--:--'}</span>
                                     <span class="text-[9px] font-bold text-blue-400 flex items-center">${s.turno}</span>
+                                    ${esCanjeNav ? '<span class="text-[9px] font-bold text-emerald-400">· No requiere escaneo</span>' : ''}
                                 </div>
                             </div>
                             <div class="text-right mt-3 md:mt-0 md:pl-2 border-t md:border-t-0 md:border-l border-white/10 pt-2 md:pt-0">
-                                <span class="text-[11px] font-black ${s.verificado ? 'text-green-500' : 'text-red-500'} uppercase">${s.verificado ? 'ABORDÓ' : 'FALTA'}</span>
+                                <span class="text-[11px] font-black ${s.verificado ? 'text-green-500' : (esCanjeNav ? 'text-emerald-400' : 'text-red-500')} uppercase">${s.verificado ? 'ABORDÓ' : (esCanjeNav ? 'ASEGURADO 🎄' : 'FALTA')}</span>
                                 ${s.verificado ? '' : `<button onclick="marcarVerificadoManual('${s.dni}')" class="btn-verificar-manual"><i class="fa-solid fa-check mr-1"></i>Marcar verificado</button>`}
                             </div>
                         </div>`;
@@ -3191,6 +3340,332 @@ html{background:#050505!important}body{background:transparent!important}
             f.className = `fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 glass ${tipo === "success" ? "notif-success" : (tipo === "warning" ? "notif-warning" : "notif-error")}`;
             if(tipo === "success") i.className = "fa-solid fa-circle-check text-7xl mb-4"; else if(tipo === "warning") i.className = "fa-solid fa-triangle-exclamation text-7xl mb-4"; else i.className = "fa-solid fa-circle-xmark text-7xl mb-4";
             f.style.display = 'block'; setTimeout(() => f.style.display = 'none', 2500);
+        }
+
+        /* =====================================================================
+           COLABORACIÓN NAVIDAD (50 estudiantes identificados · 2 asientos gratis)
+           ===================================================================== */
+        const NAV_COLABORADORES = [
+            { dni: '61486765', codigo: '2614210091', nombre: 'Calet Stefano Diaz Rojas', facultad: 'FIPA' },
+            { dni: '61483355', codigo: '2611120051', nombre: 'Sandra Abigail Muñoz Rodríguez', facultad: 'FCC' },
+            { dni: '72071471', codigo: '2610120249', nombre: 'Valeria Chávez Cruz', facultad: 'FCA' },
+            { dni: '70718321', codigo: '2412120213', nombre: 'Fabricio Eduardo More Cruz', facultad: 'FCE' },
+            { dni: '61089978', codigo: '2523120253', nombre: 'Niurka Chero Rojas', facultad: 'FIEE' },
+            { dni: '61103919', codigo: '2613210191', nombre: 'Ronald Anderson Saavedra Bustamante', facultad: 'FIEE' },
+            { dni: '74092525', codigo: '2529560015', nombre: 'Dennis Fabrizzio Ventura Chozo', facultad: 'FIARN' },
+            { dni: '61486909', codigo: '2611187',    nombre: 'Randy Vargas Castro', facultad: 'FCNM' },
+            { dni: '75341705', codigo: '2318120141', nombre: 'Yaira Bendezu Lino', facultad: 'FCS' },
+            { dni: '72424198', codigo: '2515120214', nombre: 'Miguel Espino Velasquez', facultad: 'FIIS' },
+            { dni: '74977083', codigo: '2524220116', nombre: 'Johan Lopez Antezana', facultad: 'FIPA' },
+            { dni: '70803467', codigo: '2210120818', nombre: 'Ariana Nicolle Chavez Mazuelos', facultad: 'FCA' },
+            { dni: '60292425', codigo: '2519110164', nombre: 'Ismael Salas Medrano', facultad: 'FCNM' },
+            { dni: '61531023', codigo: '2617130019', nombre: 'David Paucarcaja Marquez', facultad: 'FIME' },
+            { dni: '73745045', codigo: '2328120274', nombre: 'Leidy Coronado Mendoza', facultad: 'FCS' },
+            { dni: '72983310', codigo: '2610120222', nombre: 'Meliza Cardenas Quispe', facultad: 'FCA' },
+            { dni: '74174284', codigo: '2615220211', nombre: 'Zair Andre Napa Nuñez', facultad: 'FIIS' },
+            { dni: '60961610', codigo: '2528110227', nombre: 'Kaory Fronita Rojas Balboa', facultad: 'FCS' },
+            { dni: '60576586', codigo: '2520120757', nombre: 'Esthefany Chavez Blas', facultad: 'FCA' },
+            { dni: '63229248', codigo: '2419120253', nombre: 'Adrian Choquehuanca Laurente', facultad: 'FCNM' },
+            { dni: '71744477', codigo: '2526110151', nombre: 'Elvis Carhuachinchay Rivera', facultad: 'FIQ' },
+            { dni: '61268574', codigo: '2521120266', nombre: 'Jelitza Chero Zapata', facultad: 'FCC' },
+            { dni: '61313420', codigo: '2523110219', nombre: 'Piero Andres Carhuancho Salcedo', facultad: 'FIEE' },
+            { dni: '71672076', codigo: '2619520049', nombre: 'Joaquin Rodríguez Albines', facultad: 'FIARN' },
+            { dni: '72458958', codigo: '2320120379', nombre: 'Valeria Jhocabeth Chung Padilla', facultad: 'FCA' },
+            { dni: '61123836', codigo: '2615110241', nombre: 'Jesús Eduardo Vilca Paz', facultad: 'FIIS' },
+            { dni: '61268585', codigo: '2619510229', nombre: 'Fernández Fernández Cumapa Max Stiven', facultad: 'FIARN' },
+            { dni: '61244494', codigo: '2518220065', nombre: 'Anthony Alcalá Martínez', facultad: 'FCED' },
+            { dni: '61757221', codigo: '2619520146', nombre: 'Eduardo Giovani Vizarreta Alva', facultad: 'FIARN' },
+            { dni: '70638288', codigo: '2615120105', nombre: 'María Fernanda Luciana Trujillo Torres', facultad: 'FIIS' },
+            { dni: '72863631', codigo: '2414110042', nombre: 'Alexa Verano Hernández', facultad: 'FIPA' },
+            { dni: '73438631', codigo: '2423210033', nombre: 'Efrain Anthony Llontop Palomino', facultad: 'FIEE' },
+            { dni: '74177081', codigo: '2512100019', nombre: 'Jessica Trujillo Velasquez', facultad: 'FCE' },
+            { dni: '74705609', codigo: '2320110194', nombre: 'Nayely Rosales Conga', facultad: 'FCA' },
+            { dni: '77121220', codigo: '2422130014', nombre: 'Angela Tintaya Pilco', facultad: 'FCE' },
+            { dni: '75272470', codigo: '2413120336', nombre: 'Angel Zaid Barrios García', facultad: 'FIEE' },
+            { dni: '72281845', codigo: '2222120475', nombre: 'Josué Jeri Molina', facultad: 'FCE' },
+            { dni: '75683177', codigo: '2421150012', nombre: 'Marcos Jhon Berrospi Javier', facultad: 'FCC' },
+            { dni: '72519904', codigo: '1112120701', nombre: 'Brenda Stephany Lucia Perez Arias', facultad: 'FCE' },
+            { dni: '71670867', codigo: '2510120206', nombre: 'Elizabeth Nancy Quispe Baldarrago', facultad: 'FCA' },
+            { dni: '74983151', codigo: '2618120251', nombre: 'Samantha More Huaman', facultad: 'FCS' },
+            { dni: '61373186', codigo: '2619520156', nombre: 'Marjorie Rubi Santamaria Bravo', facultad: 'FIARN' },
+            { dni: '61268779', codigo: '2618120313', nombre: 'Shaim Fabiám Vigil Nolasco', facultad: 'FCS' },
+            { dni: '61574581', codigo: '2919520192', nombre: 'Yesica Guevara Calderón', facultad: 'FIARN' },
+            { dni: '61487027', codigo: '2615120061', nombre: 'Eyner Nikxon Ames Cahurachaico', facultad: 'FIIS' },
+            { dni: '60881034', codigo: '2617110059', nombre: 'Axl Joel Correa Fidhel', facultad: 'FIME' },
+            { dni: '60568823', codigo: '2618110012', nombre: 'Walleska Mariafe Mendez Castillo', facultad: 'FCS' },
+            { dni: '71364710', codigo: '2529120125', nombre: 'Fernando Loza Yauri', facultad: 'FCNM' },
+            { dni: '74550773', codigo: '2318130014', nombre: 'Noemí Soledad Cruz Herrera', facultad: 'FCS' },
+            { dni: '74584265', codigo: '2526160016', nombre: 'Marco Antonio Minaya Chuica', facultad: 'FIQ' }
+        ];
+
+        let navidadDocs = {};
+        let navidadUnsub = null;
+        let _navSeedDone = false;
+
+        async function sincronizarNavidadFaltantes(mostrarAviso = false) {
+            if (!tienePermisoAdmin('controlTotal') && !tienePermisoAdmin('reglas')) {
+                if (mostrarAviso) denegarAcceso('Requiere permiso Control Total o Reglas para sincronizar Colaboración Navidad.');
+                return;
+            }
+            if (!mostrarAviso && _navSeedDone) return;
+            _navSeedDone = true;
+            try {
+                const snap = await fs.collection('navidad_beneficios').get();
+                const existentes = new Set(snap.docs.map(d => d.id));
+                const faltantes = NAV_COLABORADORES.filter(c => !existentes.has(c.dni));
+                if (!faltantes.length) {
+                    if (mostrarAviso) notificarFlash('YA SINCRONIZADOS', 'success', 'Los 50 colaboradores ya están en Firestore');
+                    return;
+                }
+                const batch = fs.batch();
+                faltantes.forEach(c => {
+                    batch.set(fs.doc('navidad_beneficios/' + c.dni), {
+                        dni: c.dni,
+                        nombre: c.nombre,
+                        codigo: c.codigo,
+                        facultad: c.facultad,
+                        monto: 5,
+                        usosMax: 2,
+                        usosUsados: 0,
+                        canjes: [],
+                        ultimoCanjeFecha: '',
+                        activo: true,
+                        ts: FVts()
+                    });
+                });
+                await batch.commit();
+                if (mostrarAviso) notificarFlash('RELACIÓN CARGADA', 'success', `${faltantes.length} colaboradores navideños sincronizados`);
+            } catch (e) {
+                if (mostrarAviso) errorFirebase('No se pudo sincronizar Colaboración Navidad', e);
+            }
+        }
+
+        function abrirNavidad() {
+            if (!tienePermisoAdmin('controlTotal') && !tienePermisoAdmin('reglas')) {
+                return denegarAcceso('No tienes acceso a Colaboración Navidad (requiere Control Total o Reglas).');
+            }
+            document.getElementById('modal-navidad').style.display = 'flex';
+            sincronizarNavidadFaltantes(false).catch(() => {});
+            if (!navidadUnsub) {
+                navidadUnsub = fs.collection('navidad_beneficios').onSnapshot(snap => {
+                    navidadDocs = {};
+                    snap.forEach(d => { navidadDocs[d.id] = d.data(); });
+                    renderListaNavidad();
+                }, e => errorFirebase('No se pudo leer Colaboración Navidad', e));
+            } else {
+                renderListaNavidad();
+            }
+        }
+        function cerrarNavidad() {
+            document.getElementById('modal-navidad').style.display = 'none';
+        }
+        function renderListaNavidad() {
+            const box = document.getElementById('lista-navidad');
+            if (!box) return;
+            const lista = Object.values(navidadDocs).sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
+            const totalUsados = lista.reduce((acc, x) => acc + (Number(x.usosUsados) || 0), 0);
+            const totalMax = lista.reduce((acc, x) => acc + (x.activo !== false ? (Number(x.usosMax) || 2) : 0), 0);
+            const sTot = document.getElementById('nav-stat-total');
+            const sUsa = document.getElementById('nav-stat-usados');
+            const sDis = document.getElementById('nav-stat-disp');
+            if (sTot) sTot.textContent = lista.length;
+            if (sUsa) sUsa.textContent = totalUsados;
+            if (sDis) sDis.textContent = Math.max(0, totalMax - totalUsados);
+
+            const q = (document.getElementById('nav-buscar')?.value || '').trim().toLowerCase();
+            const flt = document.getElementById('nav-filtro')?.value || 'todos';
+            const filtrada = lista.filter(x => {
+                const max = Number(x.usosMax) || 2;
+                const used = Number(x.usosUsados) || 0;
+                if (flt === 'pendientes' && (used >= max || x.activo === false)) return false;
+                if (flt === 'completos' && used < max) return false;
+                if (!q) return true;
+                return String(x.dni || '').includes(q)
+                    || String(x.nombre || '').toLowerCase().includes(q)
+                    || String(x.facultad || '').toLowerCase().includes(q)
+                    || String(x.codigo || '').toLowerCase().includes(q);
+            });
+
+            if (!filtrada.length) {
+                box.innerHTML = '<p class="text-[10px] text-gray-500 italic text-center py-4">No se encontraron colaboradores con ese filtro.</p>';
+                return;
+            }
+            box.innerHTML = filtrada.map(x => {
+                const max = Number(x.usosMax) || 2;
+                const used = Number(x.usosUsados) || 0;
+                const rest = Math.max(0, max - used);
+                const canjesTxt = Array.isArray(x.canjes) && x.canjes.length
+                    ? x.canjes.map(c => `${fechaCorta(c.fecha || '')} · ${c.turno === 'tarde1' ? '2PM' : '6PM'} (#${c.orden || '-'})`).join(' | ')
+                    : 'Sin canjes aún';
+                const badgeCls = used >= max
+                    ? 'bg-gray-700 text-gray-300 border-gray-600'
+                    : 'bg-emerald-500/20 text-emerald-300 border-emerald-500';
+                return `
+                <div class="bg-white/5 border ${used >= max ? 'border-white/10' : 'border-emerald-500/35'} p-3 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-2 text-left">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                            <span class="text-[9px] font-black px-2 py-0.5 rounded border ${badgeCls}">${used}/${max} USADOS · QUEDAN ${rest}</span>
+                            <span class="text-[9px] font-mono text-cyan-300 bg-black/50 px-1.5 py-0.5 rounded">${escHtml(x.facultad || 'UNAC')}</span>
+                        </div>
+                        <p class="text-[11px] font-black text-white uppercase truncate">${escHtml(x.nombre)}</p>
+                        <p class="text-[9px] font-mono text-gray-400">DNI ${escHtml(x.dni)} · CÓD ${escHtml(x.codigo || 'S/C')} · ${escHtml(canjesTxt)}</p>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                        ${used > 0 ? `<button type="button" onclick="resetearUsosNavidad('${x.dni}')" class="text-[9px] font-black uppercase bg-amber-900/40 text-amber-300 border border-amber-500/40 px-2.5 py-1.5 rounded-lg hover:bg-amber-600 hover:text-white transition" title="Restaurar 2 asientos gratis">Restaurar</button>` : ''}
+                        <button type="button" onclick="toggleActivoNavidad('${x.dni}', ${x.activo === false ? 'true' : 'false'})" class="text-[9px] font-black uppercase ${x.activo === false ? 'bg-emerald-900/40 text-emerald-300 border-emerald-500/40' : 'bg-red-900/40 text-red-300 border-red-500/40'} border px-2.5 py-1.5 rounded-lg transition">${x.activo === false ? 'Activar' : 'Pausar'}</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        async function guardarColaboradorNavidad() {
+            if (!tienePermisoAdmin('controlTotal') && !tienePermisoAdmin('reglas')) return denegarAcceso('Requiere Control Total o Reglas.');
+            const dni = document.getElementById('nav-add-dni').value.trim();
+            const codigo = document.getElementById('nav-add-cod').value.trim();
+            let nombre = document.getElementById('nav-add-nom').value.trim();
+            let facultad = document.getElementById('nav-add-fac').value.trim();
+            if (!/^\d{8}$/.test(dni)) return notificarFlash('DNI INVÁLIDO', 'error', 'Debe tener 8 dígitos');
+            if (!nombre) {
+                try {
+                    const a = await fs.doc('alumnos/' + dni).get();
+                    if (a.exists) {
+                        const al = a.data();
+                        nombre = nombre || al.estudiante || '';
+                        facultad = facultad || al.facultad || '';
+                    }
+                } catch (_) {}
+            }
+            if (!nombre) return notificarFlash('FALTA NOMBRE', 'error', 'Escribe el nombre completo');
+            const prev = navidadDocs[dni] || {};
+            try {
+                await fs.doc('navidad_beneficios/' + dni).set({
+                    dni,
+                    nombre,
+                    codigo: codigo || prev.codigo || '',
+                    facultad: facultad || prev.facultad || 'UNAC',
+                    monto: 5,
+                    usosMax: Number(prev.usosMax) || 2,
+                    usosUsados: Number(prev.usosUsados) || 0,
+                    canjes: Array.isArray(prev.canjes) ? prev.canjes : [],
+                    ultimoCanjeFecha: prev.ultimoCanjeFecha || '',
+                    activo: true,
+                    ts: FVts()
+                });
+                document.getElementById('nav-add-dni').value = '';
+                document.getElementById('nav-add-cod').value = '';
+                document.getElementById('nav-add-nom').value = '';
+                document.getElementById('nav-add-fac').value = '';
+                notificarFlash('BENEFICIARIO GUARDADO', 'success', `${dni} · 2 asientos gratis`);
+            } catch (e) {
+                errorFirebase('No se pudo guardar beneficiario', e);
+            }
+        }
+        async function resetearUsosNavidad(dni) {
+            if (!tienePermisoAdmin('controlTotal') && !tienePermisoAdmin('reglas')) return denegarAcceso('Requiere Control Total o Reglas.');
+            const x = navidadDocs[dni]; if (!x) return;
+            const r = await Swal.fire({
+                title: '¿Restaurar 2 asientos gratis?',
+                text: `Se reiniciará el contador de canjes de ${x.nombre} (${dni}) a 0/2.`,
+                icon: 'question', showCancelButton: true, confirmButtonColor: '#10b981', confirmButtonText: 'Sí, restaurar', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
+            });
+            if (!r.isConfirmed) return;
+            try {
+                await fs.doc('navidad_beneficios/' + dni).set({
+                    dni: x.dni, nombre: x.nombre, codigo: x.codigo || '', facultad: x.facultad || 'UNAC',
+                    monto: Number(x.monto) || 5, usosMax: Number(x.usosMax) || 2, usosUsados: 0, canjes: [], ultimoCanjeFecha: '', activo: true, ts: FVts()
+                });
+                notificarFlash('RESTAURADO', 'success', `${dni} vuelve a tener 2 asientos gratis`);
+            } catch (e) { errorFirebase('No se pudo restaurar', e); }
+        }
+        async function toggleActivoNavidad(dni, nuevoEstado) {
+            if (!tienePermisoAdmin('controlTotal') && !tienePermisoAdmin('reglas')) return denegarAcceso('Requiere Control Total o Reglas.');
+            const x = navidadDocs[dni]; if (!x) return;
+            try {
+                await fs.doc('navidad_beneficios/' + dni).set({
+                    dni: x.dni, nombre: x.nombre, codigo: x.codigo || '', facultad: x.facultad || 'UNAC',
+                    monto: Number(x.monto) || 5, usosMax: Number(x.usosMax) || 2, usosUsados: Number(x.usosUsados) || 0,
+                    canjes: Array.isArray(x.canjes) ? x.canjes : [], ultimoCanjeFecha: x.ultimoCanjeFecha || '', activo: !!nuevoEstado, ts: FVts()
+                });
+                notificarFlash(nuevoEstado ? 'BENEFICIO ACTIVADO' : 'BENEFICIO PAUSADO', nuevoEstado ? 'success' : 'warning', dni);
+            } catch (e) { errorFirebase('No se pudo actualizar estado', e); }
+        }
+
+        /* =====================================================================
+           QR CHOCOLATADA VENTANILLA (config/chocolatada)
+           ===================================================================== */
+        const CHOC_AVISO_DEF = 'IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal cortesía de Movilidad UNAC para que disfrutes gratis de la Chocolatada Ventanilla.';
+        const CHOC_DET_DEF = 'Chocolatada Navideña Ventanilla 2026-B · Presenta este QR para disfrutar gratis de tu vaso de chocolatada y compartir navideño cortesía de Movilidad UNAC.';
+        function tienePermisoChocolatada() {
+            return tienePermisoAdmin('reglas') || tienePermisoAdmin('comunicado') || tienePermisoAdmin('bus') || tienePermisoAdmin('controlTotal');
+        }
+        async function abrirChocolatada() {
+            if (!tienePermisoChocolatada()) return denegarAcceso('No tienes acceso a QR Chocolatada.');
+            document.getElementById('modal-chocolatada').style.display = 'flex';
+            try {
+                const sn = await fs.doc('config/chocolatada').get();
+                const d = sn.exists ? (sn.data() || {}) : {};
+                document.getElementById('choc-activo').checked = d.activo === true;
+                document.getElementById('choc-fecha').value = d.fecha || getFechaID();
+                document.getElementById('choc-inicio').value = d.horaInicio || '15:00';
+                document.getElementById('choc-fin').value = d.horaFin || '';
+                document.getElementById('choc-lugar').value = d.lugar || 'Paradero Ventanilla · Movilidad UNAC';
+                document.getElementById('choc-detalle').value = d.detalle || CHOC_DET_DEF;
+                document.getElementById('choc-aviso').value = d.mensajeAviso || CHOC_AVISO_DEF;
+                const estEl = document.getElementById('choc-estado-admin');
+                if (d.activo) {
+                    estEl.textContent = `ACTIVO · ${fechaCorta(d.fecha || getFechaID())} desde ${d.horaInicio || '--:--'}`;
+                    estEl.style.color = '#34d399';
+                } else {
+                    estEl.textContent = 'DESACTIVADO PARA ESTUDIANTES';
+                    estEl.style.color = '#9ca3af';
+                }
+            } catch (e) { errorFirebase('No se pudo cargar Chocolatada', e); }
+        }
+        function cerrarChocolatada() {
+            document.getElementById('modal-chocolatada').style.display = 'none';
+        }
+        async function guardarChocolatada() {
+            if (!tienePermisoChocolatada()) return denegarAcceso('No tienes acceso a QR Chocolatada.');
+            const activo = document.getElementById('choc-activo').checked;
+            const fecha = document.getElementById('choc-fecha').value || getFechaID();
+            const horaInicio = document.getElementById('choc-inicio').value || '15:00';
+            const horaFin = document.getElementById('choc-fin').value || '';
+            const lugar = document.getElementById('choc-lugar').value.trim().slice(0, 120) || 'Paradero Ventanilla · Movilidad UNAC';
+            const detalle = document.getElementById('choc-detalle').value.trim().slice(0, 300) || CHOC_DET_DEF;
+            const mensajeAviso = document.getElementById('choc-aviso').value.trim().slice(0, 240) || CHOC_AVISO_DEF;
+            try {
+                await fs.doc('config/chocolatada').set({
+                    activo,
+                    fecha,
+                    horaInicio,
+                    horaFin,
+                    lugar,
+                    detalle,
+                    mensajeAviso,
+                    por: delegadoActivo || ADMIN_DNI,
+                    ts: FVts()
+                });
+                cerrarChocolatada();
+                notificarFlash(activo ? 'CHOCOLATADA ACTIVADA' : 'GUARDADO DESACTIVADO', activo ? 'success' : 'warning',
+                    activo ? `Cuenta regresiva hasta las ${horaInicio} (${fechaCorta(fecha)})` : 'Oculto en Ticket y Turno Tarde');
+            } catch (e) { errorFirebase('No se pudo guardar QR Chocolatada', e); }
+        }
+        async function desactivarChocolatada() {
+            if (!tienePermisoChocolatada()) return denegarAcceso('No tienes acceso a QR Chocolatada.');
+            try {
+                await fs.doc('config/chocolatada').set({
+                    activo: false,
+                    fecha: document.getElementById('choc-fecha').value || getFechaID(),
+                    horaInicio: document.getElementById('choc-inicio').value || '15:00',
+                    horaFin: document.getElementById('choc-fin').value || '',
+                    lugar: document.getElementById('choc-lugar').value.trim().slice(0, 120),
+                    detalle: document.getElementById('choc-detalle').value.trim().slice(0, 300),
+                    mensajeAviso: document.getElementById('choc-aviso').value.trim().slice(0, 240) || CHOC_AVISO_DEF,
+                    por: delegadoActivo || ADMIN_DNI,
+                    ts: FVts()
+                });
+                cerrarChocolatada();
+                notificarFlash('CHOCOLATADA DESACTIVADA', 'warning', 'Ya no aparece a los alumnos');
+            } catch (e) { errorFirebase('No se pudo desactivar', e); }
         }
     </script>
 <canvas id="bg-fx"></canvas>
