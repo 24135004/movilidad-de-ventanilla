@@ -135,7 +135,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 @keyframes breathe { 0%,100% { opacity: .35; transform: scaleX(.6); } 50% { opacity: 1; transform: scaleX(1.15); } }
 .copy { font-size: 9px; color: #6b747d; letter-spacing: 1px; text-transform: uppercase; font-style: italic; font-weight: 300; margin-top: 4px; }
     </style>
-<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 
     <!-- HUD DE CARGA (CIAN) -->
@@ -261,6 +261,59 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     <div><p id="aviso-titulo" class="text-sm font-black uppercase tracking-wider"></p><p id="aviso-texto" class="text-[11px] font-bold text-gray-200 mt-1 leading-relaxed"></p></div>
                 </div>
 
+                <!-- BENEFICIO COLABORACIÓN NAVIDAD (2 asientos gratis 2PM / 6PM) -->
+                <div id="navidad-beneficio-box" class="hidden-section p-5 rounded-[28px] mb-6 border border-emerald-400/50 bg-gradient-to-r from-emerald-950/75 via-black/80 to-red-950/70 text-left shadow-xl">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-red-600 flex items-center justify-center text-white text-xl shrink-0 shadow-lg">
+                                <i class="fa-solid fa-gifts"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black uppercase tracking-[2px] text-amber-300">🎄 Agradecimiento Colaboración Navidad 2026-B</p>
+                                <h3 id="nav-ben-titulo" class="text-sm md:text-base font-black uppercase text-white mt-0.5">¡Muchas gracias por tu colaboración!</h3>
+                                <p id="nav-ben-texto" class="text-[11px] font-semibold text-gray-200 mt-1 leading-relaxed">Tienes 2 asientos gratis para usar en Tarde 2:00 PM o 6:00 PM. Al solicitar ya es un canje directo y NO necesitas escaneo.</p>
+                            </div>
+                        </div>
+                        <div id="nav-ben-badge" class="shrink-0 bg-emerald-500/20 border border-emerald-400 text-emerald-300 px-4 py-2.5 rounded-2xl text-center font-mono font-black text-xs uppercase">
+                            2 / 2 DISPONIBLES
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QR CHOCOLATADA VENTANILLA (Cuenta regresiva y Pase QR) -->
+                <div id="chocolatada-box" class="hidden-section p-5 rounded-[28px] mb-6 border border-amber-400/50 bg-gradient-to-br from-amber-950/70 via-[#0a0d14] to-red-950/60 text-left shadow-xl">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex-1">
+                            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                                <span class="text-[10px] font-black uppercase tracking-[2px] px-3 py-1 rounded-full bg-amber-400 text-black"><i class="fa-solid fa-mug-hot mr-1"></i> Chocolatada Ventanilla</span>
+                                <span id="choc-badge-ticket" class="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 text-amber-300 border border-amber-400/40">CARGANDO...</span>
+                            </div>
+                            <h3 class="text-lg font-black uppercase italic text-white">Pase Digital Chocolatada Navideña</h3>
+                            <p id="choc-detalle-ticket" class="text-[11px] text-gray-200 mt-1 leading-relaxed"></p>
+                            <div class="flex flex-wrap gap-3 mt-2.5 text-[10px] font-mono text-amber-200">
+                                <span><i class="fa-regular fa-calendar mr-1"></i><b id="choc-fecha-ticket">--/--/----</b></span>
+                                <span><i class="fa-regular fa-clock mr-1"></i><b id="choc-hora-ticket">--:--</b></span>
+                                <span><i class="fa-solid fa-location-dot mr-1"></i><b id="choc-lugar-ticket">UNAC</b></span>
+                            </div>
+                            <div id="choc-countdown-box" class="mt-3 p-3 rounded-2xl bg-black/60 border border-amber-400/40 inline-flex items-center gap-3">
+                                <i class="fa-solid fa-hourglass-half text-amber-400 text-xl animate-pulse"></i>
+                                <div>
+                                    <span class="block text-[9px] font-black uppercase tracking-widest text-amber-300">Activación automática en</span>
+                                    <span id="choc-countdown-ticket" class="font-mono text-2xl font-black text-white tracking-widest">00:00:00</span>
+                                </div>
+                            </div>
+                            <div class="mt-3 p-3 rounded-xl bg-red-950/70 border border-red-500/60 text-red-100 text-[10.5px] font-bold leading-relaxed flex gap-2.5 items-start">
+                                <i class="fa-solid fa-circle-exclamation text-red-400 text-base mt-0.5"></i>
+                                <span id="choc-aviso-ticket">IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal para que disfrutes gratis de la Chocolatada Ventanilla cortesía de Movilidad UNAC.</span>
+                            </div>
+                        </div>
+                        <div id="choc-qr-wrap" class="hidden-section shrink-0 bg-white p-3 rounded-2xl border-4 border-amber-400 text-center mx-auto md:mx-0">
+                            <div id="choc-qrcode-ticket"></div>
+                            <span class="block text-[9px] font-black text-black uppercase tracking-wider mt-1.5">NO ES ASIENTO DE BUS</span>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- TARJETAS DE TURNOS -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <!-- TARDE 2:00 PM -->
@@ -342,6 +395,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             _cnt: {}, _cntFecha: null, _cntRefs: [],
             _misSol: {}, _consultando: {}, _ultCons: {}, _avisado: {},
             reglas: {},
+            chocolatada: null, _chocQrKey: '',
             mi: null, _miSubs: [], _miClave: '',
 
             soltarMiDia: function() { this._miSubs.forEach(u => { try { u(); } catch (_) {} }); this._miSubs = []; this._miClave = ''; this.mi = null; },
@@ -350,18 +404,14 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 const dni = this.alumno.dni, f = hoyLima(), clave = f + '|' + dni;
                 if (this._miClave === clave) return;
                 this.soltarMiDia(); this._miClave = clave;
-                const mi = this.mi = { fecha: f, dni: dni, sol: {}, via: {}, asis: null, ctl: null, prev: null };
+                const mi = this.mi = { fecha: f, dni: dni, sol: {}, via: {}, asis: null, ctl: null, prev: null, navidad: null };
                 const oir = (ruta, fn) => this._miSubs.push(db.doc(ruta).onSnapshot(sn => { fn(sn); try { this.checkSchedules(); } catch (_) {} }, () => {}));
-                const seguidos = {};
                 ['tarde1', 'tarde2', 'noche'].forEach(t => {
-                    oir('solicitudes/' + f + '_' + t + '_' + dni, sn => {
-                        mi.sol[t] = sn.exists;
-                        if (!sn.exists || seguidos[t]) return;
-                        seguidos[t] = true;
-                        oir('viajes/' + f + '_' + t + '_' + dni, v => { mi.via[t] = v.exists ? v.data() : null; });
-                        if (!seguidos.asis) { seguidos.asis = true; oir('asistencias/' + f + '_' + dni, a => { mi.asis = a.exists; }); }
-                    });
+                    oir('solicitudes/' + f + '_' + t + '_' + dni, sn => { mi.sol[t] = sn.exists; });
+                    oir('viajes/' + f + '_' + t + '_' + dni, v => { mi.via[t] = v.exists ? v.data() : null; });
                 });
+                oir('asistencias/' + f + '_' + dni, a => { mi.asis = a.exists; });
+                oir('navidad_beneficios/' + dni, sn => { mi.navidad = sn.exists ? sn.data() : null; });
                 oir('control/' + dni, sn => {
                     const c = mi.ctl = sn.exists ? sn.data() : null;
                     mi.prev = null;
@@ -369,6 +419,17 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     Promise.all([db.doc('asistencias/' + c.fecha + '_' + dni).get(), db.doc('embarques/' + c.fecha + '_' + c.turno).get()])
                         .then(r => { mi.prev = { asis: r[0].exists, emb: r[1].exists }; this.checkSchedules(); }).catch(() => {});
                 });
+            },
+            navidadDisponible: function(turnoId) {
+                const n = this.mi && this.mi.navidad;
+                if (!n || n.activo === false) return false;
+                if (turnoId && turnoId !== 'tarde1' && turnoId !== 'tarde2') return false;
+                return (Number(n.usosUsados) || 0) < (Number(n.usosMax) || 2);
+            },
+            navidadRestantes: function() {
+                const n = this.mi && this.mi.navidad;
+                if (!n || n.activo === false) return 0;
+                return Math.max(0, (Number(n.usosMax) || 2) - (Number(n.usosUsados) || 0));
             },
             suspendido: function() {
                 const m = this.mi, c = m && m.ctl;
@@ -380,11 +441,85 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
             },
             activado: function(t) { return !(this.reglas.habilitado && this.reglas.habilitado[t] === false); },
             nombreTurno: function(t) { return { tarde1: 'TARDE 2:00 PM', tarde2: 'TARDE 6:00 PM', noche: 'NOCHE 10:15 PM' }[t]; },
+            pintarNavidadBox: function() {
+                const box = document.getElementById('navidad-beneficio-box'); if (!box) return;
+                const n = this.enPaso2() && this.mi ? this.mi.navidad : null;
+                if (!n || n.activo === false) { box.classList.add('hidden-section'); return; }
+                const max = Number(n.usosMax) || 2;
+                const used = Number(n.usosUsados) || 0;
+                const rest = Math.max(0, max - used);
+                document.getElementById('nav-ben-titulo').textContent = rest > 0
+                    ? `¡Gracias por tu colaboración navideña, ${(this.alumno?.Estudiante || '').split(' ')[0] || 'estudiante'}!`
+                    : '¡Beneficio Navideño Completado (2/2)!';
+                document.getElementById('nav-ben-texto').textContent = rest > 0
+                    ? `Te quedan ${rest} de ${max} asientos gratis para Tarde 2:00 PM o 6:00 PM. Al solicitar, tu asiento se canjea al instante y NO requiere escaneo.`
+                    : 'Ya canjeaste tus 2 asientos gratis por tu colaboración navideña. Muchas gracias por tu apoyo; ahora puedes participar normalmente en los sorteos.';
+                const b = document.getElementById('nav-ben-badge');
+                b.textContent = rest > 0 ? `${rest} / ${max} GRATIS` : `${used} / ${max} CANJEADOS`;
+                b.className = rest > 0
+                    ? 'shrink-0 bg-emerald-500/20 border border-emerald-400 text-emerald-300 px-4 py-2.5 rounded-2xl text-center font-mono font-black text-xs uppercase'
+                    : 'shrink-0 bg-white/10 border border-white/20 text-gray-300 px-4 py-2.5 rounded-2xl text-center font-mono font-black text-xs uppercase';
+                box.classList.remove('hidden-section');
+            },
+            renderChocolatada: function() {
+                const box = document.getElementById('chocolatada-box'); if (!box) return;
+                const ch = this.chocolatada;
+                if (!this.enPaso2() || !ch || ch.activo !== true) { box.classList.add('hidden-section'); return; }
+                box.classList.remove('hidden-section');
+                const fecha = ch.fecha || hoyLima();
+                const horaIni = ch.horaInicio || '15:00';
+                const horaFin = ch.horaFin || '';
+                document.getElementById('choc-fecha-ticket').textContent = fecha.split('-').reverse().join('/');
+                document.getElementById('choc-hora-ticket').textContent = horaFin ? `${horaIni} a ${horaFin}` : `Desde las ${horaIni}`;
+                document.getElementById('choc-lugar-ticket').textContent = ch.lugar || 'Paradero Ventanilla · UNAC';
+                document.getElementById('choc-detalle-ticket').textContent = ch.detalle || 'Disfruta gratis de tu vaso de chocolatada cortesía de Movilidad UNAC.';
+                document.getElementById('choc-aviso-ticket').textContent = ch.mensajeAviso || 'IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal para disfrutar gratis de la Chocolatada Ventanilla.';
+
+                const ahora = Date.now() + serverTimeOffset;
+                const iniMs = Date.parse(`${fecha}T${horaIni}:00-05:00`);
+                const finMs = horaFin ? Date.parse(`${fecha}T${horaFin}:00-05:00`) : Infinity;
+                const cdBox = document.getElementById('choc-countdown-box');
+                const cdTxt = document.getElementById('choc-countdown-ticket');
+                const badge = document.getElementById('choc-badge-ticket');
+                const qrWrap = document.getElementById('choc-qr-wrap');
+
+                if (!isNaN(iniMs) && ahora < iniMs) {
+                    const segs = Math.max(0, Math.floor((iniMs - ahora) / 1000));
+                    const hh = String(Math.floor(segs / 3600)).padStart(2, '0');
+                    const mm = String(Math.floor((segs % 3600) / 60)).padStart(2, '0');
+                    const ss = String(segs % 60).padStart(2, '0');
+                    cdTxt.textContent = `${hh}:${mm}:${ss}`;
+                    cdBox.classList.remove('hidden-section');
+                    qrWrap.classList.add('hidden-section');
+                    badge.textContent = '⏳ CUENTA REGRESIVA';
+                    badge.className = 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 text-amber-300 border border-amber-400/40';
+                } else if (!isNaN(finMs) && finMs < Infinity && ahora > finMs) {
+                    cdBox.classList.add('hidden-section');
+                    qrWrap.classList.add('hidden-section');
+                    badge.textContent = '🔴 FINALIZADO';
+                    badge.className = 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-red-900/50 text-red-300 border border-red-500/40';
+                } else {
+                    cdBox.classList.add('hidden-section');
+                    qrWrap.classList.remove('hidden-section');
+                    badge.textContent = '🎄 ¡QR ACTIVO AHORA!';
+                    badge.className = 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500 text-black';
+                    const qrText = `UNAC-CHOC-${this.alumno.dni}-${fecha}`;
+                    if (this._chocQrKey !== qrText) {
+                        this._chocQrKey = qrText;
+                        const qrEl = document.getElementById('choc-qrcode-ticket');
+                        if (qrEl) {
+                            qrEl.innerHTML = '';
+                            new QRCode(qrEl, { text: qrText, width: 138, height: 138, colorDark: '#050505', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+                        }
+                    }
+                }
+            },
             pintarAviso: function() {
                 const box = document.getElementById('aviso-dia'); if (!box) return;
                 const m = this.mi;
                 if (!this.enPaso2() || !m) { box.classList.add('hidden-section'); return; }
-                const conTicket = ['tarde1', 'tarde2', 'noche'].filter(t => m.via[t]);
+                const conTicketNav = ['tarde1', 'tarde2', 'noche'].filter(t => m.via[t] && m.via[t].navidadCanje === true);
+                const conTicket = ['tarde1', 'tarde2', 'noche'].filter(t => m.via[t] && !m.via[t].navidadCanje);
                 const pidio = ['tarde1', 'tarde2', 'noche'].find(t => m.sol[t] === true);
                 const dia = f => f.split('-').reverse().join('/');
                 let tipo = null;
@@ -394,7 +529,8 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     tipo = ['#f59e0b', 'fa-qrcode', 'Tienes ticket hoy: debes ser escaneado',
                         'Turno: ' + conTicket.map(t => this.nombreTurno(t)).join(', ') + '. Presenta tu código QR al delegado en la puerta del bus.' +
                         (sancion ? ' Caso contrario quedarás SUSPENDIDO ' + cuando + ' y no podrás solicitar tickets.' : '')];
-                } else if (conTicket.length && m.asis === true) tipo = ['#10b981', 'fa-circle-check', 'Abordaje verificado', 'El delegado ya escaneó tu ticket de hoy.'];
+                } else if ((conTicket.length || conTicketNav.length) && m.asis === true) tipo = ['#10b981', 'fa-circle-check', 'Abordaje verificado', 'El delegado ya escaneó tu ticket de hoy.'];
+                else if (conTicketNav.length) tipo = ['#10b981', 'fa-gifts', 'Asiento navideño asegurado (sin escaneo)', 'Canjeaste tu asiento gratis en ' + conTicketNav.map(t => this.nombreTurno(t)).join(', ') + '. Toca la tarjeta del turno para ver tu ticket navideño; no requiere escaneo ni genera suspensión.'];
                 else if (this.suspendido()) tipo = ['#ef4444', 'fa-user-clock', 'Estás suspendido hoy', 'Tuviste ticket el ' + dia(m.ctl.fecha) + ' y no fuiste escaneado. Hoy no puedes solicitar tickets. Si es un error, comunícate con el administrador.'];
                 else if (pidio && this.reglas.unaPorDia !== false) tipo = ['#00E5FF', 'fa-paper-plane', 'Ya solicitaste tu ticket de hoy', 'Tu solicitud es para ' + this.nombreTurno(pidio) + '. Solo se permite una solicitud por día.'];
                 else if (this.reglas.recepcion === false) tipo = ['#f59e0b', 'fa-pause', 'Recepción pausada', 'El administrador pausó temporalmente las solicitudes.'];
@@ -525,6 +661,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 this.config = this.config || {}; this._subs = [];
                 const ms = x => (x && x.toMillis) ? x.toMillis() : (Number(x) || 0);
                 this._subs.push(db.doc('config/reglas').onSnapshot(sn => { this.reglas = sn.exists ? sn.data() : {}; this.checkSchedules(); }, () => {}));
+                this._subs.push(db.doc('config/chocolatada').onSnapshot(sn => { this.chocolatada = sn.exists ? sn.data() : null; try { this.renderChocolatada(); } catch (_) {} }, () => {}));
                 this._subs.push(db.doc('comunicado/actual').onSnapshot(sn => { this.comunicado = sn.exists ? sn.data() : null; try { this.renderComunicado(); } catch (e) { console.warn('Comunicado:', e); } }, () => {}));
                 ['tarde1', 'tarde2', 'noche'].forEach(t => this._subs.push(db.doc('turnos/' + t).onSnapshot(sn => {
                     const d = sn.exists ? sn.data() : {};
@@ -581,7 +718,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 
                 try { this.renderComunicado(); } catch (e) { console.warn('Comunicado:', e); }
                 try { this.renderSolicitudes(); this.verificarMisSolicitudes(); this.evaluarAvisoResultado(); } catch (e) { console.warn('Sync:', e); }
-                try { if ((this._subs || []).length) this.engancharMiDia(); this.pintarAviso(); } catch (e) { console.warn('Mi día:', e); }
+                try { if ((this._subs || []).length) this.engancharMiDia(); this.pintarAviso(); this.pintarNavidadBox(); this.renderChocolatada(); } catch (e) { console.warn('Mi día:', e); }
             },
 
             updateCardUI: function(turno, bid, cid, tid) {
@@ -591,6 +728,16 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 let estado = this.est(turno);
                 let inicioRecepcion = this.config[`${turno}_inicio_recepcion`] || 0;
                 const currentTime = Date.now() + serverTimeOffset;
+                const viajeHoy = (this.enPaso2() && this.mi && this.mi.via) ? this.mi.via[turno] : null;
+
+                if (viajeHoy && viajeHoy.navidadCanje === true) {
+                    c.classList.remove('locked'); c.style.pointerEvents = "auto";
+                    b.innerText = "🎁 ASIENTO CANJEADO · VER PASE";
+                    b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-emerald-500/30 text-emerald-300 border border-emerald-400";
+                    t.innerText = "ASIENTO N° " + String(viajeHoy.orden || 0).padStart(2, '0');
+                    t.className = "time-badge sorteado";
+                    return;
+                }
 
                 if (estado === 'recepcionando') {
                     c.classList.remove('locked'); c.style.pointerEvents = "auto";
@@ -614,6 +761,9 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         if (this.enPaso2() && this._misSol[this.keyRonda(turno)] === true) {
                             b.innerText = "✅ SOLICITUD ENVIADA";
                             b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-green-500/20 text-green-400 border border-green-500";
+                        } else if (this.enPaso2() && this.navidadDisponible(turno) && this.reglas.recepcion !== false && this.activado(turno)) {
+                            b.innerText = `🎁 CANJEAR ASIENTO GRATIS (${this.navidadRestantes()}/2)`;
+                            b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-emerald-500/30 text-emerald-300 border border-emerald-400 animate-pulse";
                         } else {
                             b.innerText = "🟡 PARTICIPAR";
                             b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-yellow-500/20 text-yellow-400 border border-yellow-500";
@@ -777,8 +927,10 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 if (turnoId === 'tarde1') isActive = this.currentTarde1Active;
                 if (turnoId === 'tarde2') isActive = this.currentTarde2Active;
                 if (turnoId === 'noche') isActive = this.currentNocheActive;
+                const tieneViajeNavHoy = !!(this.mi && this.mi.via && this.mi.via[turnoId] && this.mi.via[turnoId].navidadCanje);
+                if (tieneViajeNavHoy) isActive = true;
 
-                if (this.alumno && this.mi && this.est(turnoId) === 'recepcionando' && this.mi.sol[turnoId] !== true) {
+                if (this.alumno && this.mi && !tieneViajeNavHoy && this.est(turnoId) === 'recepcionando' && this.mi.sol[turnoId] !== true && !this.navidadDisponible(turnoId)) {
                     const aviso = (title, text) => Swal.fire({ icon: 'warning', title: title, text: text, background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' });
                     if (this.suspendido()) return aviso('Suspendido hoy', 'No fuiste escaneado en tu último viaje con ticket. Hoy no puedes solicitar.');
                     const otro = this.otraSolicitud(turnoId);
