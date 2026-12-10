@@ -353,43 +353,90 @@ html{background:#050505!important}body{background:transparent!important}
         </div>
     </div>
 
-    <!-- MODAL QR CHOCOLATADA VENTANILLA -->
+    <!-- MODAL QR CHOCOLATADA VENTANILLA (PROGRAMACIÓN + LISTA SOLICITANTES Y ESCANEO ÚNICO) -->
     <div id="modal-chocolatada" class="modal-overlay">
-        <div class="glass p-6 w-[92%] max-w-sm relative max-h-[92vh] overflow-y-auto border border-amber-500/40">
+        <div class="glass p-5 sm:p-6 w-[95%] max-w-2xl relative max-h-[94vh] overflow-y-auto border border-amber-500/40">
             <button onclick="cerrarChocolatada()" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-2xl"></i></button>
-            <h2 class="text-xl font-black text-amber-400 uppercase italic mb-1"><i class="fa-solid fa-mug-hot"></i> QR Chocolatada Ventanilla</h2>
-            <p id="choc-estado-admin" class="text-[9px] text-gray-400 uppercase tracking-widest mb-4">Cargando configuración...</p>
-
-            <div class="bg-black/40 border border-white/10 rounded-xl p-3 mb-3 flex items-center justify-between">
-                <span class="text-[11px] font-black uppercase text-white">Activar pase en Ticket y Tarde</span>
-                <label class="switch"><input type="checkbox" id="choc-activo"><span class="slider"></span></label>
-            </div>
-
-            <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest block text-left mb-1">Fecha del evento</label>
-            <input type="date" id="choc-fecha" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid rgba(245,158,11,0.4);color:white;padding:12px;border-radius:12px;margin-bottom:12px;outline:none;font-weight:700;color-scheme:dark">
-
-            <div class="grid grid-cols-2 gap-2">
-                <div>
-                    <label class="text-[9px] font-black text-amber-300 uppercase tracking-widest block text-left mb-1">Hora activación (QR)</label>
-                    <input type="time" id="choc-inicio" style="margin-bottom:12px;padding:10px;border-color:rgba(245,158,11,0.4)">
-                </div>
-                <div>
-                    <label class="text-[9px] font-black text-gray-400 uppercase tracking-widest block text-left mb-1">Hora fin (opcional)</label>
-                    <input type="time" id="choc-fin" style="margin-bottom:12px;padding:10px">
+            <div class="flex items-center gap-3 mb-1">
+                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center text-white shadow"><i class="fa-solid fa-mug-hot"></i></span>
+                <div class="text-left">
+                    <h2 class="text-lg sm:text-xl font-black text-amber-400 uppercase italic leading-none">Gran Chocolatada Ventanilla</h2>
+                    <p id="choc-estado-admin" class="text-[9px] text-gray-400 uppercase tracking-widest mt-1">Cargando configuración...</p>
                 </div>
             </div>
 
-            <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest block text-left mb-1">Lugar / Punto de entrega</label>
-            <input type="text" id="choc-lugar" maxlength="120" placeholder="Ej: Paradero Ventanilla / Campus UNAC" style="margin-bottom:12px;padding:10px;font-size:13px;text-align:left">
+            <div class="grid grid-cols-3 gap-2 my-4 text-center">
+                <div class="bg-black/50 border border-amber-500/30 rounded-xl p-2.5">
+                    <span class="text-[8px] font-black uppercase text-gray-400 block">Solicitaron QR</span>
+                    <b id="choc-stat-tot" class="text-xl text-amber-400">0</b>
+                </div>
+                <div class="bg-black/50 border border-emerald-500/30 rounded-xl p-2.5">
+                    <span class="text-[8px] font-black uppercase text-gray-400 block">Escaneados (1x)</span>
+                    <b id="choc-stat-ent" class="text-xl text-emerald-400">0</b>
+                </div>
+                <div class="bg-black/50 border border-cyan-500/30 rounded-xl p-2.5">
+                    <span class="text-[8px] font-black uppercase text-gray-400 block">Por reclamar</span>
+                    <b id="choc-stat-pend" class="text-xl text-cyan-400">0</b>
+                </div>
+            </div>
 
-            <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest block text-left mb-1">Detalle del evento</label>
-            <textarea id="choc-detalle" maxlength="300" rows="3" style="width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(245,158,11,.4);color:#fff;padding:10px;border-radius:12px;outline:none;font-size:12px;margin-bottom:12px"></textarea>
+            <details id="choc-config-details" open class="bg-black/35 border border-amber-500/25 rounded-2xl p-4 mb-4 text-left">
+                <summary class="text-[10px] font-black uppercase tracking-widest text-amber-300 cursor-pointer mb-3"><i class="fa-solid fa-clock mr-1"></i> Configuración y Hora de Activación</summary>
 
-            <label class="text-[10px] font-black text-red-400 uppercase tracking-widest block text-left mb-1">Aviso obligatorio (No es asiento)</label>
-            <textarea id="choc-aviso" maxlength="240" rows="2" style="width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(239,68,68,.4);color:#fecaca;padding:10px;border-radius:12px;outline:none;font-size:11px;margin-bottom:12px"></textarea>
+                <div class="bg-black/40 border border-white/10 rounded-xl p-3 mb-3 flex items-center justify-between">
+                    <span class="text-[11px] font-black uppercase text-white">Activar cuenta regresiva y solicitud QR</span>
+                    <label class="switch"><input type="checkbox" id="choc-activo"><span class="slider"></span></label>
+                </div>
 
-            <button onclick="guardarChocolatada()" class="btn-gold mb-2" style="background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff"><i class="fa-solid fa-floppy-disk mr-1"></i> Guardar y Sincronizar</button>
-            <button onclick="desactivarChocolatada()" class="w-full bg-red-900/40 text-red-300 border border-red-600 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-red-700 hover:text-white transition"><i class="fa-solid fa-power-off mr-1"></i> Desactivar Chocolatada</button>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                        <label class="text-[9px] font-black text-gray-400 uppercase tracking-widest block mb-1">Fecha del evento</label>
+                        <input type="date" id="choc-fecha" onchange="escucharChocolatadaPases(this.value)" style="width:100%;background:rgba(0,0,0,0.5);border:1px solid rgba(245,158,11,0.4);color:white;padding:10px;border-radius:12px;margin-bottom:10px;outline:none;font-weight:700;color-scheme:dark">
+                    </div>
+                    <div>
+                        <label class="text-[9px] font-black text-amber-300 uppercase tracking-widest block mb-1">Hora activación (QR)</label>
+                        <input type="time" id="choc-inicio" style="margin-bottom:10px;padding:10px;border-color:rgba(245,158,11,0.4)">
+                    </div>
+                    <div>
+                        <label class="text-[9px] font-black text-gray-400 uppercase tracking-widest block mb-1">Hora fin (opcional)</label>
+                        <input type="time" id="choc-fin" style="margin-bottom:10px;padding:10px">
+                    </div>
+                </div>
+
+                <label class="text-[9px] font-black text-gray-400 uppercase tracking-widest block mb-1">Lugar / Punto de entrega</label>
+                <input type="text" id="choc-lugar" maxlength="120" placeholder="Ej: Paradero Ventanilla / Campus UNAC" style="margin-bottom:10px;padding:10px;font-size:12px;text-align:left">
+
+                <label class="text-[9px] font-black text-gray-400 uppercase tracking-widest block mb-1">Detalle del evento</label>
+                <textarea id="choc-detalle" maxlength="300" rows="2" style="width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(245,158,11,.4);color:#fff;padding:10px;border-radius:12px;outline:none;font-size:12px;margin-bottom:10px"></textarea>
+
+                <label class="text-[9px] font-black text-red-400 uppercase tracking-widest block mb-1">Aviso obligatorio (No es asiento)</label>
+                <textarea id="choc-aviso" maxlength="240" rows="2" style="width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(239,68,68,.4);color:#fecaca;padding:10px;border-radius:12px;outline:none;font-size:11px;margin-bottom:10px"></textarea>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button onclick="guardarChocolatada()" class="btn-gold" style="background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;padding:12px"><i class="fa-solid fa-floppy-disk mr-1"></i> Guardar y Activar</button>
+                    <button onclick="desactivarChocolatada()" class="w-full bg-red-900/40 text-red-300 border border-red-600 font-black py-3 rounded-xl uppercase text-[10px] tracking-widest hover:bg-red-700 hover:text-white transition"><i class="fa-solid fa-power-off mr-1"></i> Desactivar</button>
+                </div>
+            </details>
+
+            <div class="bg-black/40 border border-white/10 rounded-2xl p-4 text-left">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-xs font-black uppercase text-amber-300 tracking-wider"><i class="fa-solid fa-qrcode mr-1"></i> Lista de Solicitantes QR Chocolatada</h3>
+                        <p class="text-[9px] text-gray-400">Escaneo único (1 vez) para reclamar. También puedes escanear desde la cámara principal.</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 items-center mb-3">
+                    <input type="text" id="choc-buscar" placeholder="Buscar por DNI, nombre o facultad..." oninput="renderListaChocolatada()" style="margin-bottom:0;padding:10px 12px;font-size:12px;text-align:left;flex:1;min-width:170px">
+                    <select id="choc-filtro" onchange="renderListaChocolatada()" style="background:rgba(0,0,0,0.65);border:1px solid rgba(245,158,11,0.4);color:#fff;padding:10px;border-radius:12px;font-size:11px;font-weight:800;outline:none;">
+                        <option value="todos">Todos</option>
+                        <option value="pendientes">Pendientes</option>
+                        <option value="entregados">Ya escaneados</option>
+                    </select>
+                </div>
+                <div id="lista-chocolatada-pases" class="max-h-72 overflow-y-auto space-y-2 pr-1">
+                    <p class="text-[10px] text-gray-500 italic text-center py-4">Cargando solicitantes de chocolatada...</p>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -629,11 +676,16 @@ html{background:#050505!important}body{background:transparent!important}
 
             <!-- SECCIÓN DEL ESCÁNER Y CÁMARA -->
             <div class="max-w-2xl mx-auto w-full">
-                <div class="flex justify-between items-center mb-4 px-1 border-t border-white/10 pt-8">
-                    <h2 class="text-sm font-black uppercase text-gray-400 tracking-widest">Escáner de Abordaje</h2>
-                    <button onclick="toggleLista(true)" class="bg-cyan-400 text-black text-xs font-black px-5 py-3 rounded-xl uppercase shadow-[0_5px_15px_rgba(0,229,255,0.3)] hover:bg-white transition flex items-center gap-2">
-                        <i class="fa-solid fa-users"></i> Lista
-                    </button>
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4 px-1 border-t border-white/10 pt-8">
+                    <h2 class="text-sm font-black uppercase text-gray-400 tracking-widest">Escáner de Abordaje y Chocolatada</h2>
+                    <div class="flex items-center gap-2">
+                        <button onclick="abrirChocolatada(true)" class="bg-amber-400/20 text-amber-300 border border-amber-400/50 text-xs font-black px-4 py-3 rounded-xl uppercase hover:bg-amber-400 hover:text-black transition flex items-center gap-2">
+                            <i class="fa-solid fa-mug-hot"></i> Chocolatada (<span id="contador-choc-btn">0</span>)
+                        </button>
+                        <button onclick="toggleLista(true)" class="bg-cyan-400 text-black text-xs font-black px-5 py-3 rounded-xl uppercase shadow-[0_5px_15px_rgba(0,229,255,0.3)] hover:bg-white transition flex items-center gap-2">
+                            <i class="fa-solid fa-users"></i> Lista
+                        </button>
+                    </div>
                 </div>
 
                 <div class="glass p-3 mb-6 border-2 border-cyan-400/30 relative">
@@ -644,14 +696,18 @@ html{background:#050505!important}body{background:transparent!important}
                     <div id="reader"></div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4 mb-8 text-center">
-                    <div class="glass p-5 border-b-4 border-cyan-400 rounded-2xl">
-                        <span class="text-[10px] text-gray-400 uppercase font-black block tracking-widest mb-1">Mis Escaneos</span>
-                        <span id="contador-mi" class="text-4xl font-black text-cyan-400">0</span>
+                <div class="grid grid-cols-3 gap-3 mb-8 text-center">
+                    <div class="glass p-4 border-b-4 border-cyan-400 rounded-2xl">
+                        <span class="text-[9px] text-gray-400 uppercase font-black block tracking-widest mb-1">Mis Escaneos</span>
+                        <span id="contador-mi" class="text-3xl sm:text-4xl font-black text-cyan-400">0</span>
                     </div>
-                    <div class="glass p-5 border-b-4 border-green-500 rounded-2xl">
-                        <span class="text-[10px] text-gray-400 uppercase font-black block tracking-widest mb-1">Total Abordados</span>
-                        <span id="contador-glo" class="text-4xl font-black text-green-500">0</span>
+                    <div class="glass p-4 border-b-4 border-green-500 rounded-2xl">
+                        <span class="text-[9px] text-gray-400 uppercase font-black block tracking-widest mb-1">Total Abordados</span>
+                        <span id="contador-glo" class="text-3xl sm:text-4xl font-black text-green-500">0</span>
+                    </div>
+                    <div class="glass p-4 border-b-4 border-amber-400 rounded-2xl cursor-pointer hover:bg-white/5 transition" onclick="abrirChocolatada(true)">
+                        <span class="text-[9px] text-amber-300 uppercase font-black block tracking-widest mb-1">Chocolatada 1x</span>
+                        <span id="contador-choc" class="text-3xl sm:text-4xl font-black text-amber-400">0</span>
                     </div>
                 </div>
 
@@ -2721,6 +2777,10 @@ html{background:#050505!important}body{background:transparent!important}
         let refrescoListaPendiente = false;
         let fechaListenerLista = null;
 
+        let chocPasesHoy = [];
+        let chocHoyUnsub = null;
+        let _ultimasAsistencias = [];
+
         function iniciarListenersListaHoy() {
             const fechaHoy = getFechaID();
 
@@ -2738,6 +2798,17 @@ html{background:#050505!important}body{background:transparent!important}
             db.ref(`sistema/asistencias/${fechaHoy}`).on('value', () => {
                 actualizarListaMaestraEnVivo();
             });
+
+            if (chocHoyUnsub) { try { chocHoyUnsub(); } catch (_) {} }
+            chocHoyUnsub = fs.collection('chocolatada_pases').where('fecha', '==', fechaHoy).onSnapshot(sn => {
+                chocPasesHoy = sn.docs.map(d => d.data());
+                const entregados = chocPasesHoy.filter(x => x.entregado === true).length;
+                const elC = document.getElementById('contador-choc');
+                const elB = document.getElementById('contador-choc-btn');
+                if (elC) elC.textContent = entregados;
+                if (elB) elB.textContent = `${entregados}/${chocPasesHoy.length}`;
+                renderHistorial(_ultimasAsistencias);
+            }, () => {});
 
             actualizarListaMaestraEnVivo();
         }
@@ -2882,6 +2953,7 @@ html{background:#050505!important}body{background:transparent!important}
                         .filter(a => a && a.delegado === delegadoActivo)
                         .length;
 
+                _ultimasAsistencias = historyData;
                 renderMasterList(combined);
                 renderHistorial(historyData);
 
@@ -2927,8 +2999,22 @@ html{background:#050505!important}body{background:transparent!important}
             const liberarCamara = () => { setTimeout(() => { isScannerCooldown = false; document.getElementById('scanner-cooldown-overlay').style.display = 'none'; }, 2500); };
 
             if (String(text || '').startsWith('UNAC-CHOC-')) {
-                notificarFlash("PASE CHOCOLATADA", "warning", "Este QR no es asiento de bus · Es pase de Chocolatada Ventanilla");
-                if(soundOk.readyState) soundOk.play();
+                const parts = String(text).trim().split('-');
+                const dniChoc = parts[2] || '';
+                const fechaChoc = parts.slice(3).join('-') || getFechaID();
+                if (!/^\d{8}$/.test(dniChoc)) {
+                    notificarFlash("QR CHOCOLATADA INVÁLIDO", "error", "DNI no reconocido");
+                    if (soundError.readyState) soundError.play();
+                    return liberarCamara();
+                }
+                const resChoc = await entregarChocolatada(dniChoc, fechaChoc);
+                if (resChoc.ok) {
+                    if (soundOk.readyState) soundOk.play();
+                    notificarFlash("CHOCOLATADA ENTREGADA 🍫", "success", `${resChoc.nombre} · Escaneo único 1/1`);
+                } else {
+                    if (soundError.readyState) soundError.play();
+                    notificarFlash(resChoc.titulo, resChoc.tipo || "error", resChoc.detalle);
+                }
                 return liberarCamara();
             }
 
@@ -3041,9 +3127,24 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         function renderHistorial(lista) {
-            lista.sort((a,b) => b.hora.localeCompare(a.hora));
-            document.getElementById('historial-reciente').innerHTML = lista.length === 0 ? "<p class='text-center text-[10px] text-gray-600 py-4'>Sin abordajes...</p>" : 
-            lista.slice(0, 10).map(item => `<div class="history-item flex justify-between items-center mb-2 border-b border-white/5 pb-2"><div class="flex flex-col"><span class="font-bold text-white text-[9px] uppercase">${item.nombre}</span><span class="text-[7px] text-cyan-400 uppercase">Por: ${item.delegado}</span></div><span class="font-black text-green-500 text-[10px]">${item.hora}</span></div>`).join('');
+            const itemsBus = (lista || []).map(item => ({
+                nombre: item.nombre,
+                hora: item.hora || '',
+                delegado: item.delegado || '',
+                tipo: 'bus'
+            }));
+            const itemsChoc = (chocPasesHoy || [])
+                .filter(c => c.entregado === true)
+                .map(c => ({
+                    nombre: `${c.nombre} (🍫 CHOCOLATADA)`,
+                    hora: c.horaEntrega || '',
+                    delegado: c.delegadoEntrega || '',
+                    tipo: 'choc'
+                }));
+            const todos = [...itemsBus, ...itemsChoc];
+            todos.sort((a, b) => String(b.hora).localeCompare(String(a.hora)));
+            document.getElementById('historial-reciente').innerHTML = todos.length === 0 ? "<p class='text-center text-[10px] text-gray-600 py-4'>Sin escaneos...</p>" :
+            todos.slice(0, 15).map(item => `<div class="history-item flex justify-between items-center mb-2 border-b border-white/5 pb-2"><div class="flex flex-col"><span class="font-bold text-white text-[9px] uppercase">${escHtml(item.nombre)}</span><span class="text-[7px] ${item.tipo === 'choc' ? 'text-amber-300' : 'text-cyan-400'} uppercase">Por: ${escHtml(item.delegado)}</span></div><span class="font-black ${item.tipo === 'choc' ? 'text-amber-400' : 'text-green-500'} text-[10px]">${escHtml(item.hora)}</span></div>`).join('');
         }
 
         function cambiarFiltroLista() {
@@ -3590,21 +3691,131 @@ html{background:#050505!important}body{background:transparent!important}
         }
 
         /* =====================================================================
-           QR CHOCOLATADA VENTANILLA (config/chocolatada)
+           QR CHOCOLATADA VENTANILLA (config/chocolatada + chocolatada_pases)
            ===================================================================== */
-        const CHOC_AVISO_DEF = 'IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal cortesía de Movilidad UNAC para que disfrutes gratis de la Chocolatada Ventanilla.';
-        const CHOC_DET_DEF = 'Chocolatada Navideña Ventanilla 2026-B · Presenta este QR para disfrutar gratis de tu vaso de chocolatada y compartir navideño cortesía de Movilidad UNAC.';
+        const CHOC_AVISO_DEF = 'IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal cortesía de Movilidad UNAC para que disfrutes gratis de la Gran Chocolatada Ventanilla.';
+        const CHOC_DET_DEF = 'Gran Chocolatada Navideña Ventanilla 2026-B · Solicita tu pase QR aquí (solo cuando termine la cuenta regresiva) y preséntalo 1 sola vez al delegado para reclamar gratis.';
+        let chocPasesLista = [];
+        let chocPasesUnsub = null;
+
         function tienePermisoChocolatada() {
             return tienePermisoAdmin('reglas') || tienePermisoAdmin('comunicado') || tienePermisoAdmin('bus') || tienePermisoAdmin('controlTotal');
         }
-        async function abrirChocolatada() {
-            if (!tienePermisoChocolatada()) return denegarAcceso('No tienes acceso a QR Chocolatada.');
+        function escucharChocolatadaPases(fecha) {
+            const f = fecha || document.getElementById('choc-fecha')?.value || getFechaID();
+            if (chocPasesUnsub) { try { chocPasesUnsub(); } catch (_) {} }
+            chocPasesUnsub = fs.collection('chocolatada_pases').where('fecha', '==', f).onSnapshot(snap => {
+                chocPasesLista = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+                renderListaChocolatada();
+            }, err => {
+                const box = document.getElementById('lista-chocolatada-pases');
+                if (box) box.innerHTML = `<p class="text-[10px] text-red-400 text-center py-4">No se pudo leer la lista (${escHtml(err.code || err.message)}).</p>`;
+            });
+        }
+        function renderListaChocolatada() {
+            const box = document.getElementById('lista-chocolatada-pases');
+            if (!box) return;
+            const total = chocPasesLista.length;
+            const entregados = chocPasesLista.filter(x => x.entregado === true).length;
+            const pendientes = Math.max(0, total - entregados);
+            const sTot = document.getElementById('choc-stat-tot');
+            const sEnt = document.getElementById('choc-stat-ent');
+            const sPen = document.getElementById('choc-stat-pend');
+            if (sTot) sTot.textContent = total;
+            if (sEnt) sEnt.textContent = entregados;
+            if (sPen) sPen.textContent = pendientes;
+
+            const q = (document.getElementById('choc-buscar')?.value || '').trim().toLowerCase();
+            const flt = document.getElementById('choc-filtro')?.value || 'todos';
+            const filtrada = [...chocPasesLista]
+                .sort((a, b) => Number(!!a.entregado) - Number(!!b.entregado) || (ms(b.ts) || 0) - (ms(a.ts) || 0))
+                .filter(x => {
+                    if (flt === 'pendientes' && x.entregado === true) return false;
+                    if (flt === 'entregados' && x.entregado !== true) return false;
+                    if (!q) return true;
+                    return String(x.dni || '').includes(q)
+                        || String(x.nombre || '').toLowerCase().includes(q)
+                        || String(x.facultad || '').toLowerCase().includes(q)
+                        || String(x.codigo || '').toLowerCase().includes(q);
+                });
+
+            if (!filtrada.length) {
+                box.innerHTML = '<p class="text-[10px] text-gray-500 italic text-center py-4">No hay solicitudes de QR Chocolatada para esta fecha/filtro.</p>';
+                return;
+            }
+            box.innerHTML = filtrada.map(x => {
+                const ent = x.entregado === true;
+                return `
+                <div class="bg-white/5 border ${ent ? 'border-emerald-500/40' : 'border-amber-400/35'} p-3 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-2 text-left">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                            <span class="text-[9px] font-black px-2 py-0.5 rounded border ${ent ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500' : 'bg-amber-500/20 text-amber-300 border-amber-400'}">
+                                ${ent ? `✔ ESCANEADO (1/1) · ${escHtml(x.horaEntrega || '--:--')}` : '⏳ PENDIENTE DE ESCANEO'}
+                            </span>
+                            <span class="text-[9px] font-mono text-cyan-300 bg-black/50 px-1.5 py-0.5 rounded">${escHtml(x.facultad || 'UNAC')}</span>
+                        </div>
+                        <p class="text-[11px] font-black text-white uppercase truncate">${escHtml(x.nombre)}</p>
+                        <p class="text-[9px] font-mono text-gray-400">DNI ${escHtml(x.dni)} · CÓD ${escHtml(x.codigo || 'S/C')} · Solicitó: ${escHtml(x.horaSolicitud || hhmm(x.ts))}${ent && x.delegadoEntrega ? ` · Por: ${escHtml(x.delegadoEntrega)}` : ''}</p>
+                    </div>
+                    <div class="shrink-0">
+                        ${ent
+                            ? '<span class="text-[9px] font-black text-emerald-400 uppercase px-2.5 py-1.5 rounded-lg bg-emerald-950/50 border border-emerald-500/30 inline-block">Reclamado</span>'
+                            : `<button type="button" onclick="confirmarEntregaManualChoc('${escHtml(x.dni)}', '${escHtml(x.fecha)}')" class="bg-amber-400 hover:bg-amber-300 text-black font-black text-[9px] px-3 py-2 rounded-lg uppercase tracking-wider cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i>Escanear / Entregar</button>`
+                        }
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        async function entregarChocolatada(dni, fecha) {
+            const f = fecha || getFechaID();
+            const ref = fs.doc(`chocolatada_pases/${f}_${dni}`);
+            const horaAhora = new Date(Date.now() + serverTimeOffset).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' });
+            try {
+                const res = await fs.runTransaction(async tx => {
+                    const sn = await tx.get(ref);
+                    if (!sn.exists) return { ok: false, tipo: 'error', titulo: 'NO SOLICITÓ QR', detalle: `DNI ${dni} no solicitó pase de Chocolatada el ${fechaCorta(f)}` };
+                    const d = sn.data() || {};
+                    if (d.entregado === true) {
+                        return { ok: false, tipo: 'warning', titulo: 'YA RECLAMADO (1/1)', detalle: `${d.nombre || dni} ya fue escaneado a las ${d.horaEntrega || '--:--'} (solo 1 vez)` };
+                    }
+                    tx.update(ref, {
+                        entregado: true,
+                        horaEntrega: horaAhora,
+                        delegadoEntrega: delegadoActivo || ADMIN_DNI,
+                        tsEntrega: FVts()
+                    });
+                    return { ok: true, nombre: d.nombre || dni };
+                });
+                return res;
+            } catch (e) {
+                return { ok: false, tipo: 'error', titulo: 'ERROR AL ESCANEAR', detalle: (e && (e.code || e.message)) || 'No se pudo validar en Firebase' };
+            }
+        }
+        async function confirmarEntregaManualChoc(dni, fecha) {
+            const res = await entregarChocolatada(dni, fecha);
+            if (res.ok) {
+                if (soundOk.readyState) soundOk.play();
+                notificarFlash('CHOCOLATADA ENTREGADA 🍫', 'success', `${res.nombre} · Escaneo único 1/1`);
+            } else {
+                if (soundError.readyState) soundError.play();
+                notificarFlash(res.titulo, res.tipo || 'error', res.detalle);
+            }
+        }
+        async function abrirChocolatada(soloLista = false) {
+            const puedeConfig = tienePermisoChocolatada();
+            if (!soloLista && !puedeConfig) return denegarAcceso('No tienes acceso a configurar QR Chocolatada.');
             document.getElementById('modal-chocolatada').style.display = 'flex';
+            const cfgDetails = document.getElementById('choc-config-details');
+            if (cfgDetails) {
+                cfgDetails.style.display = puedeConfig ? 'block' : 'none';
+                cfgDetails.open = !soloLista && puedeConfig;
+            }
             try {
                 const sn = await fs.doc('config/chocolatada').get();
                 const d = sn.exists ? (sn.data() || {}) : {};
+                const fechaEv = d.fecha || getFechaID();
                 document.getElementById('choc-activo').checked = d.activo === true;
-                document.getElementById('choc-fecha').value = d.fecha || getFechaID();
+                document.getElementById('choc-fecha').value = fechaEv;
                 document.getElementById('choc-inicio').value = d.horaInicio || '15:00';
                 document.getElementById('choc-fin').value = d.horaFin || '';
                 document.getElementById('choc-lugar').value = d.lugar || 'Paradero Ventanilla · Movilidad UNAC';
@@ -3612,16 +3823,18 @@ html{background:#050505!important}body{background:transparent!important}
                 document.getElementById('choc-aviso').value = d.mensajeAviso || CHOC_AVISO_DEF;
                 const estEl = document.getElementById('choc-estado-admin');
                 if (d.activo) {
-                    estEl.textContent = `ACTIVO · ${fechaCorta(d.fecha || getFechaID())} desde ${d.horaInicio || '--:--'}`;
+                    estEl.textContent = `ACTIVO · ${fechaCorta(fechaEv)} desde ${d.horaInicio || '--:--'}`;
                     estEl.style.color = '#34d399';
                 } else {
                     estEl.textContent = 'DESACTIVADO PARA ESTUDIANTES';
                     estEl.style.color = '#9ca3af';
                 }
+                escucharChocolatadaPases(fechaEv);
             } catch (e) { errorFirebase('No se pudo cargar Chocolatada', e); }
         }
         function cerrarChocolatada() {
             document.getElementById('modal-chocolatada').style.display = 'none';
+            if (chocPasesUnsub) { try { chocPasesUnsub(); } catch (_) {} chocPasesUnsub = null; }
         }
         async function guardarChocolatada() {
             if (!tienePermisoChocolatada()) return denegarAcceso('No tienes acceso a QR Chocolatada.');
@@ -3644,9 +3857,9 @@ html{background:#050505!important}body{background:transparent!important}
                     por: delegadoActivo || ADMIN_DNI,
                     ts: FVts()
                 });
-                cerrarChocolatada();
                 notificarFlash(activo ? 'CHOCOLATADA ACTIVADA' : 'GUARDADO DESACTIVADO', activo ? 'success' : 'warning',
-                    activo ? `Cuenta regresiva hasta las ${horaInicio} (${fechaCorta(fecha)})` : 'Oculto en Ticket y Turno Tarde');
+                    activo ? `Cuenta regresiva hasta las ${horaInicio} (${fechaCorta(fecha)})` : 'Desactivado para solicitud');
+                escucharChocolatadaPases(fecha);
             } catch (e) { errorFirebase('No se pudo guardar QR Chocolatada', e); }
         }
         async function desactivarChocolatada() {
@@ -3663,8 +3876,8 @@ html{background:#050505!important}body{background:transparent!important}
                     por: delegadoActivo || ADMIN_DNI,
                     ts: FVts()
                 });
-                cerrarChocolatada();
-                notificarFlash('CHOCOLATADA DESACTIVADA', 'warning', 'Ya no aparece a los alumnos');
+                document.getElementById('choc-activo').checked = false;
+                notificarFlash('CHOCOLATADA DESACTIVADA', 'warning', 'Ya no permite nuevas solicitudes');
             } catch (e) { errorFirebase('No se pudo desactivar', e); }
         }
     </script>
