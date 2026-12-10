@@ -49,8 +49,9 @@
         .glass-panel { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(15px); border-radius: 40px; }
         .input-display { width: 100%; background: rgba(0,0,0,0.7); border: 1px solid rgba(0, 229, 255, 0.3); padding: 22px; border-radius: 20px; text-align: center; font-size: 32px; font-weight: 900; color: #fff; outline: none; letter-spacing: 10px; }
 
-        /* TICKET SIMPLE, PRÁCTICO Y DETALLADO CON COLOR DIARIO */
+        /* TICKET SIMPLE, PRÁCTICO Y DETALLADO CON COLOR DIARIO + AMBIENTACIÓN NAVIDAD */
         .ticket-simple {
+            position: relative;
             background: #ffffff;
             border-radius: 28px;
             overflow: hidden;
@@ -58,11 +59,66 @@
             box-shadow: 0 24px 60px rgba(0,0,0,0.85), 0 0 32px var(--ticket-glow);
         }
         .ticket-head {
+            position: relative;
             background: linear-gradient(160deg, #06080f 0%, var(--ticket-dark) 100%);
             color: #ffffff;
-            padding: 20px 22px 18px;
+            padding: 24px 22px 18px;
             text-align: center;
             border-bottom: 5px solid var(--ticket-color);
+            overflow: hidden;
+        }
+        .xmas-garland {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 10px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 12px;
+            background: rgba(0, 0, 0, 0.35);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+        }
+        .xmas-bulb {
+            width: 7px; height: 7px; border-radius: 9999px;
+            animation: xmasTwinkle 1.6s ease-in-out infinite alternate;
+        }
+        .xmas-bulb:nth-child(3n+1) { background: #ef4444; box-shadow: 0 0 8px #ef4444; animation-delay: 0s; }
+        .xmas-bulb:nth-child(3n+2) { background: #22c55e; box-shadow: 0 0 8px #22c55e; animation-delay: 0.45s; }
+        .xmas-bulb:nth-child(3n)   { background: #facc15; box-shadow: 0 0 8px #facc15; animation-delay: 0.9s; }
+        @keyframes xmasTwinkle {
+            0% { opacity: 0.45; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1.15); }
+        }
+        .xmas-flake {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.28);
+            font-size: 16px;
+            pointer-events: none;
+            user-select: none;
+        }
+        .xmas-snow-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .xmas-dot {
+            position: absolute;
+            top: -10px;
+            width: 5px;
+            height: 5px;
+            border-radius: 9999px;
+            background: var(--ticket-color);
+            opacity: 0.16;
+            animation: xmasFall 6.5s linear infinite;
+        }
+        @keyframes xmasFall {
+            0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+            20% { opacity: 0.22; }
+            80% { opacity: 0.18; }
+            100% { transform: translateY(520px) translateX(14px); opacity: 0; }
         }
         .ticket-color-pill {
             display: inline-block;
@@ -92,6 +148,17 @@
             padding: 12px 14px;
             text-align: left;
         }
+        #modal-choc-turno {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 5, 10, 0.92);
+            backdrop-filter: blur(16px);
+            z-index: 10050;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
 
         .hidden-section { display: none !important; }
         #globe-area { width: 100%; height: 200px; pointer-events: none; opacity: 0.8; }
@@ -102,7 +169,7 @@ html{background:#050505!important}body{background:transparent!important}
 #bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.35;pointer-events:none}
 .main-wrapper{background:radial-gradient(circle at 50% 50%,rgba(5,5,5,.10) 0%,rgba(5,5,5,.60) 100%)!important}
 </style>
-<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 
     <!-- HUD DE CARGA -->
@@ -121,10 +188,47 @@ html{background:#050505!important}body{background:transparent!important}
     <div id="blocking-overlay" style="border: 15px solid #ef4444;">
         <i id="block-icon" class="fa-solid fa-shield-halved text-7xl text-red-600 mb-6 animate-bounce"></i>
         <h2 id="block-title" class="text-3xl font-black text-white uppercase tracking-tighter">ACCESO DENEGADO</h2>
-        <div class="bg-black/50 border border-white/10 p-6 rounded-2xl max-w-sm mt-4 mb-8" id="block-reason-container">
+        <div class="bg-black/50 border border-white/10 p-6 rounded-2xl max-w-sm mt-4 mb-6" id="block-reason-container">
             <p id="block-reason" class="text-gray-300 text-xs font-bold uppercase tracking-widest leading-relaxed">Su sesión caducó o el delegado cerró el turno.</p>
         </div>
+        <div id="choc-block-banner" class="hidden-section max-w-sm w-full mb-5 px-4 py-3 rounded-2xl bg-amber-950/70 border border-amber-400/60 text-left">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <p class="text-[9px] font-black uppercase tracking-widest text-amber-300"><i class="fa-solid fa-mug-hot mr-1"></i> Chocolatada Ventanilla</p>
+                    <p id="choc-block-status" class="text-xs font-mono font-black text-white mt-0.5">Cargando...</p>
+                </div>
+                <button type="button" onclick="abrirModalChoc()" class="bg-amber-400 text-black font-black text-[10px] px-3.5 py-2 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer">Ver QR</button>
+            </div>
+        </div>
         <a href="ticket.html" class="bg-cyan-400 text-black font-black px-10 py-4 rounded-2xl text-xs uppercase tracking-widest shadow-xl hover:bg-white transition">Regresar al Portal</a>
+    </div>
+
+    <!-- MODAL QR CHOCOLATADA VENTANILLA -->
+    <div id="modal-choc-turno" onclick="if(event.target===this)cerrarModalChoc()">
+        <div class="w-full max-w-sm rounded-3xl border-2 border-amber-400/70 bg-gradient-to-b from-[#130f09] via-[#090b10] to-[#14090c] p-6 text-center shadow-2xl relative">
+            <button type="button" onclick="cerrarModalChoc()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 text-gray-300 hover:bg-white hover:text-black flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            <span class="inline-block text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-amber-400 text-black mb-2"><i class="fa-solid fa-mug-hot mr-1"></i> Chocolatada Ventanilla</span>
+            <h3 class="text-lg font-black uppercase italic text-white">Pase Digital Chocolatada</h3>
+            <p id="choc-m-detalle" class="text-[11px] text-gray-300 mt-1.5 leading-relaxed"></p>
+            <div class="flex flex-wrap justify-center gap-3 mt-3 text-[10px] font-mono text-amber-200">
+                <span><i class="fa-regular fa-calendar mr-1"></i><b id="choc-m-fecha">--/--/----</b></span>
+                <span><i class="fa-regular fa-clock mr-1"></i><b id="choc-m-hora">--:--</b></span>
+                <span><i class="fa-solid fa-location-dot mr-1"></i><b id="choc-m-lugar">UNAC</b></span>
+            </div>
+            <div id="choc-m-cd-box" class="mt-4 p-4 rounded-2xl bg-black/70 border border-amber-400/40">
+                <p class="text-[9px] font-black uppercase tracking-widest text-amber-300">Activación automática en</p>
+                <p id="choc-m-cd" class="font-mono text-3xl font-black text-white tracking-widest mt-1">00:00:00</p>
+            </div>
+            <div id="choc-m-qr-wrap" class="hidden-section mt-4 inline-block bg-white p-3 rounded-2xl border-4 border-amber-400">
+                <div id="choc-m-qr"></div>
+                <span class="block text-[9px] font-black text-black uppercase tracking-wider mt-1.5">PASE PERSONAL CHOCOLATADA</span>
+            </div>
+            <div id="choc-m-fin" class="hidden-section mt-4 p-3 rounded-xl bg-red-950/60 border border-red-500/50 text-xs font-black uppercase text-red-300">Horario de chocolatada finalizado</div>
+            <div class="mt-4 p-3 rounded-xl bg-red-950/80 border border-red-500/70 text-red-100 text-[10px] font-bold leading-relaxed text-left flex gap-2 items-start">
+                <i class="fa-solid fa-circle-exclamation text-red-400 text-sm mt-0.5"></i>
+                <span id="choc-m-aviso">IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal para que disfrutes gratis de la Chocolatada Ventanilla cortesía de Movilidad UNAC.</span>
+            </div>
+        </div>
     </div>
 
     <div class="main-wrapper">
@@ -151,31 +255,66 @@ html{background:#050505!important}body{background:transparent!important}
                         <p class="text-[10px] text-gray-400 tracking-[2px] uppercase mt-1 font-bold">Confirme su identidad oficial</p>
                     </div>
 
-                    <div class="mb-8 relative">
+                    <div class="mb-6 relative">
                         <input type="text" id="dniDisplay" class="input-display" placeholder="••••••••" readonly autocomplete="off" inputmode="none" onfocus="this.blur()">
                         <div class="absolute -top-3 right-4 bg-green-500 text-black text-[9px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-lg flex items-center gap-1">
                             <i class="fa-solid fa-check"></i> Autenticado
                         </div>
                     </div>
 
+                    <div id="navidad-step1-box" class="hidden-section mb-5 p-3.5 rounded-2xl border border-emerald-400/60 bg-gradient-to-r from-emerald-950/80 to-red-950/70 text-left">
+                        <p class="text-[10px] font-black uppercase tracking-wider text-amber-300"><i class="fa-solid fa-gifts mr-1"></i> Colaboración Navidad · <span id="nav-s1-rest">2/2</span></p>
+                        <p id="nav-s1-msg" class="text-[10.5px] text-gray-100 font-semibold mt-1 leading-relaxed">¡Gracias por tu colaboración! Al solicitar ahora canjeas 1 asiento gratis directo y NO necesitas escaneo.</p>
+                    </div>
+
                     <button id="btn-submit-action" onclick="enviar()" class="bg-cyan-400 text-black font-black p-5 rounded-2xl w-full uppercase tracking-widest hover:bg-white transition shadow-[0_0_20px_rgba(0,229,255,0.4)]">CARGANDO...</button>
                     <p id="diag-line" class="text-center text-[8px] text-gray-600 uppercase tracking-widest mt-4"></p>
                 </div>
+
+                <div id="choc-card-step1" class="hidden-section mt-4 p-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-950/70 to-red-950/60 text-left flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[9px] font-black uppercase tracking-widest text-amber-300"><i class="fa-solid fa-mug-hot mr-1"></i> Chocolatada Ventanilla</p>
+                        <p id="choc-s1-status" class="text-xs font-mono font-black text-white mt-0.5">Cargando...</p>
+                        <p class="text-[9px] text-red-200 font-bold mt-0.5">No es asiento · Pase gratis</p>
+                    </div>
+                    <button type="button" onclick="abrirModalChoc()" class="bg-amber-400 text-black font-black text-[10px] px-3.5 py-2.5 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer">Ver QR</button>
+                </div>
             </div>
 
-            <!-- PASO 2 : TICKET GENERADO (SIMPLE, PRÁCTICO Y DETALLADO POR COLOR DIARIO) -->
+            <!-- PASO 2 : TICKET GENERADO (SIMPLE, PRÁCTICO Y DETALLADO POR COLOR DIARIO + NAVIDAD) -->
             <div id="step-3" class="hidden-section w-full animate-fade-up text-center">
 
                 <div class="ticket-simple max-w-sm mx-auto pb-5">
+                    <div class="xmas-snow-layer" aria-hidden="true">
+                        <span class="xmas-dot" style="left:8%;animation-delay:0s;"></span>
+                        <span class="xmas-dot" style="left:22%;animation-delay:1.8s;"></span>
+                        <span class="xmas-dot" style="left:41%;animation-delay:0.9s;"></span>
+                        <span class="xmas-dot" style="left:63%;animation-delay:2.6s;"></span>
+                        <span class="xmas-dot" style="left:81%;animation-delay:1.2s;"></span>
+                        <span class="xmas-dot" style="left:92%;animation-delay:3.4s;"></span>
+                    </div>
 
                     <div class="ticket-head">
+                        <div class="xmas-garland" aria-hidden="true">
+                            <span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span>
+                            <span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span>
+                            <span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span>
+                        </div>
+                        <span class="xmas-flake" style="top:18px;left:14px;">❄</span>
+                        <span class="xmas-flake" style="top:18px;right:14px;">❄</span>
+                        <p class="text-[8.5px] tracking-[2.5px] font-black uppercase text-amber-300 mt-1 mb-0.5">🎄 EDICIÓN NAVIDAD 2026-B 🎄</p>
                         <h2 class="text-xl font-black uppercase tracking-widest font-['Montserrat']">Movilidad UNAC</h2>
                         <p class="text-[9px] tracking-[3px] mt-1 font-bold uppercase" style="color: var(--ticket-color);">PASE DIGITAL AUTORIZADO</p>
                         <span id="ticket-color-label" class="ticket-color-pill">COLOR DEL DÍA</span>
                     </div>
 
-                    <div class="px-6 pt-5">
+                    <div class="px-6 pt-5 relative z-10">
                         <p id="t-fecha" class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4"></p>
+
+                        <div id="navidad-ticket-ribbon" class="hidden-section mb-4 p-3 rounded-2xl bg-gradient-to-r from-emerald-50 to-amber-50 border-2 border-emerald-500 text-left">
+                            <p class="text-[9.5px] font-black uppercase tracking-wider text-emerald-800"><i class="fa-solid fa-gifts mr-1 text-red-600"></i> Beneficio Colaboración Navidad</p>
+                            <p id="nav-ticket-msg" class="text-[10px] font-semibold text-slate-700 mt-0.5 leading-snug">¡Gracias por tu apoyo! Asiento canjeado automáticamente; no requiere escaneo.</p>
+                        </div>
 
                         <div id="seat-icon-container" class="bg-green-100 border-2 border-green-500 text-green-700 px-6 py-3.5 rounded-2xl flex items-center justify-center gap-4 shadow-sm mb-5 mx-auto w-full max-w-[240px]">
                             <i id="seat-icon" class="fa-solid fa-chair text-3xl"></i>
@@ -220,16 +359,25 @@ html{background:#050505!important}body{background:transparent!important}
 
                         <div class="ticket-notice-simple">
                             <div class="flex gap-2.5 items-start">
-                                <i class="fa-solid fa-triangle-exclamation mt-0.5 text-sm" style="color: var(--ticket-dark);"></i>
+                                <i id="t-notice-icon" class="fa-solid fa-triangle-exclamation mt-0.5 text-sm" style="color: var(--ticket-dark);"></i>
                                 <p class="text-[9px] font-medium text-slate-800 leading-relaxed text-justify">
-                                    <span class="text-slate-950 font-black uppercase block mb-0.5 tracking-widest text-[9.5px]">Validación Obligatoria</span>
-                                    Este pase digital es personal e intransferible. Presenta este <strong class="text-slate-950">código QR al delegado en la puerta del bus</strong> para registrar tu abordaje.
+                                    <span id="t-notice-title" class="text-slate-950 font-black uppercase block mb-0.5 tracking-widest text-[9.5px]">Validación Obligatoria</span>
+                                    <span id="t-notice-body">Este pase digital es personal e intransferible. Presenta este <strong class="text-slate-950">código QR al delegado en la puerta del bus</strong> para registrar tu abordaje.</span>
                                 </p>
                             </div>
                         </div>
 
                         <div id="t-escaneo" class="hidden-section mt-4 p-3.5 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed" role="status"></div>
                     </div>
+                </div>
+
+                <div id="choc-card-step3" class="hidden-section max-w-sm mx-auto mt-5 p-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-950/75 to-red-950/65 text-left flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[9px] font-black uppercase tracking-widest text-amber-300"><i class="fa-solid fa-mug-hot mr-1"></i> Chocolatada Ventanilla</p>
+                        <p id="choc-s3-status" class="text-xs font-mono font-black text-white mt-0.5">Cargando...</p>
+                        <p class="text-[9px] text-red-200 font-bold mt-0.5">Este QR no es asiento · Pase gratis</p>
+                    </div>
+                    <button type="button" onclick="abrirModalChoc()" class="bg-amber-400 text-black font-black text-[10px] px-3.5 py-2.5 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer">Ver QR</button>
                 </div>
 
                 <button onclick="window.location.href='ticket.html'" class="mt-7 bg-white/5 border border-white/15 text-white font-black px-10 py-4 rounded-xl uppercase tracking-widest text-[10px] hover:bg-cyan-400 hover:text-black transition shadow-lg">Finalizar y Salir</button>
@@ -305,16 +453,19 @@ function aplicarColorDiarioTicket(fechaStr) {
 
 let cnt = 0;
 let T = null, ronda = null, baneado = null, enviando = false, enviada = false, resultado = null, verif = false, unsub = null, actual = '';
-let reglas = {}, mi = { sol: {}, ctl: null, prev: null }; // interruptores del admin y situación de hoy
+let reglas = {}, mi = { sol: {}, ctl: null, prev: null, nav: null, viaHoy: null }; // interruptores del admin y situación de hoy
+let chocolatada = null, chocQrKey = '', viaHoySub = null, viaHoyFecha = '';
 const dur = () => ((T.ventanaSeg || 120) + ((T.extraRonda && T.inicioRecepcion && T.extraRonda.toMillis() === T.inicioRecepcion.toMillis()) ? (T.extraSeg || 0) : 0)) * 1000;
 const fin = () => T.inicioRecepcion.toMillis() + dur();
 const activado = () => !(reglas.habilitado && reglas.habilitado[turno] === false);
 const suspendido = () => { const c = mi.ctl; return reglas.suspension !== false && !!c && c.bloquea === hoy() && c.perdonado !== true && !!mi.prev && !mi.prev.asis && mi.prev.emb; };
 const otraSolicitud = () => reglas.unaPorDia === false ? null : (Object.keys(mi.sol).find(t => t !== turno && mi.sol[t]) || null);
+const navidadDisponible = () => (turno === 'tarde1' || turno === 'tarde2') && !!mi.nav && mi.nav.activo !== false && (Number(mi.nav.usosUsados) || 0) < (Number(mi.nav.usosMax) || 2);
 const diaCorto = f => f.split('-').reverse().join('/');
 const kSol = () => `unac_sol_${T ? T.fecha : ''}_${turno}_${ronda}_${dni}`;
 const estEf = () => (!T ? 'cerrado' : (T.estado !== 'cerrado' && T.fecha !== hoy()) ? 'cerrado' : T.estado);
-const idDoc = () => `${T.fecha}_${turno}_${dni}`;
+const idDoc = () => `${(T && T.fecha) ? T.fecha : hoy()}_${turno}_${dni}`;
+const horaLimaAhora = () => new Date(Date.now() + off).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' });
 const swal = o => Swal.fire(Object.assign({ background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' }, o));
 
 function bloquear(titulo, icono, color, html, clave) {
@@ -325,12 +476,112 @@ function bloquear(titulo, icono, color, html, clave) {
 function liberar() { $('block').style.display = 'none'; actual = ''; }
 function setBtn(txt, on, cls) { const b = $('btn'); b.textContent = txt; b.disabled = !on; b.className = 'w-full p-5 rounded-2xl font-black uppercase tracking-widest text-xs ' + cls; }
 const GRIS = 'bg-gray-600 text-white cursor-not-allowed', CIAN = 'bg-cyan-600 text-white cursor-not-allowed', AMA = 'bg-yellow-400 text-black';
+const VERDE_NAV = 'bg-gradient-to-r from-emerald-500 to-green-600 text-white shadow-[0_0_24px_rgba(16,185,129,0.45)] cursor-pointer hover:brightness-110 transition';
+
+function pintarNavidadStep1(mostrar) {
+  const box = $('navidad-step1-box');
+  if (!box) return;
+  if (!mostrar || !mi.nav) { box.classList.add('hidden-section'); return; }
+  const max = Number(mi.nav.usosMax) || 2;
+  const used = Number(mi.nav.usosUsados) || 0;
+  const rest = Math.max(0, max - used);
+  $('nav-s1-rest').textContent = `${rest} / ${max} GRATIS`;
+  $('nav-s1-msg').textContent = `¡Muchas gracias por tu colaboración navideña! Tienes ${rest} asiento(s) gratis disponibles (2 PM / 6 PM). Al presionar el botón, tu asiento se canjea al instante y NO necesitas escaneo.`;
+  box.classList.remove('hidden-section');
+}
+
+function abrirModalChoc() {
+  const m = $('modal-choc-turno');
+  if (m) { m.style.display = 'flex'; renderChocolatadaTurno(); }
+}
+function cerrarModalChoc() {
+  const m = $('modal-choc-turno');
+  if (m) m.style.display = 'none';
+}
+
+function renderChocolatadaTurno() {
+  const ch = chocolatada;
+  const cards = [$('choc-card-step1'), $('choc-card-step3'), $('choc-block-banner')];
+  if (!ch || ch.activo !== true) {
+    cards.forEach(c => c && c.classList.add('hidden-section'));
+    cerrarModalChoc();
+    return;
+  }
+  cards.forEach(c => c && c.classList.remove('hidden-section'));
+  const fecha = ch.fecha || hoy();
+  const horaIni = ch.horaInicio || '15:00';
+  const horaFin = ch.horaFin || '';
+  const ahora = Date.now() + off;
+  const iniMs = Date.parse(`${fecha}T${horaIni}:00-05:00`);
+  const finMs = horaFin ? Date.parse(`${fecha}T${horaFin}:00-05:00`) : Infinity;
+
+  let statusTxt = '🎄 ¡QR ACTIVO AHORA!';
+  let cdFmt = '00:00:00';
+  let estadoChoc = 'activo';
+  if (!isNaN(iniMs) && ahora < iniMs) {
+    estadoChoc = 'espera';
+    const segs = Math.max(0, Math.floor((iniMs - ahora) / 1000));
+    const hh = String(Math.floor(segs / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((segs % 3600) / 60)).padStart(2, '0');
+    const ss = String(segs % 60).padStart(2, '0');
+    cdFmt = `${hh}:${mm}:${ss}`;
+    statusTxt = `⏳ Activa en ${cdFmt}`;
+  } else if (!isNaN(finMs) && finMs < Infinity && ahora > finMs) {
+    estadoChoc = 'fin';
+    statusTxt = '🔴 Finalizado';
+  }
+
+  if ($('choc-s1-status')) $('choc-s1-status').textContent = statusTxt;
+  if ($('choc-s3-status')) $('choc-s3-status').textContent = statusTxt;
+  if ($('choc-block-status')) $('choc-block-status').textContent = statusTxt;
+
+  $('choc-m-fecha').textContent = diaCorto(fecha);
+  $('choc-m-hora').textContent = horaFin ? `${horaIni} a ${horaFin}` : `Desde las ${horaIni}`;
+  $('choc-m-lugar').textContent = ch.lugar || 'Paradero Ventanilla · UNAC';
+  $('choc-m-detalle').textContent = ch.detalle || 'Disfruta gratis de tu vaso de chocolatada cortesía de Movilidad UNAC.';
+  $('choc-m-aviso').textContent = ch.mensajeAviso || 'IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal para que disfrutes gratis de la Chocolatada Ventanilla cortesía de Movilidad UNAC.';
+
+  if (estadoChoc === 'espera') {
+    $('choc-m-cd').textContent = cdFmt;
+    $('choc-m-cd-box').classList.remove('hidden-section');
+    $('choc-m-qr-wrap').classList.add('hidden-section');
+    $('choc-m-fin').classList.add('hidden-section');
+  } else if (estadoChoc === 'fin') {
+    $('choc-m-cd-box').classList.add('hidden-section');
+    $('choc-m-qr-wrap').classList.add('hidden-section');
+    $('choc-m-fin').classList.remove('hidden-section');
+  } else {
+    $('choc-m-cd-box').classList.add('hidden-section');
+    $('choc-m-fin').classList.add('hidden-section');
+    $('choc-m-qr-wrap').classList.remove('hidden-section');
+    const qrText = `UNAC-CHOC-${dni}-${fecha}`;
+    if (chocQrKey !== qrText) {
+      chocQrKey = qrText;
+      const qrEl = $('choc-m-qr');
+      if (qrEl) {
+        qrEl.innerHTML = '';
+        new QRCode(qrEl, { text: qrText, width: 155, height: 155, colorDark: '#050505', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+      }
+    }
+  }
+}
 
 function react() {
   if (!T && actual === '') { /* turno aún sin crear: se trata como cerrado */ }
   if (baneado) { const m = baneado.motivo ? '<br><br><b>Motivo:</b> ' + String(baneado.motivo).replace(/[<>&]/g, '') : ''; return bloquear('DNI BLOQUEADO', 'fa-user-slash', 'text-red-500', 'Tu DNI fue bloqueado por el administrador. No puedes solicitar ni recibir ticket.' + m, 'ban'); }
+  if (mi.viaHoy && $('step-3').classList.contains('hidden-section') && resultado === null && !verif) {
+    liberar();
+    resultado = 'gano';
+    verif = true;
+    db.doc('alumnos/' + dni).get().then(a => {
+      render(a.exists ? a.data() : {}, mi.viaHoy);
+    }).catch(() => render({}, mi.viaHoy));
+    return;
+  }
   if (!$('step-3').classList.contains('hidden-section') || resultado === 'perdio') return;
   const e = estEf();
+  const canNav = navidadDisponible();
+  pintarNavidadStep1(e === 'recepcionando' && canNav);
   if (e === 'cerrado') {
     const prog = T && T.progActiva === true && /^\d{2}:\d{2}$/.test(T.hora || '');
     return bloquear('TURNO CERRADO', 'fa-shield-halved', 'text-white', prog ? `El delegado activará este turno <b>automáticamente a las ${T.hora}</b>. Esta pantalla se actualiza sola.` : 'El delegado a cargo ha desactivado la emisión de tickets para este turno.', 'cerrado');
@@ -339,13 +590,16 @@ function react() {
   if (e === 'recepcionando') {
     const ya = enviada || S.getItem(kSol()) === 'true';
     const venc = T.inicioRecepcion && Date.now() + off > fin();
-    if (!ya && suspendido()) return bloquear('SUSPENDIDO HOY', 'fa-user-clock', 'text-red-500', `Tuviste ticket el <b>${diaCorto(mi.ctl.fecha)}</b> y no fuiste escaneado por el delegado. Hoy no puedes solicitar tickets.`, 'susp');
+    if (!ya && !canNav && suspendido()) return bloquear('SUSPENDIDO HOY', 'fa-user-clock', 'text-red-500', `Tuviste ticket el <b>${diaCorto(mi.ctl.fecha)}</b> y no fuiste escaneado por el delegado. Hoy no puedes solicitar tickets.`, 'susp');
     const otro = otraSolicitud();
-    if (!ya && otro) return bloquear('YA SOLICITASTE HOY', 'fa-paper-plane', 'text-yellow-400', `Tu solicitud de hoy es para <b>${TURNOS[otro][0]}</b>. Solo se permite una solicitud por día.`, 'otro');
+    if (!ya && !canNav && otro) return bloquear('YA SOLICITASTE HOY', 'fa-paper-plane', 'text-yellow-400', `Tu solicitud de hoy es para <b>${TURNOS[otro][0]}</b>. Solo se permite una solicitud por día.`, 'otro');
     if (ya) setBtn('SOLICITUD YA ENVIADA', false, GRIS);
     else if (!activado() || reglas.recepcion === false) setBtn('RECEPCIÓN PAUSADA POR EL ADMINISTRADOR', false, GRIS);
     else if (venc) setBtn('RECEPCIÓN FINALIZADA · ESPERANDO SORTEO', false, GRIS);
-    else setBtn('ENVIAR SOLICITUD DE CUPO', true, AMA);
+    else if (canNav) {
+      const rest = Math.max(0, (Number(mi.nav.usosMax) || 2) - (Number(mi.nav.usosUsados) || 0));
+      setBtn(`🎁 CANJEAR ASIENTO GRATIS (${rest}/2)`, true, VERDE_NAV);
+    } else setBtn('ENVIAR SOLICITUD DE CUPO', true, AMA);
   } else if (e === 'procesando') setBtn('SORTEO EN PROCESO...', false, CIAN);
   else if (e === 'sorteado') {
     setBtn('VERIFICANDO RESULTADOS...', false, CIAN + ' animate-pulse');
@@ -373,30 +627,60 @@ async function verificar() {
 
 function render(al, v) {
   S.setItem('auth_timestamp', Date.now());
-  aplicarColorDiarioTicket((T && T.fecha) ? T.fecha : hoy());
+  aplicarColorDiarioTicket((v && v.fecha) ? v.fecha : ((T && T.fecha) ? T.fecha : hoy()));
   const z = { timeZone: 'America/Lima' };
   $('t-fecha').textContent = new Date().toLocaleDateString('es-PE', { ...z, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase();
   $('t-nom').textContent = al.estudiante || v.nombre || 'Estudiante UNAC';
   $('t-dni').textContent = dni; $('t-cod').textContent = al.codigo || 'S/C';
-  $('t-hora').textContent = v.ts ? v.ts.toDate().toLocaleTimeString('es-PE', { ...z, hour: '2-digit', minute: '2-digit' }) : (v.hora || '--:--');
+  $('t-hora').textContent = (v.ts && typeof v.ts.toDate === 'function') ? v.ts.toDate().toLocaleTimeString('es-PE', { ...z, hour: '2-digit', minute: '2-digit' }) : (v.hora || '--:--');
   $('t-turno').textContent = nomTurno;
   const orden = Number(v.orden) || 0; $('seat').textContent = String(orden).padStart(2, '0');
-  if (orden > (Number(T.cupos) || 40)) {
+  const maxCupos = (T && Number(T.cupos)) ? Number(T.cupos) : 40;
+  if (orden > maxCupos) {
     $('seat-box').className = 'bg-amber-100 border-2 border-amber-500 text-amber-700 px-6 py-3.5 rounded-2xl flex items-center justify-center gap-4 mb-5 mx-auto w-full max-w-[240px]';
     $('seat-icon').className = 'fa-solid fa-person text-3xl'; $('seat-label').textContent = 'Viaja de pie · N°';
+  } else {
+    $('seat-box').className = 'bg-green-100 border-2 border-green-500 text-green-700 px-6 py-3.5 rounded-2xl flex items-center justify-center gap-4 shadow-sm mb-5 mx-auto w-full max-w-[240px]';
+    $('seat-icon').className = 'fa-solid fa-chair text-3xl'; $('seat-label').textContent = 'N° Asiento';
+  }
+  const rib = $('navidad-ticket-ribbon');
+  if (v && v.navidadCanje === true) {
+    if (rib) rib.classList.remove('hidden-section');
+    if (mi.nav && $('nav-ticket-msg')) {
+      const rest = Math.max(0, (Number(mi.nav.usosMax) || 2) - (Number(mi.nav.usosUsados) || 0));
+      $('nav-ticket-msg').textContent = rest > 0
+        ? `¡Muchas gracias por tu colaboración navideña! Asiento asegurado automáticamente sin escaneo. Te queda ${rest} asiento gratis disponible.`
+        : '¡Muchas gracias por tu colaboración navideña! Has completado el canje de tus 2 asientos gratis. No requiere escaneo.';
+    }
+    $('t-notice-icon').className = 'fa-solid fa-gifts mt-0.5 text-sm text-emerald-700';
+    $('t-notice-title').textContent = 'Beneficio Navidad Canjeado';
+    $('t-notice-body').innerHTML = 'Este pase navideño es personal e intransferible. Tu asiento ya fue descontado del cupo y <strong class="text-slate-950">NO necesitas escanear QR</strong> al abordar.';
+  } else {
+    if (rib) rib.classList.add('hidden-section');
+    $('t-notice-icon').className = 'fa-solid fa-triangle-exclamation mt-0.5 text-sm';
+    $('t-notice-title').textContent = 'Validación Obligatoria';
+    $('t-notice-body').innerHTML = 'Este pase digital es personal e intransferible. Presenta este <strong class="text-slate-950">código QR al delegado en la puerta del bus</strong> para registrar tu abordaje.';
   }
   $('qr').innerHTML = '';
   new QRCode($('qr'), { text: `UNAC-V-${dni}-${letra}-${v.orden}`, width: 170, height: 170, colorDark: '#050505', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
   $('load').style.display = 'none'; $('step-1').classList.add('hidden-section'); $('step-3').classList.remove('hidden-section');
   parar(); window.scrollTo({ top: 0 });
-  vigilarEscaneo();
+  vigilarEscaneo(v);
+  renderChocolatadaTurno();
 }
 
-// Aviso obligatorio en el ticket: se pone verde en cuanto el delegado lo escanea.
+// Aviso obligatorio en el ticket: se pone verde en cuanto el delegado lo escanea (o en verde inmediato si es Canje Navidad).
 let unsubEsc = null, avisado = false;
-function vigilarEscaneo() {
-  if (unsubEsc || !T) return;
-  const f = T.fecha;
+function vigilarEscaneo(v) {
+  if (v && v.navidadCanje === true) {
+    if (unsubEsc) { try { unsubEsc(); } catch (_) {} unsubEsc = null; }
+    const el = $('t-escaneo'); el.classList.remove('hidden-section');
+    el.className = 'mt-4 p-3.5 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed bg-emerald-100 border-emerald-500 text-emerald-800';
+    el.textContent = '🎄 ASIENTO NAVIDEÑO ASEGURADO · No requiere escaneo ni genera suspensión';
+    return;
+  }
+  if (unsubEsc) return;
+  const f = (v && v.fecha) ? v.fecha : (T ? T.fecha : hoy());
   unsubEsc = db.doc(`asistencias/${f}_${dni}`).onSnapshot(sn => {
     const el = $('t-escaneo'); el.classList.remove('hidden-section');
     if (sn.exists) { el.className = 'mt-4 p-3.5 rounded-xl border-2 text-[10px] font-black uppercase leading-relaxed bg-green-100 border-green-500 text-green-800'; el.textContent = '✔ Abordaje verificado por el delegado'; return; }
@@ -407,9 +691,22 @@ function vigilarEscaneo() {
   }, () => {});
 }
 
+function escucharViaHoy(f) {
+  if (!f || viaHoyFecha === f) return;
+  viaHoyFecha = f;
+  if (viaHoySub) { try { viaHoySub(); } catch (_) {} }
+  viaHoySub = db.doc(`viajes/${f}_${turno}_${dni}`).onSnapshot(sn => {
+    mi.viaHoy = sn.exists ? sn.data() : null;
+    if (T) react();
+  }, () => {});
+}
+
 function escucharMiDia() {
   const f = hoy(), refrescar = () => { if (T) react(); };
   db.doc('config/reglas').onSnapshot(sn => { reglas = sn.exists ? sn.data() : {}; refrescar(); }, () => {});
+  db.doc('config/chocolatada').onSnapshot(sn => { chocolatada = sn.exists ? sn.data() : null; renderChocolatadaTurno(); }, () => {});
+  db.doc('navidad_beneficios/' + dni).onSnapshot(sn => { mi.nav = sn.exists ? sn.data() : null; refrescar(); }, () => {});
+  escucharViaHoy(f);
   Object.keys(TURNOS).filter(t => t !== turno).forEach(t => db.doc(`solicitudes/${f}_${t}_${dni}`).onSnapshot(sn => { mi.sol[t] = sn.exists; refrescar(); }, () => {}));
   db.doc('control/' + dni).onSnapshot(sn => {
     const c = mi.ctl = sn.exists ? sn.data() : null; mi.prev = null;
@@ -424,10 +721,101 @@ function exito(ya) {
     html: 'Tu solicitud quedó registrada y participas en el sorteo oficial. Vuelve al portal para ver tu resultado cuando se publique.' }).then(() => location.replace('ticket.html'));
 }
 
+async function canjearAsientoNavidad() {
+  enviando = true; $('l-msg').textContent = 'CANJEANDO ASIENTO NAVIDEÑO...'; $('load').style.display = 'flex';
+  try {
+    const banSnap = await db.doc('baneados/' + dni).get();
+    if (banSnap.exists) {
+      baneado = banSnap.data(); $('load').style.display = 'none';
+      return react();
+    }
+    const turnoRef = db.doc('turnos/' + turno);
+    const navRef = db.doc('navidad_beneficios/' + dni);
+    const aluRef = db.doc('alumnos/' + dni);
+    const res = await db.runTransaction(async tx => {
+      const tSnap = await tx.get(turnoRef);
+      const navSnap = await tx.get(navRef);
+      const aluSnap = await tx.get(aluRef);
+      if (!tSnap.exists) throw { code: 'turno-cerrado' };
+      const t = tSnap.data();
+      if (t.estado !== 'recepcionando' || !t.fecha) throw { code: 'turno-cerrado' };
+      const viajeRef = db.doc(`viajes/${t.fecha}_${turno}_${dni}`);
+      const viajeSnap = await tx.get(viajeRef);
+      if (!aluSnap.exists) throw { code: 'sin-padron' };
+      const al = aluSnap.data();
+      if (viajeSnap.exists) return { already: true, al, viaje: viajeSnap.data(), nav: navSnap.exists ? navSnap.data() : null };
+      if (!navSnap.exists) throw { code: 'sin-beneficio' };
+      const nav = navSnap.data();
+      const maxUsos = Number(nav.usosMax) || 2;
+      const prevUsados = Number(nav.usosUsados) || 0;
+      if (nav.activo === false || prevUsados >= maxUsos) throw { code: 'sin-usos' };
+      const prevCount = (t.canjesHoyFecha === t.fecha && typeof t.canjesHoyCount === 'number') ? t.canjesHoyCount : 0;
+      const newCount = prevCount + 1;
+      const maxCupos = Number(t.cupos) || 40;
+      if (newCount > maxCupos) throw { code: 'cupos-llenos' };
+      const horaAhora = horaLimaAhora();
+      const prevCanjes = Array.isArray(nav.canjes) ? nav.canjes.slice() : [];
+      const newUsados = prevUsados + 1;
+      const viajeDoc = {
+        dni,
+        fecha: t.fecha,
+        turno,
+        nombre: String(al.estudiante || ''),
+        facultad: String(al.facultad || ''),
+        orden: newCount,
+        hora: horaAhora,
+        navidadCanje: true,
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      tx.update(turnoRef, { canjesHoyFecha: t.fecha, canjesHoyCount: newCount });
+      tx.set(viajeRef, viajeDoc);
+      tx.update(navRef, {
+        usosUsados: newUsados,
+        canjes: [...prevCanjes, { fecha: t.fecha, turno, hora: horaAhora, orden: newCount }],
+        ultimoCanjeFecha: t.fecha,
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      return { already: false, al, viaje: { ...viajeDoc, ts: null }, newUsados, maxUsos };
+    });
+
+    if (res.al && res.viaje) {
+      mi.viaHoy = res.viaje;
+      if (!res.already) {
+        mi.nav = Object.assign({}, mi.nav || {}, { usosUsados: res.newUsados, usosMax: res.maxUsos });
+      }
+      resultado = 'gano';
+      verif = true;
+      render(res.al, res.viaje);
+      if (!res.already) {
+        const rest = Math.max(0, res.maxUsos - res.newUsados);
+        swal({
+          title: '🎄 ¡ASIENTO NAVIDEÑO CANJEADO!',
+          icon: 'success',
+          html: `<p class="text-sm text-gray-200 leading-relaxed">¡Muchas gracias por tu colaboración navideña!<br>Se te asignó el <b>Asiento N° ${String(res.viaje.orden).padStart(2, '0')}</b> en <b>${nomTurno}</b>.<br><br><b class="text-emerald-400">NO necesitas escaneo en el bus.</b><br>Beneficios restantes: <b>${rest} / ${res.maxUsos}</b>.</p>`,
+          confirmButtonText: 'VER MI TICKET'
+        });
+      }
+    }
+  } catch (e) {
+    $('load').style.display = 'none';
+    const c = e && e.code;
+    if (c === 'sin-padron') swal({ title: 'No encontrado', text: 'No estás registrado en el padrón actual de alumnos.', icon: 'error' });
+    else if (c === 'cupos-llenos') swal({ title: 'Cupos completos', text: 'Todos los asientos de este turno ya fueron ocupados.', icon: 'warning' });
+    else if (c === 'sin-usos' || c === 'sin-beneficio') swal({ title: 'Beneficio agotado', text: 'Ya utilizaste tus 2 asientos navideños o el beneficio fue desactivado.', icon: 'info' });
+    else if (c === 'turno-cerrado') swal({ title: 'Recepción cerrada', text: 'Este turno ya no está abierto para canje.', icon: 'info' });
+    else if (c === 'permission-denied') swal({ title: 'No se pudo completar el canje', text: 'Verifica que las Reglas v6 estén publicadas en Firebase Console o inténtalo nuevamente.', icon: 'error' });
+    else swal({ title: 'Error de conexión', text: 'No se pudo completar el canje (' + ((e && (e.code || e.message)) || 'desconocido') + '). Inténtalo de nuevo.', icon: 'warning' });
+  } finally {
+    enviando = false;
+    react();
+  }
+}
+
 async function enviar() {
   if (enviando) return;
   if (estEf() === 'sorteado') return verificar();
   if (estEf() !== 'recepcionando') return swal({ title: 'Recepción cerrada', text: 'Este turno ya no recibe solicitudes.', icon: 'info' });
+  if (navidadDisponible() && activado() && reglas.recepcion !== false) return canjearAsientoNavidad();
   enviando = true; $('l-msg').textContent = 'ENVIANDO SOLICITUD...'; $('load').style.display = 'flex';
   try {
     const a = await db.doc('alumnos/' + dni).get();
@@ -468,6 +856,7 @@ function suscribir() {
   if (unsub) return;
   unsub = db.doc('turnos/' + turno).onSnapshot(sn => {
     T = sn.exists ? sn.data() : null;
+    if (T && T.fecha) escucharViaHoy(T.fecha);
     const r = T && T.inicioRecepcion ? T.inicioRecepcion.toMillis() : 0;
     if (ronda !== null && r !== ronda) { enviada = false; resultado = null; verif = false; if (actual === 'res') liberar(); }
     ronda = r; react();
@@ -552,6 +941,7 @@ function initThree() {
     if (expirada()) return;
     intentarAperturaProgramada(); leerContador();
     pintar();
+    renderChocolatadaTurno();
     if (T && estEf() === 'recepcionando' && T.inicioRecepcion && !enviada && Date.now() + off > fin()) react();
   }, 1000);
 })();
