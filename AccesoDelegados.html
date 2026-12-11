@@ -321,6 +321,59 @@ html{background:#050505!important}body{background:transparent!important}
                 </div>
             </div>
 
+            <!-- SORTEO EXCLUSIVO SOLO ENTRE COLABORADORES -->
+            <div id="nav-sorteo-box" class="bg-gradient-to-br from-emerald-950/75 via-black/70 to-amber-950/60 border border-amber-400/50 rounded-2xl p-3.5 mb-4 text-left">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-dice"></i> Sorteo Solo Colaboradores
+                        </h3>
+                        <p id="nav-sorteo-pool-info" class="text-[9px] text-gray-300 font-bold mt-0.5">Participan únicamente quienes colaboraron (58 registrados)</p>
+                    </div>
+                    <button type="button" onclick="togglePanelSorteoNavidad()" id="btn-toggle-nav-sorteo" class="text-[9px] font-black uppercase px-2.5 py-1 rounded-lg bg-white/10 text-amber-200 hover:bg-white/20 transition">
+                        Ocultar
+                    </button>
+                </div>
+
+                <div id="nav-sorteo-body">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-2.5">
+                        <input type="text" id="nav-sorteo-premio" maxlength="60" placeholder="Premio o motivo (Ej: Canasta Navideña, Premio 1...)" style="margin-bottom:0;padding:9px 11px;font-size:11px;text-align:left" class="sm:col-span-6">
+                        <select id="nav-sorteo-cant" style="background:rgba(0,0,0,0.65);border:1px solid rgba(251,191,36,0.45);color:#fff;padding:9px 10px;border-radius:12px;font-size:11px;font-weight:800;outline:none;" class="sm:col-span-3">
+                            <option value="1">1 ganador</option>
+                            <option value="2">2 ganadores</option>
+                            <option value="3">3 ganadores</option>
+                            <option value="5">5 ganadores</option>
+                            <option value="10">10 ganadores</option>
+                        </select>
+                        <button type="button" id="btn-ejecutar-sorteo-nav" onclick="ejecutarSorteoSoloColaboradores()" class="sm:col-span-3 bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-110 text-black font-black py-2.5 px-3 rounded-xl text-[10px] uppercase tracking-wider shadow-lg transition cursor-pointer">
+                            <i class="fa-solid fa-shuffle mr-1"></i> Sortear
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-[10px]">
+                        <label class="inline-flex items-center gap-1.5 text-emerald-200 font-bold cursor-pointer select-none">
+                            <input type="checkbox" id="nav-sorteo-no-rep" checked onchange="actualizarInfoPoolNavidad()" class="accent-amber-400">
+                            No repetir ganadores anteriores
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="copiarGanadoresNavidad()" id="btn-copiar-nav-gan" class="hidden text-[9px] font-black uppercase bg-cyan-900/50 text-cyan-300 border border-cyan-500/40 px-2.5 py-1 rounded-lg hover:bg-cyan-500 hover:text-black transition">
+                                <i class="fa-solid fa-copy mr-1"></i> Copiar lista
+                            </button>
+                            <button type="button" onclick="limpiarGanadoresNavidad()" id="btn-limpiar-nav-gan" class="hidden text-[9px] font-black uppercase bg-red-900/40 text-red-300 border border-red-500/40 px-2.5 py-1 rounded-lg hover:bg-red-600 hover:text-white transition">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Nuevo sorteo
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="nav-sorteo-anim" class="hidden bg-black/80 border border-amber-400/60 rounded-xl p-3 text-center mb-2.5">
+                        <span class="text-[8px] font-black uppercase tracking-widest text-amber-300 block mb-1">Sorteando solo entre colaboradores...</span>
+                        <p id="nav-sorteo-ruleta" class="text-sm font-black uppercase text-white tracking-wide truncate">---</p>
+                    </div>
+
+                    <div id="nav-sorteo-ganadores" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
             <div class="flex flex-wrap gap-2 items-center justify-between mb-3">
                 <input type="text" id="nav-buscar" placeholder="Buscar por DNI, nombre o facultad..." oninput="renderListaNavidad()" style="margin-bottom:0;padding:10px 12px;font-size:12px;text-align:left;flex:1;min-width:180px">
                 <select id="nav-filtro" onchange="renderListaNavidad()" style="background:rgba(0,0,0,0.65);border:1px solid rgba(16,185,129,0.4);color:#fff;padding:10px;border-radius:12px;font-size:11px;font-weight:800;outline:none;">
@@ -3773,14 +3826,17 @@ html{background:#050505!important}body{background:transparent!important}
             }
             document.getElementById('modal-navidad').style.display = 'flex';
             sincronizarNavidadFaltantes(false).catch(() => {});
+            renderGanadoresNavidad();
             if (!navidadUnsub) {
                 navidadUnsub = fs.collection('navidad_beneficios').onSnapshot(snap => {
                     navidadDocs = {};
                     snap.forEach(d => { navidadDocs[d.id] = d.data(); });
                     renderListaNavidad();
+                    actualizarInfoPoolNavidad();
                 }, e => errorFirebase('No se pudo leer Colaboración Navidad', e));
             } else {
                 renderListaNavidad();
+                actualizarInfoPoolNavidad();
             }
         }
         function cerrarNavidad() {
@@ -3914,6 +3970,210 @@ html{background:#050505!important}body{background:transparent!important}
                 });
                 notificarFlash(nuevoEstado ? 'BENEFICIO ACTIVADO' : 'BENEFICIO PAUSADO', nuevoEstado ? 'success' : 'warning', dni);
             } catch (e) { errorFirebase('No se pudo actualizar estado', e); }
+        }
+
+        /* =====================================================================
+           SORTEO EXCLUSIVO SOLO CON COLABORADORES DE NAVIDAD
+           ===================================================================== */
+        const NAV_SORTEO_STORAGE = 'unac_nav_sorteo_ganadores_v1';
+        let navSorteoGanadores = [];
+        try { navSorteoGanadores = JSON.parse(localStorage.getItem(NAV_SORTEO_STORAGE) || '[]'); if (!Array.isArray(navSorteoGanadores)) navSorteoGanadores = []; } catch (_) { navSorteoGanadores = []; }
+        let _navSorteoCorriendo = false;
+
+        function guardarSorteoGanadoresNav() {
+            try { localStorage.setItem(NAV_SORTEO_STORAGE, JSON.stringify(navSorteoGanadores)); } catch (_) {}
+        }
+        function obtenerColaboradoresActivos() {
+            const porDni = {};
+            NAV_COLABORADORES.forEach(c => {
+                porDni[c.dni] = { dni: c.dni, nombre: c.nombre, codigo: c.codigo || '', facultad: c.facultad || 'UNAC', activo: true };
+            });
+            Object.values(navidadDocs || {}).forEach(x => {
+                if (!x || !x.dni) return;
+                const d = String(x.dni);
+                porDni[d] = {
+                    dni: d,
+                    nombre: String(x.nombre || (porDni[d] && porDni[d].nombre) || 'Colaborador'),
+                    codigo: String(x.codigo || (porDni[d] && porDni[d].codigo) || ''),
+                    facultad: String(x.facultad || (porDni[d] && porDni[d].facultad) || 'UNAC'),
+                    activo: x.activo !== false
+                };
+            });
+            return Object.values(porDni).filter(c => c.activo !== false);
+        }
+        function randomCryptoInt(max) {
+            if (max <= 1) return 0;
+            if (window.crypto && window.crypto.getRandomValues) {
+                const limit = Math.floor(0x100000000 / max) * max;
+                const buf = new Uint32Array(1);
+                let x = 0;
+                do {
+                    window.crypto.getRandomValues(buf);
+                    x = buf[0];
+                } while (x >= limit);
+                return x % max;
+            }
+            return Math.floor(Math.random() * max);
+        }
+        function togglePanelSorteoNavidad() {
+            const body = document.getElementById('nav-sorteo-body');
+            const btn = document.getElementById('btn-toggle-nav-sorteo');
+            if (!body || !btn) return;
+            const oculto = body.classList.toggle('hidden');
+            btn.textContent = oculto ? 'Abrir sorteo' : 'Ocultar';
+        }
+        function actualizarInfoPoolNavidad() {
+            const info = document.getElementById('nav-sorteo-pool-info');
+            if (!info) return;
+            const activos = obtenerColaboradoresActivos();
+            const noRep = document.getElementById('nav-sorteo-no-rep')?.checked !== false;
+            const dnisGan = new Set(navSorteoGanadores.map(g => g.dni));
+            const elegibles = noRep ? activos.filter(c => !dnisGan.has(c.dni)) : activos;
+            info.textContent = `Participan solo colaboradores (${activos.length} activos · ${elegibles.length} elegibles · ${navSorteoGanadores.length} ganador(es))`;
+        }
+        function renderGanadoresNavidad() {
+            actualizarInfoPoolNavidad();
+            const box = document.getElementById('nav-sorteo-ganadores');
+            const btnCop = document.getElementById('btn-copiar-nav-gan');
+            const btnLim = document.getElementById('btn-limpiar-nav-gan');
+            if (btnCop) btnCop.classList.toggle('hidden', navSorteoGanadores.length === 0);
+            if (btnLim) btnLim.classList.toggle('hidden', navSorteoGanadores.length === 0);
+            if (!box) return;
+            if (!navSorteoGanadores.length) {
+                box.innerHTML = '<p class="text-[10px] text-gray-400 italic text-center py-2">Aún no se realiza un sorteo entre colaboradores.</p>';
+                return;
+            }
+            box.innerHTML = navSorteoGanadores.map((g, i) => `
+                <div class="bg-black/55 border border-amber-400/40 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                            <span class="text-[9px] font-black px-2 py-0.5 rounded bg-amber-400 text-black">🏆 #${navSorteoGanadores.length - i}</span>
+                            ${g.premio ? `<span class="text-[9px] font-black px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${escHtml(g.premio)}</span>` : ''}
+                            <span class="text-[9px] font-mono text-cyan-300">${escHtml(g.facultad || 'UNAC')}</span>
+                        </div>
+                        <p class="text-[11px] font-black text-white uppercase truncate">${escHtml(g.nombre)}</p>
+                        <p class="text-[9px] font-mono text-gray-400">DNI ${escHtml(g.dni)}${g.codigo ? ' · CÓD ' + escHtml(g.codigo) : ''} · ${escHtml(g.hora || '')}</p>
+                    </div>
+                    <button type="button" onclick="quitarGanadorNavidad('${escHtml(g.uid)}')" class="text-gray-400 hover:text-red-400 text-xs px-2 py-1 shrink-0" title="Quitar ganador">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+        function quitarGanadorNavidad(uid) {
+            navSorteoGanadores = navSorteoGanadores.filter(g => g.uid !== uid);
+            guardarSorteoGanadoresNav();
+            renderGanadoresNavidad();
+        }
+        async function ejecutarSorteoSoloColaboradores() {
+            if (!tienePermisoAdmin('controlTotal') && !tienePermisoAdmin('reglas')) {
+                return denegarAcceso('Requiere Control Total o Reglas para sortear colaboradores.');
+            }
+            if (_navSorteoCorriendo) return;
+            const activos = obtenerColaboradoresActivos();
+            const noRep = document.getElementById('nav-sorteo-no-rep')?.checked !== false;
+            const dnisGan = new Set(navSorteoGanadores.map(g => g.dni));
+            const elegibles = (noRep ? activos.filter(c => !dnisGan.has(c.dni)) : activos).slice();
+            if (!elegibles.length) {
+                const r = await Swal.fire({
+                    title: 'Sin colaboradores elegibles',
+                    text: 'Todos los colaboradores activos ya ganaron en esta ronda. ¿Deseas iniciar un nuevo sorteo desde cero?',
+                    icon: 'info', showCancelButton: true, confirmButtonColor: '#f59e0b', confirmButtonText: 'Sí, nuevo sorteo', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
+                });
+                if (r.isConfirmed) {
+                    navSorteoGanadores = [];
+                    guardarSorteoGanadoresNav();
+                    renderGanadoresNavidad();
+                }
+                return;
+            }
+            const cantSel = Math.max(1, parseInt(document.getElementById('nav-sorteo-cant')?.value || '1', 10) || 1);
+            const cantFinal = Math.min(cantSel, elegibles.length);
+            const premio = (document.getElementById('nav-sorteo-premio')?.value || '').trim();
+            const btn = document.getElementById('btn-ejecutar-sorteo-nav');
+            const animBox = document.getElementById('nav-sorteo-anim');
+            const ruleta = document.getElementById('nav-sorteo-ruleta');
+
+            _navSorteoCorriendo = true;
+            if (btn) btn.disabled = true;
+            if (animBox) animBox.classList.remove('hidden');
+
+            try {
+                for (let step = 0; step < 18; step++) {
+                    const muestra = elegibles[randomCryptoInt(elegibles.length)];
+                    if (ruleta) ruleta.textContent = `${muestra.nombre} (${muestra.dni})`;
+                    await new Promise(res => setTimeout(res, 75 + step * 5));
+                }
+
+                for (let i = elegibles.length - 1; i > 0; i--) {
+                    const j = randomCryptoInt(i + 1);
+                    const tmp = elegibles[i];
+                    elegibles[i] = elegibles[j];
+                    elegibles[j] = tmp;
+                }
+                const ganadores = elegibles.slice(0, cantFinal);
+                const horaNow = new Date().toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' });
+                const nuevos = ganadores.map((w, idx) => ({
+                    uid: `${w.dni}_${Date.now()}_${idx}`,
+                    dni: w.dni,
+                    nombre: w.nombre,
+                    codigo: w.codigo || '',
+                    facultad: w.facultad || 'UNAC',
+                    premio,
+                    hora: horaNow
+                }));
+                navSorteoGanadores = [...nuevos, ...navSorteoGanadores];
+                guardarSorteoGanadoresNav();
+                renderGanadoresNavidad();
+
+                if (ruleta) ruleta.textContent = ganadores.map(w => w.nombre).join(' · ');
+                const htmlList = ganadores.map((w, idx) => `
+                    <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(251,191,36,0.45);border-radius:12px;padding:10px;margin-top:8px;text-align:left">
+                        <div style="font-size:10px;font-weight:900;color:#fde047;text-transform:uppercase">${cantFinal > 1 ? `GANADOR #${idx + 1}` : 'GANADOR DEL SORTEO'}${premio ? ' · ' + escHtml(premio) : ''}</div>
+                        <div style="font-size:14px;font-weight:900;color:#fff;text-transform:uppercase;margin-top:2px">${escHtml(w.nombre)}</div>
+                        <div style="font-size:11px;font-family:monospace;color:#93c5fd;margin-top:2px">DNI ${escHtml(w.dni)} · ${escHtml(w.facultad || 'UNAC')}${w.codigo ? ' · CÓD ' + escHtml(w.codigo) : ''}</div>
+                    </div>`).join('');
+                await Swal.fire({
+                    title: cantFinal > 1 ? `🎉 ¡${cantFinal} Colaboradores Ganadores!` : '🎉 ¡Colaborador Ganador!',
+                    html: `<p style="font-size:12px;color:#cbd5e1">Sorteado exclusivamente entre los ${elegibles.length} colaboradores elegibles:</p>${htmlList}`,
+                    icon: 'success',
+                    confirmButtonColor: '#f59e0b',
+                    confirmButtonText: 'EXCELENTE',
+                    background: '#111',
+                    color: '#fff'
+                });
+            } finally {
+                _navSorteoCorriendo = false;
+                if (btn) btn.disabled = false;
+                if (animBox) setTimeout(() => animBox.classList.add('hidden'), 1800);
+            }
+        }
+        async function copiarGanadoresNavidad() {
+            if (!navSorteoGanadores.length) return;
+            const ordenados = [...navSorteoGanadores].reverse();
+            const txt = '🎄 *GANADORES SORTEO DE COLABORADORES NAVIDAD UNAC* 🎁\n\n'
+                + ordenados.map((g, i) => `${i + 1}. *${g.nombre}* (DNI ${g.dni} · ${g.facultad || 'UNAC'})${g.premio ? ` — 🏆 ${g.premio}` : ''}`).join('\n');
+            try {
+                await navigator.clipboard.writeText(txt);
+            } catch (_) {
+                const ta = document.createElement('textarea');
+                ta.value = txt; document.body.appendChild(ta); ta.select();
+                document.execCommand('copy'); document.body.removeChild(ta);
+            }
+            notificarFlash('LISTA COPIADA', 'success', `${ordenados.length} ganador(es) listos para pegar`);
+        }
+        async function limpiarGanadoresNavidad() {
+            if (!navSorteoGanadores.length) return;
+            const r = await Swal.fire({
+                title: '¿Iniciar nuevo sorteo?',
+                text: 'Se limpiará la lista actual de ganadores para volver a sortear con todos los colaboradores.',
+                icon: 'question', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Sí, limpiar', cancelButtonText: 'Cancelar', background: '#111', color: '#fff'
+            });
+            if (!r.isConfirmed) return;
+            navSorteoGanadores = [];
+            guardarSorteoGanadoresNav();
+            renderGanadoresNavidad();
+            notificarFlash('NUEVO SORTEO LISTO', 'success', 'Todos los colaboradores vuelven a participar');
         }
 
         /* =====================================================================
