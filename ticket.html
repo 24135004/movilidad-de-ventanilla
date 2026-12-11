@@ -297,15 +297,15 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     <div id="nav-horarios-live" class="mt-3 flex flex-wrap gap-2 text-[10px] font-mono"></div>
                 </div>
 
-                <!-- GRAN CHOCOLATADA VENTANILLA (Siempre visible en Paso 2: Cuenta regresiva + Solicitud QR 1x) -->
+                <!-- GRAN CHOCOLATADA VENTANILLA (Siempre visible en Paso 2: Cuenta regresiva + Solicitud QR 1x; PREMIUM VIP para colaboradores) -->
                 <div id="chocolatada-box" class="p-5 rounded-[28px] mb-6 border border-amber-400/60 bg-gradient-to-br from-amber-950/75 via-[#0a0d14] to-red-950/65 text-left shadow-xl">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div class="flex-1">
                             <div class="flex flex-wrap items-center gap-2 mb-1.5">
-                                <span class="text-[10px] font-black uppercase tracking-[2px] px-3 py-1 rounded-full bg-amber-400 text-black"><i class="fa-solid fa-mug-hot mr-1"></i> Gran Chocolatada Ventanilla</span>
+                                <span id="choc-pill-ticket" class="text-[10px] font-black uppercase tracking-[2px] px-3 py-1 rounded-full bg-amber-400 text-black"><i class="fa-solid fa-mug-hot mr-1"></i> Gran Chocolatada Ventanilla</span>
                                 <span id="choc-badge-ticket" class="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 text-amber-300 border border-amber-400/40">CARGANDO...</span>
                             </div>
-                            <h3 class="text-lg font-black uppercase italic text-white">GRAN CHOCOLATADA VENTANILLA · PASE QR</h3>
+                            <h3 id="choc-title-ticket" class="text-lg font-black uppercase italic text-white">GRAN CHOCOLATADA VENTANILLA · PASE QR</h3>
                             <p id="choc-detalle-ticket" class="text-[11px] text-gray-200 mt-1 leading-relaxed">Disfruta gratis de tu vaso de chocolatada cortesía de Movilidad UNAC. Cuando termine la cuenta regresiva podrás solicitar tu QR personal.</p>
                             <div class="flex flex-wrap gap-3 mt-2.5 text-[10px] font-mono text-amber-200">
                                 <span><i class="fa-regular fa-calendar mr-1"></i><b id="choc-fecha-ticket">--/--/----</b></span>
@@ -562,9 +562,13 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 }
                 box.classList.remove('hidden-section');
             },
+            esChocVip: function() {
+                return !!(this.enPaso2() && this.mi && this.mi.navidad && this.mi.navidad.activo !== false);
+            },
             solicitarChocolatadaQR: async function() {
                 if (this._chocSolBusy || !this.alumno || !this.chocolatada || this.chocolatada.activo !== true) return;
                 const btn = document.getElementById('choc-btn-solicitar');
+                const esVip = this.esChocVip();
                 this._chocSolBusy = true;
                 if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generando QR...'; }
                 try {
@@ -584,13 +588,17 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                             facultad: String(al.facultad || this.alumno.Facultad || this.alumno.facultad || ''),
                             horaSolicitud: horaNow,
                             entregado: false,
+                            vip: esVip,
                             ts: firebase.firestore.FieldValue.serverTimestamp()
                         });
                     }
                     Swal.fire({
-                        title: '☕ ¡QR Chocolatada Activado!',
-                        html: 'Tu pase QR ya quedó registrado en la lista de delegados. Preséntalo <b>1 sola vez</b> en Ventanilla para reclamar.<br><br><b style="color:#f87171">Recuerda: Este QR NO es un asiento de bus.</b>',
-                        icon: 'success', confirmButtonColor: '#f59e0b', background: '#050505', color: '#fff'
+                        title: esVip ? '👑 ¡Ticket Chocolatada PREMIUM VIP Activado!' : '☕ ¡QR Chocolatada Activado!',
+                        html: (esVip
+                            ? 'Por tu colaboración navideña cuentas con el <b>Ticket Chocolatada PREMIUM VIP</b>.<br>Preséntalo <b>1 sola vez</b> en Ventanilla para tu atención VIP.'
+                            : 'Tu pase QR ya quedó registrado en la lista de delegados. Preséntalo <b>1 sola vez</b> en Ventanilla para reclamar.')
+                            + '<br><br><b style="color:#f87171">Recuerda: Este QR NO es un asiento de bus.</b>',
+                        icon: 'success', confirmButtonColor: esVip ? '#eab308' : '#f59e0b', background: '#050505', color: '#fff'
                     });
                 } catch (e) {
                     const code = e && e.code;
@@ -600,7 +608,12 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     Swal.fire({ title: 'No se pudo solicitar', text: msg, icon: 'warning', background: '#050505', color: '#fff', confirmButtonColor: '#00E5FF' });
                 } finally {
                     this._chocSolBusy = false;
-                    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-qrcode"></i> Solicitar mi QR Chocolatada'; }
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = esVip
+                            ? '<i class="fa-solid fa-crown"></i> Solicitar Ticket PREMIUM VIP'
+                            : '<i class="fa-solid fa-qrcode"></i> Solicitar mi QR Chocolatada';
+                    }
                     this.renderChocolatada();
                 }
             },
@@ -612,20 +625,50 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 const cdBox = document.getElementById('choc-countdown-box');
                 const cdLabel = document.getElementById('choc-cd-label');
                 const cdTxt = document.getElementById('choc-countdown-ticket');
+                const pill = document.getElementById('choc-pill-ticket');
+                const titleEl = document.getElementById('choc-title-ticket');
+                const btnSol = document.getElementById('choc-btn-solicitar');
                 const badge = document.getElementById('choc-badge-ticket');
                 const qrWrap = document.getElementById('choc-qr-wrap');
                 const qrFoot = document.getElementById('choc-qr-foot');
                 const solWrap = document.getElementById('choc-solicitar-wrap');
                 const pendMsg = document.getElementById('choc-pendiente-msg');
                 const entMsg = document.getElementById('choc-entregado-msg');
+                const esVip = this.esChocVip();
+
+                box.className = esVip
+                    ? 'p-5 rounded-[28px] mb-6 border-2 border-yellow-400 bg-gradient-to-br from-[#2b1c03] via-[#09090b] to-[#2e1005] text-left shadow-[0_0_40px_rgba(250,204,21,0.28)]'
+                    : 'p-5 rounded-[28px] mb-6 border border-amber-400/60 bg-gradient-to-br from-amber-950/75 via-[#0a0d14] to-red-950/65 text-left shadow-xl';
+                if (pill) {
+                    pill.innerHTML = esVip
+                        ? '<i class="fa-solid fa-crown mr-1"></i> COLABORADOR NAVIDEÑO · PREMIUM VIP'
+                        : '<i class="fa-solid fa-mug-hot mr-1"></i> Gran Chocolatada Ventanilla';
+                    pill.className = esVip
+                        ? 'text-[10px] font-black uppercase tracking-[2px] px-3 py-1 rounded-full bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-200 text-black shadow-lg'
+                        : 'text-[10px] font-black uppercase tracking-[2px] px-3 py-1 rounded-full bg-amber-400 text-black';
+                }
+                if (titleEl) {
+                    titleEl.textContent = esVip ? 'TICKET CHOCOLATADA PREMIUM VIP' : 'GRAN CHOCOLATADA VENTANILLA · PASE QR';
+                    titleEl.className = esVip ? 'text-lg sm:text-xl font-black uppercase italic text-yellow-300' : 'text-lg font-black uppercase italic text-white';
+                }
+                if (btnSol && !this._chocSolBusy) {
+                    btnSol.innerHTML = esVip
+                        ? '<i class="fa-solid fa-crown"></i> Solicitar Ticket PREMIUM VIP'
+                        : '<i class="fa-solid fa-qrcode"></i> Solicitar mi QR Chocolatada';
+                    btnSol.className = esVip
+                        ? 'bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-200 text-black font-black px-5 py-3.5 rounded-2xl text-xs uppercase tracking-widest hover:brightness-110 transition shadow-[0_0_28px_rgba(250,204,21,0.55)] inline-flex items-center gap-2 cursor-pointer'
+                        : 'bg-gradient-to-r from-amber-400 to-yellow-300 text-black font-black px-5 py-3.5 rounded-2xl text-xs uppercase tracking-widest hover:brightness-110 transition shadow-[0_0_24px_rgba(251,191,36,0.45)] inline-flex items-center gap-2 cursor-pointer';
+                }
 
                 if (!ch || ch.activo !== true) {
                     document.getElementById('choc-fecha-ticket').textContent = ch && ch.fecha ? ch.fecha.split('-').reverse().join('/') : 'Por anunciar';
                     document.getElementById('choc-hora-ticket').textContent = (ch && ch.horaInicio) ? (ch.horaFin ? `${ch.horaInicio} a ${ch.horaFin}` : `Desde las ${ch.horaInicio}`) : 'Próximamente';
                     document.getElementById('choc-lugar-ticket').textContent = (ch && ch.lugar) || 'Paradero Ventanilla · UNAC';
-                    document.getElementById('choc-detalle-ticket').textContent = (ch && ch.detalle) || 'Pronto el delegado programará la hora oficial de la Gran Chocolatada Ventanilla para que actives la cuenta regresiva y solicites tu QR.';
+                    document.getElementById('choc-detalle-ticket').textContent = esVip
+                        ? 'Por tu colaboración navideña recibirás aquí tu TICKET CHOCOLATADA PREMIUM VIP en cuanto el delegado active la cuenta regresiva oficial.'
+                        : ((ch && ch.detalle) || 'Pronto el delegado programará la hora oficial de la Gran Chocolatada Ventanilla para que actives la cuenta regresiva y solicites tu QR.');
                     document.getElementById('choc-aviso-ticket').textContent = (ch && ch.mensajeAviso) || 'IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal (válido 1 solo escaneo) para que disfrutes gratis de la Gran Chocolatada Ventanilla.';
-                    badge.textContent = '🎄 PRÓXIMAMENTE';
+                    badge.textContent = esVip ? '👑 VIP PRÓXIMAMENTE' : '🎄 PRÓXIMAMENTE';
                     badge.className = 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 text-amber-300 border border-amber-400/40';
                     cdLabel.textContent = 'Estado del evento';
                     cdTxt.textContent = 'PRÓXIMAMENTE';
@@ -644,41 +687,53 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 document.getElementById('choc-fecha-ticket').textContent = fecha.split('-').reverse().join('/');
                 document.getElementById('choc-hora-ticket').textContent = horaFin ? `${horaIni} a ${horaFin}` : `Desde las ${horaIni}`;
                 document.getElementById('choc-lugar-ticket').textContent = ch.lugar || 'Paradero Ventanilla · UNAC';
-                document.getElementById('choc-detalle-ticket').textContent = ch.detalle || 'Disfruta gratis de tu vaso de chocolatada cortesía de Movilidad UNAC.';
+                document.getElementById('choc-detalle-ticket').textContent = esVip
+                    ? 'Acceso exclusivo por tu colaboración navideña: Ticket Chocolatada PREMIUM VIP cortesía de Movilidad UNAC. Preséntalo para tu atención preferencial.'
+                    : (ch.detalle || 'Disfruta gratis de tu vaso de chocolatada cortesía de Movilidad UNAC.');
                 document.getElementById('choc-aviso-ticket').textContent = ch.mensajeAviso || 'IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal (1 solo escaneo) para disfrutar gratis de la Gran Chocolatada Ventanilla.';
 
                 const ahora = Date.now() + serverTimeOffset;
                 const iniMs = Date.parse(`${fecha}T${horaIni}:00-05:00`);
                 const finMs = horaFin ? Date.parse(`${fecha}T${horaFin}:00-05:00`) : Infinity;
                 const pase = this.mi ? this.mi.chocPase : null;
+                const usarVipQr = !!(esVip || (pase && pase.vip === true));
+
+                qrWrap.className = usarVipQr
+                    ? 'hidden-section shrink-0 bg-[#fffbeb] p-3 rounded-2xl border-4 border-yellow-400 shadow-[0_0_24px_rgba(250,204,21,0.45)] text-center mx-auto md:mx-0'
+                    : 'hidden-section shrink-0 bg-white p-3 rounded-2xl border-4 border-amber-400 text-center mx-auto md:mx-0';
 
                 if (pase && pase.entregado === true) {
                     cdBox.classList.add('hidden-section');
                     solWrap.classList.add('hidden-section');
                     pendMsg.classList.add('hidden-section');
                     entMsg.classList.remove('hidden-section');
-                    entMsg.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Chocolatada reclamada (1/1)${pase.horaEntrega ? ' · ' + pase.horaEntrega : ''}`;
+                    entMsg.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> ${usarVipQr ? 'Chocolatada PREMIUM VIP reclamada (1/1)' : 'Chocolatada reclamada (1/1)'}${pase.horaEntrega ? ' · ' + pase.horaEntrega : ''}`;
                     qrWrap.classList.remove('hidden-section');
                     qrWrap.style.opacity = '0.55';
-                    if (qrFoot) qrFoot.textContent = 'YA ESCANEADO (1/1)';
-                    badge.textContent = '✔ RECLAMADA (1/1)';
+                    if (qrFoot) qrFoot.textContent = usarVipQr ? '👑 VIP ESCANEADO (1/1)' : 'YA ESCANEADO (1/1)';
+                    badge.textContent = usarVipQr ? '👑 VIP RECLAMADA (1/1)' : '✔ RECLAMADA (1/1)';
                     badge.className = 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500 text-black';
                 } else if (pase) {
                     cdBox.classList.add('hidden-section');
                     solWrap.classList.add('hidden-section');
                     pendMsg.classList.remove('hidden-section');
+                    pendMsg.innerHTML = usarVipQr
+                        ? '<i class="fa-solid fa-crown mr-1 text-yellow-300"></i> <b>¡TICKET CHOCOLATADA PREMIUM VIP ACTIVADO!</b> Preséntalo al delegado para tu atención VIP (uso único 1/1).'
+                        : '<i class="fa-solid fa-ticket mr-1 text-emerald-300"></i> <b>¡QR ACTIVADO Y REGISTRADO!</b> Preséntalo al delegado para reclamar tu chocolatada (uso único 1/1).';
                     entMsg.classList.add('hidden-section');
                     qrWrap.classList.remove('hidden-section');
                     qrWrap.style.opacity = '1';
-                    if (qrFoot) qrFoot.textContent = 'NO ES ASIENTO DE BUS · 1 USO';
-                    badge.textContent = '🎫 QR SOLICITADO';
-                    badge.className = 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-amber-400 text-black';
+                    if (qrFoot) qrFoot.textContent = usarVipQr ? '👑 PREMIUM VIP · NO ES ASIENTO · 1 USO' : 'NO ES ASIENTO DE BUS · 1 USO';
+                    badge.textContent = usarVipQr ? '👑 TICKET VIP ACTIVO' : '🎫 QR SOLICITADO';
+                    badge.className = usarVipQr
+                        ? 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-yellow-400 text-black'
+                        : 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-amber-400 text-black';
                 } else if (!isNaN(iniMs) && ahora < iniMs) {
                     const segs = Math.max(0, Math.floor((iniMs - ahora) / 1000));
                     const hh = String(Math.floor(segs / 3600)).padStart(2, '0');
                     const mm = String(Math.floor((segs % 3600) / 60)).padStart(2, '0');
                     const ss = String(segs % 60).padStart(2, '0');
-                    cdLabel.textContent = 'Cuenta regresiva para activar QR';
+                    cdLabel.textContent = esVip ? 'Cuenta regresiva · Ticket PREMIUM VIP' : 'Cuenta regresiva para activar QR';
                     cdTxt.textContent = `${hh}:${mm}:${ss}`;
                     cdBox.classList.remove('hidden-section');
                     solWrap.classList.add('hidden-section');
@@ -701,18 +756,20 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     pendMsg.classList.add('hidden-section');
                     entMsg.classList.add('hidden-section');
                     qrWrap.classList.add('hidden-section');
-                    badge.textContent = '☕ SOLICITUD ABIERTA';
-                    badge.className = 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500 text-black animate-pulse';
+                    badge.textContent = esVip ? '👑 VIP DISPONIBLE' : '☕ SOLICITUD ABIERTA';
+                    badge.className = esVip
+                        ? 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-yellow-400 text-black animate-pulse'
+                        : 'text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500 text-black animate-pulse';
                 }
 
                 if (pase) {
-                    const qrText = `UNAC-CHOC-${this.alumno.dni}-${fecha}`;
+                    const qrText = `${usarVipQr ? 'UNAC-CHOCVIP' : 'UNAC-CHOC'}-${this.alumno.dni}-${fecha}`;
                     if (this._chocQrKey !== qrText) {
                         this._chocQrKey = qrText;
                         const qrEl = document.getElementById('choc-qrcode-ticket');
                         if (qrEl) {
                             qrEl.innerHTML = '';
-                            new QRCode(qrEl, { text: qrText, width: 138, height: 138, colorDark: '#050505', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+                            new QRCode(qrEl, { text: qrText, width: 138, height: 138, colorDark: usarVipQr ? '#1c1400' : '#050505', colorLight: usarVipQr ? '#fffbeb' : '#ffffff', correctLevel: QRCode.CorrectLevel.H });
                         }
                     }
                 }
