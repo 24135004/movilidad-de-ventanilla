@@ -204,18 +204,6 @@
             letter-spacing: 1.4px;
             text-transform: uppercase;
         }
-        #modal-choc-turno {
-            position: fixed;
-            inset: 0;
-            background: rgba(3, 5, 10, 0.92);
-            backdrop-filter: blur(16px);
-            z-index: 10050;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 18px;
-        }
-
         .hidden-section { display: none !important; }
         #globe-area { width: 100%; height: 200px; pointer-events: none; opacity: 0.8; }
 
@@ -247,53 +235,7 @@ html{background:#050505!important}body{background:transparent!important}
         <div class="bg-black/50 border border-white/10 p-6 rounded-2xl max-w-sm mt-4 mb-6" id="block-reason-container">
             <p id="block-reason" class="text-gray-300 text-xs font-bold uppercase tracking-widest leading-relaxed">Su sesión caducó o el delegado cerró el turno.</p>
         </div>
-        <div id="choc-block-banner" class="hidden-section max-w-sm w-full mb-5 px-4 py-3 rounded-2xl bg-amber-950/70 border border-amber-400/60 text-left">
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <p id="choc-block-title" class="text-[9px] font-black uppercase tracking-widest text-amber-300"><i class="fa-solid fa-mug-hot mr-1"></i> Chocolatada Ventanilla</p>
-                    <p id="choc-block-status" class="text-xs font-mono font-black text-white mt-0.5">Cargando...</p>
-                </div>
-                <button id="choc-block-btn" type="button" onclick="abrirModalChoc()" class="bg-amber-400 text-black font-black text-[10px] px-3.5 py-2 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer">Ver QR</button>
-            </div>
-        </div>
         <a href="ticket.html" class="bg-cyan-400 text-black font-black px-10 py-4 rounded-2xl text-xs uppercase tracking-widest shadow-xl hover:bg-white transition">Regresar al Portal</a>
-    </div>
-
-    <!-- MODAL QR CHOCOLATADA VENTANILLA -->
-    <div id="modal-choc-turno" onclick="if(event.target===this)cerrarModalChoc()">
-        <div id="choc-modal-card" class="w-full max-w-sm rounded-3xl border-2 border-amber-400/70 bg-gradient-to-b from-[#130f09] via-[#090b10] to-[#14090c] p-6 text-center shadow-2xl relative">
-            <button type="button" onclick="cerrarModalChoc()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 text-gray-300 hover:bg-white hover:text-black flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-            <span id="choc-m-pill" class="inline-block text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-amber-400 text-black mb-2"><i class="fa-solid fa-mug-hot mr-1"></i> Gran Chocolatada Ventanilla</span>
-            <h3 id="choc-m-title" class="text-lg font-black uppercase italic text-white">Pase Digital Chocolatada</h3>
-            <p id="choc-m-detalle" class="text-[11px] text-gray-300 mt-1.5 leading-relaxed"></p>
-            <div class="flex flex-wrap justify-center gap-3 mt-3 text-[10px] font-mono text-amber-200">
-                <span><i class="fa-regular fa-calendar mr-1"></i><b id="choc-m-fecha">--/--/----</b></span>
-                <span><i class="fa-regular fa-clock mr-1"></i><b id="choc-m-hora">--:--</b></span>
-                <span><i class="fa-solid fa-location-dot mr-1"></i><b id="choc-m-lugar">UNAC</b></span>
-            </div>
-            <div id="choc-m-cd-box" class="mt-4 p-4 rounded-2xl bg-black/70 border border-amber-400/40">
-                <p id="choc-m-cd-lbl" class="text-[9px] font-black uppercase tracking-widest text-amber-300">Activación automática en</p>
-                <p id="choc-m-cd" class="font-mono text-3xl font-black text-white tracking-widest mt-1">PRÓXIMAMENTE</p>
-            </div>
-            <div id="choc-m-sol-wrap" class="hidden-section mt-4">
-                <button id="choc-m-sol-btn" type="button" onclick="solicitarChocolatadaModal()" class="w-full bg-gradient-to-r from-amber-400 to-yellow-300 text-black font-black py-3.5 px-4 rounded-2xl text-xs uppercase tracking-widest hover:brightness-110 transition shadow-lg cursor-pointer">
-                    <i class="fa-solid fa-qrcode mr-1"></i> Solicitar mi QR Chocolatada
-                </button>
-                <p id="choc-m-sol-sub" class="text-[10px] text-amber-200/80 mt-2 font-semibold">Se registrará en la lista del panel para ser escaneado 1 sola vez.</p>
-            </div>
-            <div id="choc-m-entregado" class="hidden-section mt-4 p-3 rounded-xl bg-emerald-500/20 border border-emerald-400 text-xs font-black uppercase text-emerald-200">
-                <i class="fa-solid fa-circle-check mr-1"></i> Chocolatada ya reclamada (1/1)
-            </div>
-            <div id="choc-m-qr-wrap" class="hidden-section mt-4 inline-block bg-white p-3 rounded-2xl border-4 border-amber-400">
-                <div id="choc-m-qr"></div>
-                <span id="choc-m-qr-lbl" class="block text-[9px] font-black text-black uppercase tracking-wider mt-1.5">PASE PERSONAL · 1 ESCANEO</span>
-            </div>
-            <div id="choc-m-fin" class="hidden-section mt-4 p-3 rounded-xl bg-red-950/60 border border-red-500/50 text-xs font-black uppercase text-red-300">Horario de chocolatada finalizado</div>
-            <div class="mt-4 p-3 rounded-xl bg-red-950/80 border border-red-500/70 text-red-100 text-[10px] font-bold leading-relaxed text-left flex gap-2 items-start">
-                <i class="fa-solid fa-circle-exclamation text-red-400 text-sm mt-0.5"></i>
-                <span id="choc-m-aviso">IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal (1 solo escaneo) para disfrutar gratis de la Gran Chocolatada Ventanilla.</span>
-            </div>
-        </div>
     </div>
 
     <div class="main-wrapper">
@@ -339,15 +281,6 @@ html{background:#050505!important}body{background:transparent!important}
 
                     <button id="btn-submit-action" onclick="enviar()" class="bg-cyan-400 text-black font-black p-5 rounded-2xl w-full uppercase tracking-widest hover:bg-white transition shadow-[0_0_20px_rgba(0,229,255,0.4)]">CARGANDO...</button>
                     <p id="diag-line" class="text-center text-[8px] text-gray-600 uppercase tracking-widest mt-4"></p>
-                </div>
-
-                <div id="choc-card-step1" class="mt-4 p-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-950/70 to-red-950/60 text-left flex items-center justify-between gap-3">
-                    <div>
-                        <p id="choc-s1-pill" class="text-[9px] font-black uppercase tracking-widest text-amber-300"><i class="fa-solid fa-mug-hot mr-1"></i> Gran Chocolatada Ventanilla</p>
-                        <p id="choc-s1-status" class="text-xs font-mono font-black text-white mt-0.5">Cargando...</p>
-                        <p class="text-[9px] text-red-200 font-bold mt-0.5">No es asiento · Pase QR gratis (1x)</p>
-                    </div>
-                    <button id="choc-s1-btn" type="button" onclick="abrirModalChoc()" class="bg-amber-400 text-black font-black text-[10px] px-3.5 py-2.5 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer">Ver / Pedir QR</button>
                 </div>
             </div>
 
@@ -461,15 +394,6 @@ html{background:#050505!important}body{background:transparent!important}
                     </div>
                 </div>
 
-                <div id="choc-card-step3" class="max-w-sm mx-auto mt-5 p-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-950/75 to-red-950/65 text-left flex items-center justify-between gap-3">
-                    <div>
-                        <p id="choc-s3-pill" class="text-[9px] font-black uppercase tracking-widest text-amber-300"><i class="fa-solid fa-mug-hot mr-1"></i> Gran Chocolatada Ventanilla</p>
-                        <p id="choc-s3-status" class="text-xs font-mono font-black text-white mt-0.5">Cargando...</p>
-                        <p class="text-[9px] text-red-200 font-bold mt-0.5">Este QR no es asiento · Pase gratis (1x)</p>
-                    </div>
-                    <button id="choc-s3-btn" type="button" onclick="abrirModalChoc()" class="bg-amber-400 text-black font-black text-[10px] px-3.5 py-2.5 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer">Ver / Pedir QR</button>
-                </div>
-
                 <button onclick="window.location.href='ticket.html'" class="mt-7 bg-white/5 border border-white/15 text-white font-black px-10 py-4 rounded-xl uppercase tracking-widest text-[10px] hover:bg-cyan-400 hover:text-black transition shadow-lg">Finalizar y Salir</button>
             </div>
 
@@ -543,26 +467,44 @@ function aplicarColorDiarioTicket(fechaStr) {
 
 let cnt = 0;
 let T = null, ronda = null, baneado = null, enviando = false, enviada = false, resultado = null, verif = false, unsub = null, actual = '';
-let reglas = {}, mi = { sol: {}, ctl: null, prev: null, nav: null, viaHoy: null, sorteadoHoy: false, chocPase: null }; // interruptores del admin y situación de hoy
-let chocolatada = null, chocQrKey = '', viaHoySub = null, viaHoyFecha = '', chocPaseSub = null, chocPaseKey = '', chocSolBusy = false;
+let reglas = {}, mi = { sol: {}, ctl: null, prev: null, nav: null, viaHoy: null, sorteadoHoy: false }; // interruptores del admin y situación de hoy
+let viaHoySub = null, viaHoyFecha = '';
+let ready = { T: false, nav: false, via: false, reg: false, sort: false };
 const dur = () => ((T.ventanaSeg || 120) + ((T.extraRonda && T.inicioRecepcion && T.extraRonda.toMillis() === T.inicioRecepcion.toMillis()) ? (T.extraSeg || 0) : 0)) * 1000;
 const fin = () => T.inicioRecepcion.toMillis() + dur();
 const activado = () => !(reglas.habilitado && reglas.habilitado[turno] === false);
 const suspendido = () => { const c = mi.ctl; return reglas.suspension !== false && !!c && c.bloquea === hoy() && c.perdonado !== true && !!mi.prev && !mi.prev.asis && mi.prev.emb; };
 const otraSolicitud = () => reglas.unaPorDia === false ? null : (Object.keys(mi.sol).find(t => t !== turno && mi.sol[t]) || null);
+const turnoCuposLlenos = () => {
+  if ((turno !== 'tarde1' && turno !== 'tarde2') || !T) return false;
+  const f = hoy();
+  const max = Number(T.cupos) || 40;
+  const count = (T.canjesHoyFecha === f) ? (Number(T.canjesHoyCount) || 0) : 0;
+  return count >= max;
+};
 const navidadDisponible = () => (turno === 'tarde1' || turno === 'tarde2') && !!mi.nav && mi.nav.activo !== false && (Number(mi.nav.usosUsados) || 0) < (Number(mi.nav.usosMax) || 2);
-const esChocVip = () => !!(mi.nav && mi.nav.activo !== false);
+const navidadOcultaPorUso = () => {
+  if (!mi.nav || mi.nav.activo === false) return true;
+  const max = Number(mi.nav.usosMax) || 2;
+  const used = Number(mi.nav.usosUsados) || 0;
+  if (used < max) return false;
+  const fUlt = mi.nav.ultimoCanjeFecha || '';
+  return !fUlt || fUlt < hoy();
+};
 const minsLimaAhora = () => {
   const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(Date.now() + off)).split(':');
   return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
 };
 const navidadAnticipado = () => {
   if ((turno !== 'tarde1' && turno !== 'tarde2') || !T || !navidadDisponible()) return false;
-  if (!activado() || reglas.recepcion === false || estEf() !== 'cerrado') return false;
-  if (mi.viaHoy || mi.sorteadoHoy) return false;
+  if (!activado() || reglas.recepcion === false) return false;
+  const e = estEf();
+  if (e === 'procesando' || e === 'sorteado' || e === 'finalizado') return false;
+  if (mi.viaHoy || mi.sorteadoHoy || turnoCuposLlenos()) return false;
+  if (e === 'recepcionando') return true;
+  if (e !== 'cerrado') return false;
   if (T.progActiva !== true || typeof T.progMin !== 'number') return false;
-  const m = minsLimaAhora();
-  return m >= T.progMin - 30 && m < T.progMin + 60;
+  return minsLimaAhora() >= T.progMin - 30;
 };
 const diaCorto = f => f.split('-').reverse().join('/');
 const kSol = () => `unac_sol_${T ? T.fecha : ''}_${turno}_${ronda}_${dni}`;
@@ -584,266 +526,13 @@ const VERDE_NAV = 'bg-gradient-to-r from-emerald-500 to-green-600 text-white sha
 function pintarNavidadStep1(mostrar) {
   const box = $('navidad-step1-box');
   if (!box) return;
-  if (!mostrar || !mi.nav) { box.classList.add('hidden-section'); return; }
+  if (!mostrar || !mi.nav || navidadOcultaPorUso()) { box.classList.add('hidden-section'); return; }
   const max = Number(mi.nav.usosMax) || 2;
   const used = Number(mi.nav.usosUsados) || 0;
   const rest = Math.max(0, max - used);
   $('nav-s1-rest').textContent = `${rest} / ${max} GRATIS`;
-  $('nav-s1-msg').textContent = `¡Muchas gracias por tu colaboración navideña! Tienes ${rest} asiento(s) gratis disponibles (2 PM / 6 PM). Se habilita 30 min antes y al solicitar NO necesitas escaneo.`;
+  $('nav-s1-msg').textContent = `¡Muchas gracias por tu colaboración navideña! Tienes ${rest} asiento(s) gratis disponibles (2 PM / 6 PM). Permanece activo desde 30 min antes hasta el sorteo o llenar cupos (sin escaneo).`;
   box.classList.remove('hidden-section');
-}
-
-function abrirModalChoc() {
-  const m = $('modal-choc-turno');
-  if (m) { m.style.display = 'flex'; renderChocolatadaTurno(); }
-}
-function cerrarModalChoc() {
-  const m = $('modal-choc-turno');
-  if (m) m.style.display = 'none';
-}
-
-function escucharChocPaseTurno() {
-  const fChoc = (chocolatada && chocolatada.fecha) ? chocolatada.fecha : hoy();
-  const key = fChoc + '|' + dni;
-  if (chocPaseKey === key) return;
-  if (chocPaseSub) { try { chocPaseSub(); } catch (_) {} }
-  chocPaseKey = key;
-  chocPaseSub = db.doc(`chocolatada_pases/${fChoc}_${dni}`).onSnapshot(sn => {
-    mi.chocPase = sn.exists ? sn.data() : null;
-    renderChocolatadaTurno();
-  }, () => {});
-}
-
-async function solicitarChocolatadaModal() {
-  if (chocSolBusy || !chocolatada || chocolatada.activo !== true) return;
-  const btn = $('choc-m-sol-btn');
-  const esVip = esChocVip();
-  chocSolBusy = true;
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Generando QR...'; }
-  try {
-    const f = chocolatada.fecha || hoy();
-    const ref = db.doc(`chocolatada_pases/${f}_${dni}`);
-    const snap = await ref.get();
-    if (!snap.exists) {
-      const aluSnap = await db.doc('alumnos/' + dni).get();
-      const al = aluSnap.exists ? aluSnap.data() : {};
-      await ref.set({
-        dni,
-        fecha: f,
-        nombre: String(al.estudiante || S.getItem('alumno_nombre') || ''),
-        codigo: String(al.codigo || S.getItem('alumno_codigo') || 'S/C'),
-        facultad: String(al.facultad || ''),
-        horaSolicitud: horaLimaAhora(),
-        entregado: false,
-        vip: esVip,
-        ts: firebase.firestore.FieldValue.serverTimestamp()
-      });
-    }
-    swal({
-      title: esVip ? '👑 ¡Ticket Chocolatada PREMIUM VIP Activado!' : '☕ ¡QR Chocolatada Activado!',
-      html: (esVip
-        ? 'Por tu colaboración navideña cuentas con el <b>Ticket Chocolatada PREMIUM VIP</b>. Preséntalo <b>1 sola vez</b> en Ventanilla para tu atención VIP.'
-        : 'Ya figuras en la lista del panel. Presenta este QR <b>1 sola vez</b> para reclamar.')
-        + '<br><br><b style="color:#f87171">Recuerda: NO es un asiento de bus.</b>',
-      icon: 'success',
-      confirmButtonColor: esVip ? '#eab308' : '#f59e0b'
-    });
-  } catch (e) {
-    const code = e && e.code;
-    swal({ title: 'No se pudo solicitar', text: code === 'permission-denied' ? 'Aún no inicia el horario de chocolatada o faltan las Reglas v6.' : ('Error: ' + (code || e.message)), icon: 'warning' });
-  } finally {
-    chocSolBusy = false;
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = esVip
-        ? '<i class="fa-solid fa-crown mr-1"></i> Solicitar Ticket PREMIUM VIP'
-        : '<i class="fa-solid fa-qrcode mr-1"></i> Solicitar mi QR Chocolatada';
-    }
-    renderChocolatadaTurno();
-  }
-}
-
-function renderChocolatadaTurno() {
-  const ch = chocolatada;
-  const esVip = esChocVip();
-  const pase = mi.chocPase;
-  const usarVip = !!(esVip || (pase && pase.vip === true));
-  const cards = [$('choc-card-step1'), $('choc-card-step3'), $('choc-block-banner')];
-  cards.forEach(c => c && c.classList.remove('hidden-section'));
-
-  if ($('choc-card-step1')) {
-    $('choc-card-step1').className = usarVip
-      ? 'mt-4 p-4 rounded-2xl border-2 border-yellow-400 bg-gradient-to-r from-[#2b1c03] via-[#110d05] to-[#2e1005] text-left flex items-center justify-between gap-3 shadow-[0_0_24px_rgba(250,204,21,0.28)]'
-      : 'mt-4 p-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-950/70 to-red-950/60 text-left flex items-center justify-between gap-3';
-  }
-  if ($('choc-s1-pill')) {
-    $('choc-s1-pill').innerHTML = usarVip ? '<i class="fa-solid fa-crown mr-1 text-yellow-300"></i> Chocolatada PREMIUM VIP' : '<i class="fa-solid fa-mug-hot mr-1"></i> Gran Chocolatada Ventanilla';
-    $('choc-s1-pill').className = usarVip ? 'text-[9px] font-black uppercase tracking-widest text-yellow-300' : 'text-[9px] font-black uppercase tracking-widest text-amber-300';
-  }
-  if ($('choc-s1-btn')) {
-    $('choc-s1-btn').textContent = usarVip ? 'Ticket VIP 👑' : 'Ver / Pedir QR';
-    $('choc-s1-btn').className = usarVip ? 'bg-gradient-to-r from-yellow-300 to-amber-400 text-black font-black text-[10px] px-3.5 py-2.5 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer shadow-lg' : 'bg-amber-400 text-black font-black text-[10px] px-3.5 py-2.5 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer';
-  }
-
-  if ($('choc-card-step3')) {
-    $('choc-card-step3').className = usarVip
-      ? 'max-w-sm mx-auto mt-5 p-4 rounded-2xl border-2 border-yellow-400 bg-gradient-to-r from-[#2b1c03] via-[#110d05] to-[#2e1005] text-left flex items-center justify-between gap-3 shadow-[0_0_28px_rgba(250,204,21,0.3)]'
-      : 'max-w-sm mx-auto mt-5 p-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-950/75 to-red-950/65 text-left flex items-center justify-between gap-3';
-  }
-  if ($('choc-s3-pill')) {
-    $('choc-s3-pill').innerHTML = usarVip ? '<i class="fa-solid fa-crown mr-1 text-yellow-300"></i> Chocolatada PREMIUM VIP' : '<i class="fa-solid fa-mug-hot mr-1"></i> Gran Chocolatada Ventanilla';
-    $('choc-s3-pill').className = usarVip ? 'text-[9px] font-black uppercase tracking-widest text-yellow-300' : 'text-[9px] font-black uppercase tracking-widest text-amber-300';
-  }
-  if ($('choc-s3-btn')) {
-    $('choc-s3-btn').textContent = usarVip ? 'Ticket VIP 👑' : 'Ver / Pedir QR';
-    $('choc-s3-btn').className = usarVip ? 'bg-gradient-to-r from-yellow-300 to-amber-400 text-black font-black text-[10px] px-3.5 py-2.5 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer shadow-lg' : 'bg-amber-400 text-black font-black text-[10px] px-3.5 py-2.5 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer';
-  }
-
-  if ($('choc-block-banner')) {
-    $('choc-block-banner').className = usarVip
-      ? 'max-w-sm w-full mb-5 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#2b1c03] to-[#2e1005] border-2 border-yellow-400 text-left shadow-[0_0_24px_rgba(250,204,21,0.3)]'
-      : 'max-w-sm w-full mb-5 px-4 py-3 rounded-2xl bg-amber-950/70 border border-amber-400/60 text-left';
-  }
-  if ($('choc-block-title')) {
-    $('choc-block-title').innerHTML = usarVip ? '<i class="fa-solid fa-crown mr-1 text-yellow-300"></i> Chocolatada PREMIUM VIP' : '<i class="fa-solid fa-mug-hot mr-1"></i> Chocolatada Ventanilla';
-    $('choc-block-title').className = usarVip ? 'text-[9px] font-black uppercase tracking-widest text-yellow-300' : 'text-[9px] font-black uppercase tracking-widest text-amber-300';
-  }
-  if ($('choc-block-btn')) {
-    $('choc-block-btn').textContent = usarVip ? 'Ver VIP 👑' : 'Ver QR';
-    $('choc-block-btn').className = usarVip ? 'bg-gradient-to-r from-yellow-300 to-amber-400 text-black font-black text-[10px] px-3.5 py-2 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer' : 'bg-amber-400 text-black font-black text-[10px] px-3.5 py-2 rounded-xl uppercase tracking-wider shrink-0 cursor-pointer';
-  }
-
-  if ($('choc-modal-card')) {
-    $('choc-modal-card').className = usarVip
-      ? 'w-full max-w-sm rounded-3xl border-2 border-yellow-400 bg-gradient-to-b from-[#2b1c03] via-[#09090b] to-[#2e1005] p-6 text-center shadow-[0_0_45px_rgba(250,204,21,0.35)] relative'
-      : 'w-full max-w-sm rounded-3xl border-2 border-amber-400/70 bg-gradient-to-b from-[#130f09] via-[#090b10] to-[#14090c] p-6 text-center shadow-2xl relative';
-  }
-  if ($('choc-m-pill')) {
-    $('choc-m-pill').innerHTML = usarVip ? '<i class="fa-solid fa-crown mr-1"></i> COLABORADOR · PREMIUM VIP' : '<i class="fa-solid fa-mug-hot mr-1"></i> Gran Chocolatada Ventanilla';
-    $('choc-m-pill').className = usarVip
-      ? 'inline-block text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-200 text-black mb-2 shadow-lg'
-      : 'inline-block text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-amber-400 text-black mb-2';
-  }
-  if ($('choc-m-title')) {
-    $('choc-m-title').textContent = usarVip ? 'TICKET CHOCOLATADA PREMIUM VIP' : 'Pase Digital Chocolatada';
-    $('choc-m-title').className = usarVip ? 'text-lg font-black uppercase italic text-yellow-300' : 'text-lg font-black uppercase italic text-white';
-  }
-  if ($('choc-m-sol-btn') && !chocSolBusy) {
-    $('choc-m-sol-btn').innerHTML = usarVip ? '<i class="fa-solid fa-crown mr-1"></i> Solicitar Ticket PREMIUM VIP' : '<i class="fa-solid fa-qrcode mr-1"></i> Solicitar mi QR Chocolatada';
-    $('choc-m-sol-btn').className = usarVip
-      ? 'w-full bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-200 text-black font-black py-3.5 px-4 rounded-2xl text-xs uppercase tracking-widest hover:brightness-110 transition shadow-[0_0_24px_rgba(250,204,21,0.45)] cursor-pointer'
-      : 'w-full bg-gradient-to-r from-amber-400 to-yellow-300 text-black font-black py-3.5 px-4 rounded-2xl text-xs uppercase tracking-widest hover:brightness-110 transition shadow-lg cursor-pointer';
-  }
-  if ($('choc-m-sol-sub')) {
-    $('choc-m-sol-sub').textContent = usarVip
-      ? 'Acceso VIP por tu colaboración navideña · Válido 1 solo escaneo.'
-      : 'Se registrará en la lista del panel para ser escaneado 1 sola vez.';
-  }
-
-  if (!ch || ch.activo !== true) {
-    const st = usarVip ? '👑 VIP Próximamente' : '🎄 Próximamente';
-    if ($('choc-s1-status')) $('choc-s1-status').textContent = st;
-    if ($('choc-s3-status')) $('choc-s3-status').textContent = st;
-    if ($('choc-block-status')) $('choc-block-status').textContent = st;
-    $('choc-m-fecha').textContent = (ch && ch.fecha) ? diaCorto(ch.fecha) : 'Por anunciar';
-    $('choc-m-hora').textContent = (ch && ch.horaInicio) ? (ch.horaFin ? `${ch.horaInicio} a ${ch.horaFin}` : `Desde las ${ch.horaInicio}`) : 'Próximamente';
-    $('choc-m-lugar').textContent = (ch && ch.lugar) || 'Paradero Ventanilla · UNAC';
-    $('choc-m-detalle').textContent = usarVip
-      ? 'Por tu colaboración navideña recibirás aquí tu TICKET CHOCOLATADA PREMIUM VIP en cuanto se active la cuenta regresiva.'
-      : ((ch && ch.detalle) || 'Pronto el delegado activará la cuenta regresiva oficial de la Gran Chocolatada Ventanilla.');
-    $('choc-m-aviso').textContent = (ch && ch.mensajeAviso) || 'IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal (1 solo escaneo) para la Gran Chocolatada Ventanilla.';
-    $('choc-m-cd-lbl').textContent = 'Estado del evento';
-    $('choc-m-cd').textContent = 'PRÓXIMAMENTE';
-    $('choc-m-cd-box').classList.remove('hidden-section');
-    $('choc-m-sol-wrap').classList.add('hidden-section');
-    $('choc-m-entregado').classList.add('hidden-section');
-    $('choc-m-qr-wrap').classList.add('hidden-section');
-    $('choc-m-fin').classList.add('hidden-section');
-    return;
-  }
-
-  escucharChocPaseTurno();
-  const fecha = ch.fecha || hoy();
-  const horaIni = ch.horaInicio || '15:00';
-  const horaFin = ch.horaFin || '';
-  const ahora = Date.now() + off;
-  const iniMs = Date.parse(`${fecha}T${horaIni}:00-05:00`);
-  const finMs = horaFin ? Date.parse(`${fecha}T${horaFin}:00-05:00`) : Infinity;
-
-  let statusTxt = usarVip ? '👑 ¡Ticket VIP disponible!' : '☕ ¡Disponible para solicitar!';
-  let cdFmt = '00:00:00';
-  let estadoChoc = 'solicitable';
-
-  if (pase && pase.entregado === true) {
-    estadoChoc = 'entregado';
-    statusTxt = usarVip ? '👑 VIP Reclamada (1/1)' : '✔ Reclamada (1/1)';
-  } else if (pase) {
-    estadoChoc = 'solicitado';
-    statusTxt = usarVip ? '👑 Ticket VIP Listo (1/1)' : '🎫 QR Listo (1 uso)';
-  } else if (!isNaN(iniMs) && ahora < iniMs) {
-    estadoChoc = 'espera';
-    const segs = Math.max(0, Math.floor((iniMs - ahora) / 1000));
-    const hh = String(Math.floor(segs / 3600)).padStart(2, '0');
-    const mm = String(Math.floor((segs % 3600) / 60)).padStart(2, '0');
-    const ss = String(segs % 60).padStart(2, '0');
-    cdFmt = `${hh}:${mm}:${ss}`;
-    statusTxt = `⏳ Activa en ${cdFmt}`;
-  } else if (!isNaN(finMs) && finMs < Infinity && ahora > finMs) {
-    estadoChoc = 'fin';
-    statusTxt = '🔴 Finalizado';
-  }
-
-  if ($('choc-s1-status')) $('choc-s1-status').textContent = statusTxt;
-  if ($('choc-s3-status')) $('choc-s3-status').textContent = statusTxt;
-  if ($('choc-block-status')) $('choc-block-status').textContent = statusTxt;
-
-  $('choc-m-fecha').textContent = diaCorto(fecha);
-  $('choc-m-hora').textContent = horaFin ? `${horaIni} a ${horaFin}` : `Desde las ${horaIni}`;
-  $('choc-m-lugar').textContent = ch.lugar || 'Paradero Ventanilla · UNAC';
-  $('choc-m-detalle').textContent = usarVip
-    ? 'Acceso exclusivo por tu colaboración navideña: Ticket Chocolatada PREMIUM VIP cortesía de Movilidad UNAC.'
-    : (ch.detalle || 'Disfruta gratis de tu vaso de chocolatada cortesía de Movilidad UNAC.');
-  $('choc-m-aviso').textContent = ch.mensajeAviso || 'IMPORTANTE: Este QR NO es un asiento de bus. Es un pase personal (1 solo escaneo) para disfrutar gratis de la Gran Chocolatada Ventanilla.';
-
-  $('choc-m-cd-box').classList.add('hidden-section');
-  $('choc-m-sol-wrap').classList.add('hidden-section');
-  $('choc-m-entregado').classList.add('hidden-section');
-  $('choc-m-qr-wrap').classList.add('hidden-section');
-  $('choc-m-fin').classList.add('hidden-section');
-
-  $('choc-m-qr-wrap').className = usarVip
-    ? 'hidden-section mt-4 inline-block bg-[#fffbeb] p-3 rounded-2xl border-4 border-yellow-400 shadow-[0_0_24px_rgba(250,204,21,0.45)]'
-    : 'hidden-section mt-4 inline-block bg-white p-3 rounded-2xl border-4 border-amber-400';
-
-  if (estadoChoc === 'espera') {
-    $('choc-m-cd-lbl').textContent = usarVip ? 'Activación automática · VIP' : 'Activación automática en';
-    $('choc-m-cd').textContent = cdFmt;
-    $('choc-m-cd-box').classList.remove('hidden-section');
-  } else if (estadoChoc === 'fin') {
-    $('choc-m-fin').classList.remove('hidden-section');
-  } else if (estadoChoc === 'solicitable') {
-    $('choc-m-sol-wrap').classList.remove('hidden-section');
-  } else {
-    $('choc-m-qr-wrap').classList.remove('hidden-section');
-    if (estadoChoc === 'entregado') {
-      $('choc-m-entregado').innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> ${usarVip ? 'Chocolatada PREMIUM VIP reclamada (1/1)' : 'Chocolatada ya reclamada (1/1)'}`;
-      $('choc-m-entregado').classList.remove('hidden-section');
-      $('choc-m-qr-wrap').style.opacity = '0.55';
-      $('choc-m-qr-lbl').textContent = usarVip ? '👑 VIP ESCANEADO (1/1)' : 'YA ESCANEADO (1/1)';
-    } else {
-      $('choc-m-qr-wrap').style.opacity = '1';
-      $('choc-m-qr-lbl').textContent = usarVip ? '👑 PREMIUM VIP · NO ES ASIENTO · 1 ESCANEO' : 'NO ES ASIENTO · 1 ESCANEO';
-    }
-    const qrText = `${usarVip ? 'UNAC-CHOCVIP' : 'UNAC-CHOC'}-${dni}-${fecha}`;
-    if (chocQrKey !== qrText) {
-      chocQrKey = qrText;
-      const qrEl = $('choc-m-qr');
-      if (qrEl) {
-        qrEl.innerHTML = '';
-        new QRCode(qrEl, { text: qrText, width: 155, height: 155, colorDark: usarVip ? '#1c1400' : '#050505', colorLight: usarVip ? '#fffbeb' : '#ffffff', correctLevel: QRCode.CorrectLevel.H });
-      }
-    }
-  }
 }
 
 function react() {
@@ -859,15 +548,24 @@ function react() {
     return;
   }
   if (!$('step-3').classList.contains('hidden-section') || resultado === 'perdio') return;
+  const datosListos = ready.T && ready.nav && ready.via && ready.reg && ready.sort;
+  if (!datosListos) {
+    if (!actual) { $('l-msg').textContent = 'SINCRONIZANDO ACCESO...'; $('load').style.display = 'flex'; }
+    return;
+  }
+  if (!verif && $('load').style.display !== 'none') $('load').style.display = 'none';
+
   const e = estEf();
   const canNav = navidadDisponible();
   const navAnt = navidadAnticipado();
-  pintarNavidadStep1((e === 'recepcionando' && canNav) || navAnt);
+  const cuposLlenos = canNav && turnoCuposLlenos() && !mi.viaHoy && !mi.sorteadoHoy;
+  pintarNavidadStep1((e === 'recepcionando' || navAnt) && canNav && !cuposLlenos && e !== 'sorteado' && e !== 'procesando');
   if (e === 'cerrado' && !navAnt) {
+    if (cuposLlenos) return bloquear('CUPOS LLENOS', 'fa-bus', 'text-amber-400', 'Todos los asientos disponibles para este turno ya fueron ocupados.', 'cupos');
     const prog = T && T.progActiva === true && /^\d{2}:\d{2}$/.test(T.hora || '');
     return bloquear('TURNO CERRADO', 'fa-shield-halved', 'text-white', prog ? `El delegado activará este turno <b>automáticamente a las ${T.hora}</b>. Esta pantalla se actualiza sola.` : 'El delegado a cargo ha desactivado la emisión de tickets para este turno.', 'cerrado');
   }
-  if (['cerrado', 'res', 'susp', 'otro'].includes(actual)) liberar();
+  if (['cerrado', 'res', 'susp', 'otro', 'cupos'].includes(actual)) liberar();
   if (e === 'recepcionando' || navAnt) {
     const ya = enviada || S.getItem(kSol()) === 'true';
     const venc = (e === 'recepcionando') && T.inicioRecepcion && Date.now() + off > fin();
@@ -876,14 +574,12 @@ function react() {
     if (!ya && !canNav && otro) return bloquear('YA SOLICITASTE HOY', 'fa-paper-plane', 'text-yellow-400', `Tu solicitud de hoy es para <b>${TURNOS[otro][0]}</b>. Solo se permite una solicitud por día.`, 'otro');
     if (ya) setBtn('SOLICITUD YA ENVIADA', false, GRIS);
     else if (!activado() || reglas.recepcion === false) setBtn('RECEPCIÓN PAUSADA POR EL ADMINISTRADOR', false, GRIS);
-    else if (navAnt) {
+    else if (cuposLlenos) setBtn('CUPOS LLENOS EN ESTE TURNO', false, GRIS);
+    else if (canNav && !mi.sorteadoHoy) {
       const rest = Math.max(0, (Number(mi.nav.usosMax) || 2) - (Number(mi.nav.usosUsados) || 0));
-      setBtn(`🎁 CANJE ANTICIPADO (-30M) (${rest}/2)`, true, VERDE_NAV);
+      setBtn(e === 'cerrado' ? `🎁 CANJE ANTICIPADO (-30M) (${rest}/2)` : `🎁 CANJEAR ASIENTO GRATIS (${rest}/2)`, true, VERDE_NAV);
     } else if (venc) setBtn('RECEPCIÓN FINALIZADA · ESPERANDO SORTEO', false, GRIS);
-    else if (canNav) {
-      const rest = Math.max(0, (Number(mi.nav.usosMax) || 2) - (Number(mi.nav.usosUsados) || 0));
-      setBtn(`🎁 CANJEAR ASIENTO GRATIS (${rest}/2)`, true, VERDE_NAV);
-    } else setBtn('ENVIAR SOLICITUD DE CUPO', true, AMA);
+    else setBtn('ENVIAR SOLICITUD DE CUPO', true, AMA);
   } else if (e === 'procesando') setBtn('SORTEO EN PROCESO...', false, CIAN);
   else if (e === 'sorteado') {
     setBtn('VERIFICANDO RESULTADOS...', false, CIAN + ' animate-pulse');
@@ -914,8 +610,8 @@ function render(al, v) {
   aplicarColorDiarioTicket((v && v.fecha) ? v.fecha : ((T && T.fecha) ? T.fecha : hoy()));
   const z = { timeZone: 'America/Lima' };
   $('t-fecha').textContent = new Date().toLocaleDateString('es-PE', { ...z, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase();
-  $('t-nom').textContent = al.estudiante || v.nombre || 'Estudiante UNAC';
-  $('t-dni').textContent = dni; $('t-cod').textContent = al.codigo || 'S/C';
+  $('t-nom').textContent = al.estudiante || al.Estudiante || v.nombre || 'Estudiante UNAC';
+  $('t-dni').textContent = dni; $('t-cod').textContent = al.codigo || al.Codigo || S.getItem('alumno_codigo') || 'S/C';
   $('t-hora').textContent = (v.ts && typeof v.ts.toDate === 'function') ? v.ts.toDate().toLocaleTimeString('es-PE', { ...z, hour: '2-digit', minute: '2-digit' }) : (v.hora || '--:--');
   $('t-turno').textContent = nomTurno;
   const orden = Number(v.orden) || 0; $('seat').textContent = String(orden).padStart(2, '0');
@@ -950,7 +646,6 @@ function render(al, v) {
   $('load').style.display = 'none'; $('step-1').classList.add('hidden-section'); $('step-3').classList.remove('hidden-section');
   parar(); window.scrollTo({ top: 0 });
   vigilarEscaneo(v);
-  renderChocolatadaTurno();
 }
 
 // Aviso obligatorio en el ticket: se pone verde en cuanto el delegado lo escanea (o en verde inmediato si es Canje Navidad).
@@ -981,17 +676,16 @@ function escucharViaHoy(f) {
   if (viaHoySub) { try { viaHoySub(); } catch (_) {} }
   viaHoySub = db.doc(`viajes/${f}_${turno}_${dni}`).onSnapshot(sn => {
     mi.viaHoy = sn.exists ? sn.data() : null;
+    ready.via = true;
     if (T) react();
-  }, () => {});
+  }, () => { ready.via = true; });
 }
 
 function escucharMiDia() {
   const f = hoy(), refrescar = () => { if (T) react(); };
-  db.doc('config/reglas').onSnapshot(sn => { reglas = sn.exists ? sn.data() : {}; refrescar(); }, () => {});
-  db.doc('config/chocolatada').onSnapshot(sn => { chocolatada = sn.exists ? sn.data() : null; renderChocolatadaTurno(); }, () => {});
-  db.doc('navidad_beneficios/' + dni).onSnapshot(sn => { mi.nav = sn.exists ? sn.data() : null; refrescar(); }, () => {});
-  db.doc(`sorteos/${f}_${turno}`).onSnapshot(sn => { mi.sorteadoHoy = sn.exists; refrescar(); }, () => {});
-  escucharChocPaseTurno();
+  db.doc('config/reglas').onSnapshot(sn => { reglas = sn.exists ? sn.data() : {}; ready.reg = true; refrescar(); }, () => { ready.reg = true; refrescar(); });
+  db.doc('navidad_beneficios/' + dni).onSnapshot(sn => { mi.nav = sn.exists ? sn.data() : null; ready.nav = true; refrescar(); }, () => { ready.nav = true; refrescar(); });
+  db.doc(`sorteos/${f}_${turno}`).onSnapshot(sn => { mi.sorteadoHoy = sn.exists; ready.sort = true; refrescar(); }, () => { ready.sort = true; refrescar(); });
   escucharViaHoy(f);
   Object.keys(TURNOS).filter(t => t !== turno).forEach(t => db.doc(`solicitudes/${f}_${t}_${dni}`).onSnapshot(sn => { mi.sol[t] = sn.exists; refrescar(); }, () => {}));
   db.doc('control/' + dni).onSnapshot(sn => {
@@ -1028,8 +722,10 @@ async function canjearAsientoNavidad() {
       const sorteoSnap = await tx.get(sorteoRef);
       if (!tSnap.exists) throw { code: 'turno-cerrado' };
       const t = tSnap.data();
-      const abierto = t.estado === 'recepcionando' && t.fecha === fHoy;
-      const anticipado = t.estado === 'cerrado' && t.progActiva === true && typeof t.progMin === 'number' && minAhora >= t.progMin - 30 && minAhora < t.progMin + 60 && !sorteoSnap.exists;
+      const estReal = (t.estado && t.fecha === fHoy) ? t.estado : 'cerrado';
+      const sinSortear = !['procesando', 'sorteado', 'finalizado'].includes(estReal) && !sorteoSnap.exists;
+      const abierto = estReal === 'recepcionando' && sinSortear;
+      const anticipado = estReal === 'cerrado' && t.progActiva === true && typeof t.progMin === 'number' && minAhora >= t.progMin - 30 && sinSortear;
       if (!abierto && !anticipado) throw { code: 'turno-cerrado' };
       const fechaTurno = fHoy;
       const viajeRef = db.doc(`viajes/${fechaTurno}_${turno}_${dni}`);
@@ -1053,8 +749,8 @@ async function canjearAsientoNavidad() {
         dni,
         fecha: fechaTurno,
         turno,
-        nombre: String(al.estudiante || ''),
-        facultad: String(al.facultad || ''),
+        nombre: String(al.estudiante || al.Estudiante || ''),
+        facultad: String(al.facultad || al.Facultad || al.FACULTAD || ''),
         orden: newCount,
         hora: horaAhora,
         navidadCanje: true,
@@ -1068,13 +764,13 @@ async function canjearAsientoNavidad() {
         ultimoCanjeFecha: fechaTurno,
         ts: firebase.firestore.FieldValue.serverTimestamp()
       });
-      return { already: false, al, viaje: { ...viajeDoc, ts: null }, newUsados, maxUsos };
+      return { already: false, al, viaje: { ...viajeDoc, ts: null }, newUsados, maxUsos, ultimoCanjeFecha: fechaTurno };
     });
 
     if (res.al && res.viaje) {
       mi.viaHoy = res.viaje;
       if (!res.already) {
-        mi.nav = Object.assign({}, mi.nav || {}, { usosUsados: res.newUsados, usosMax: res.maxUsos });
+        mi.nav = Object.assign({}, mi.nav || {}, { usosUsados: res.newUsados, usosMax: res.maxUsos, ultimoCanjeFecha: res.ultimoCanjeFecha });
       }
       resultado = 'gano';
       verif = true;
@@ -1095,8 +791,8 @@ async function canjearAsientoNavidad() {
     if (c === 'sin-padron') swal({ title: 'No encontrado', text: 'No estás registrado en el padrón actual de alumnos.', icon: 'error' });
     else if (c === 'cupos-llenos') swal({ title: 'Cupos completos', text: 'Todos los asientos de este turno ya fueron ocupados.', icon: 'warning' });
     else if (c === 'sin-usos' || c === 'sin-beneficio') swal({ title: 'Beneficio agotado', text: 'Ya utilizaste tus 2 asientos navideños o el beneficio fue desactivado.', icon: 'info' });
-    else if (c === 'turno-cerrado') swal({ title: 'Canje no disponible', text: 'Este turno aún no inicia su ventana anticipada (-30 min) o ya fue cerrado.', icon: 'info' });
-    else if (c === 'permission-denied') swal({ title: 'No se pudo completar el canje', text: 'Verifica que las Reglas v6 estén publicadas en Firebase Console o inténtalo nuevamente.', icon: 'error' });
+    else if (c === 'turno-cerrado') swal({ title: 'Canje no disponible', text: 'Este turno aún no inicia su ventana anticipada (-30 min), ya fue sorteado o fue cerrado.', icon: 'info' });
+    else if (c === 'permission-denied') swal({ title: 'No se pudo completar el canje', text: 'Verifica que las Reglas v7 estén publicadas en Firebase Console o inténtalo nuevamente.', icon: 'error' });
     else swal({ title: 'Error de conexión', text: 'No se pudo completar el canje (' + ((e && (e.code || e.message)) || 'desconocido') + '). Inténtalo de nuevo.', icon: 'warning' });
   } finally {
     enviando = false;
@@ -1107,14 +803,14 @@ async function canjearAsientoNavidad() {
 async function enviar() {
   if (enviando) return;
   if (estEf() === 'sorteado') return verificar();
-  if (((estEf() === 'recepcionando' && navidadDisponible()) || navidadAnticipado()) && activado() && reglas.recepcion !== false) return canjearAsientoNavidad();
+  if (navidadDisponible() && !turnoCuposLlenos() && (estEf() === 'recepcionando' || navidadAnticipado()) && activado() && reglas.recepcion !== false) return canjearAsientoNavidad();
   if (estEf() !== 'recepcionando') return swal({ title: 'Recepción cerrada', text: 'Este turno ya no recibe solicitudes.', icon: 'info' });
   enviando = true; $('l-msg').textContent = 'ENVIANDO SOLICITUD...'; $('load').style.display = 'flex';
   try {
     const a = await db.doc('alumnos/' + dni).get();
     if (!a.exists) { $('load').style.display = 'none'; return swal({ title: 'No encontrado', text: 'No estás registrado en el padrón actual.', icon: 'error' }); }
     const al = a.data();
-    const escritura = db.doc('solicitudes/' + idDoc()).set({ dni, fecha: T.fecha, turno, nombre: String(al.estudiante || ''), codigo: String(al.codigo || 'S/C'), facultad: String(al.facultad || ''), ts: firebase.firestore.FieldValue.serverTimestamp() });
+    const escritura = db.doc('solicitudes/' + idDoc()).set({ dni, fecha: T.fecha, turno, nombre: String(al.estudiante || al.Estudiante || ''), codigo: String(al.codigo || al.Codigo || 'S/C'), facultad: String(al.facultad || al.Facultad || al.FACULTAD || ''), ts: firebase.firestore.FieldValue.serverTimestamp() });
     // La escritura queda en cola y Firebase la reintenta solo; se espera hasta 25 s.
     const lento = setTimeout(() => { $('l-msg').textContent = 'RED LENTA · NO CIERRES LA PÁGINA...'; }, 7000);
     try { await Promise.race([escritura, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 25000))]); }
@@ -1149,11 +845,13 @@ function suscribir() {
   if (unsub) return;
   unsub = db.doc('turnos/' + turno).onSnapshot(sn => {
     T = sn.exists ? sn.data() : null;
+    ready.T = true;
     if (T && T.fecha) escucharViaHoy(T.fecha);
+    else ready.via = true;
     const r = T && T.inicioRecepcion ? T.inicioRecepcion.toMillis() : 0;
     if (ronda !== null && r !== ronda) { enviada = false; resultado = null; verif = false; if (actual === 'res') liberar(); }
     ronda = r; react();
-  }, err => swal({ title: 'Sin conexión con el sistema', text: 'No se pudo leer el estado del turno (' + (err.code || err.message) + ').', icon: 'error' }));
+  }, err => { ready.T = true; swal({ title: 'Sin conexión con el sistema', text: 'No se pudo leer el estado del turno (' + (err.code || err.message) + ').', icon: 'error' }); });
 }
 function parar() { if (unsub) { unsub(); unsub = null; } }
 // Contador de solicitudes: se consulta cada 20 s (en vivo gastaba una lectura por alumno por cada solicitud nueva).
@@ -1227,6 +925,18 @@ function initThree() {
   if (nav && (nav.type === 'reload' || nav.type === 'back_forward')) { S.removeItem('valid_session'); return location.replace('ticket.html'); }
   fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(r => { const d = r.headers.get('date'); if (d) off = new Date(d).getTime() - Date.now(); }).catch(() => {});
   $('title-turno').textContent = nomTurno; $('dni').value = dni;
+  const fIni = hoy();
+  setTimeout(() => {
+    const falto = !ready.T || !ready.nav || !ready.via || !ready.reg || !ready.sort;
+    if (falto) { ready.T = ready.nav = ready.via = ready.reg = ready.sort = true; react(); }
+  }, 3500);
+  Promise.all([
+    db.doc('turnos/' + turno).get().then(sn => { if (!ready.T) { T = sn.exists ? sn.data() : null; ready.T = true; } }).catch(() => { ready.T = true; }),
+    db.doc('config/reglas').get().then(sn => { if (!ready.reg) { reglas = sn.exists ? sn.data() : {}; ready.reg = true; } }).catch(() => { ready.reg = true; }),
+    db.doc('navidad_beneficios/' + dni).get().then(sn => { if (!ready.nav) { mi.nav = sn.exists ? sn.data() : null; ready.nav = true; } }).catch(() => { ready.nav = true; }),
+    db.doc(`sorteos/${fIni}_${turno}`).get().then(sn => { if (!ready.sort) { mi.sorteadoHoy = sn.exists; ready.sort = true; } }).catch(() => { ready.sort = true; }),
+    db.doc(`viajes/${fIni}_${turno}_${dni}`).get().then(sn => { if (!ready.via) { mi.viaHoy = sn.exists ? sn.data() : null; ready.via = true; } }).catch(() => { ready.via = true; })
+  ]).then(() => react()).catch(() => {});
   db.doc('baneados/' + dni).get().then(b => { if (b.exists) { baneado = b.data(); react(); } }).catch(() => {});
   suscribir();
   escucharMiDia();
@@ -1234,8 +944,11 @@ function initThree() {
     if (expirada()) return;
     intentarAperturaProgramada(); leerContador();
     pintar();
-    renderChocolatadaTurno();
-    if (T && estEf() === 'recepcionando' && T.inicioRecepcion && !enviada && Date.now() + off > fin()) react();
+    if (T && !verif && $('step-3').classList.contains('hidden-section')) {
+      if ((estEf() === 'recepcionando' && T.inicioRecepcion && !enviada && Date.now() + off > fin()) || (actual === 'cerrado' && navidadAnticipado())) {
+        react();
+      }
+    }
   }, 1000);
 })();
 
