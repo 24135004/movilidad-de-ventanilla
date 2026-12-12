@@ -281,6 +281,18 @@
                     </button>
                 </div>
 
+                <!-- AVISO DE ESPERA AUTOMÁTICA 3 MIN TRAS SORTEO -->
+                <div id="banner-espera-lista" class="hidden mb-4 p-4 rounded-2xl bg-cyan-950/50 border border-cyan-400/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-hourglass-half text-cyan-400 text-lg animate-pulse"></i>
+                        <div>
+                            <p class="text-[11px] font-black uppercase tracking-wider text-cyan-300">Sorteo finalizado · Lista en preparación</p>
+                            <p id="banner-espera-sub" class="text-xs text-slate-200 mt-0.5">Se publicará automáticamente al terminar el conteo.</p>
+                        </div>
+                    </div>
+                    <span id="banner-espera-cd" class="font-mono text-xl font-black text-white bg-black/50 border border-cyan-400/40 px-4 py-1.5 rounded-xl shrink-0">03:00</span>
+                </div>
+
                 <!-- RESULTADOS (TABLA EN ESCRITORIO / TARJETAS EN MÓVIL) -->
                 <div id="resultados-wrap" class="hidden">
                     <div id="tabla-wrap" class="hidden md:block overflow-x-auto rounded-2xl border border-white/10 bg-black/40">
@@ -348,11 +360,20 @@
         let historialCache = {}; // { fecha: [registros...] }
         let unsubs = [];
         let estadosTurnos = {};
+        let turnosDataHoy = {};
         let listaPublicaGlobal = true;
         let ocultaHoyPorTurno = false;
+        let esperasActivas = {};
+        let recompListaActiva = null;
+        const LISTA_DELAY_MS = 180000;
 
         const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const hoyLima = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + serverOffset));
+        const tsToMs = x => (typeof x === 'number') ? x : ((x && typeof x.toMillis === 'function') ? x.toMillis() : 0);
+        const fmtMMSS = ms => {
+            const seg = Math.max(0, Math.ceil(ms / 1000));
+            return String(Math.floor(seg / 60)).padStart(2, '0') + ':' + String(seg % 60).padStart(2, '0');
+        };
         function sumarDias(fechaStr, dias) {
             const d = new Date(fechaStr + 'T12:00:00Z');
             d.setUTCDate(d.getUTCDate() + dias);
@@ -373,6 +394,8 @@
         function limpiarSuscripciones() {
             unsubs.forEach(u => { try { u(); } catch (_) {} });
             unsubs = [];
+            recompListaActiva = null;
+            esperasActivas = {};
         }
 
         function escucharTurnosHoy() {
@@ -382,7 +405,9 @@
                     const d = sn.exists ? sn.data() : {};
                     const est = (d.estado && d.fecha === fHoy) ? d.estado : 'cerrado';
                     estadosTurnos[t] = est;
+                    turnosDataHoy[t] = d;
                     pintarStripTurnos();
+                    if (typeof recompListaActiva === 'function' && fechaActiva === fHoy) recompListaActiva();
                 }, () => {});
             });
         }
@@ -403,9 +428,9 @@
             }).join('');
         }
 
-        function normalizarDocLista(docData, turno) {
+        function normalizarDocLista(docData, turno, ignorarVisible) {
             if (!docData || !Array.isArray(docData.items)) return [];
-            if (docData.visible === false) return [];
+            if (!ignorarVisible && docData.visible === false) return [];
             const cupos = Number(docData.cupos) || 40;
             return docData.items.map(item => ({
                 orden: Number(item.orden) || 0,
@@ -420,19 +445,86 @@
             }));
         }
 
+        function evaluarDocLista(t, fecha, data, td) {
+            const fHoy = hoyLima();
+            const now = Date.now() + serverOffset;
+            if (fecha !== fHoy) {
+                if (data && data.visible === false) return { items: [], ocultoManual: true, esperaMs: 0 };
+                return { items: data ? normalizarDocLista(data, t, true) : [], ocultoManual: false, esperaMs: 0 };
+            }
+
+            const tdSortMs = (td && td.fecha === fHoy && td.estado === 'sorteado') ? tsToMs(td.sorteoTs) : 0;
+            const hasPub = !!data && typeof data.publicarEnMs === 'number';
+            const pubMs = hasPub ? data.publicarEnMs : null;
+
+            if (data && data.visible === false) {
+                if (pubMs !== null && pubMs > 0) {
+                    if (now < pubMs) return { items: [], ocultoManual: false, esperaMs: pubMs };
+                    return { items: normalizarDocLista(data, t, true), ocultoManual: false, esperaMs: 0 };
+                }
+                return { items: [], ocultoManual: true, esperaMs: 0 };
+            }
+
+            if (data) {
+                if (pubMs === 0) return { items: normalizarDocLista(data, t, true), ocultoManual: false, esperaMs: 0 };
+                const docTsMs = tsToMs(data.ts);
+                const targetMs = (pubMs && pubMs > 0)
+                    ? pubMs
+                    : (tdSortMs > 0 ? tdSortMs + LISTA_DELAY_MS : (docTsMs > 0 ? docTsMs + LISTA_DELAY_MS : 0));
+                if (targetMs > 0 && now < targetMs) {
+                    return { items: [], ocultoManual: false, esperaMs: targetMs };
+                }
+                return { items: normalizarDocLista(data, t, true), ocultoManual: false, esperaMs: 0 };
+            }
+
+            if (tdSortMs > 0 && now < tdSortMs + LISTA_DELAY_MS) {
+                return { items: [], ocultoManual: false, esperaMs: tdSortMs + LISTA_DELAY_MS };
+            }
+            return { items: [], ocultoManual: false, esperaMs: 0 };
+        }
+
+        function actualizarBannerEspera() {
+            const banner = document.getElementById('banner-espera-lista');
+            const sub = document.getElementById('banner-espera-sub');
+            const cd = document.getElementById('banner-espera-cd');
+            const ahora = Date.now() + serverOffset;
+            const activos = Object.entries(esperasActivas).filter(([, ms]) => ms > ahora);
+            if (!banner) return activos;
+            if (!listaPublicaGlobal || !activos.length || !registrosDia.length) {
+                banner.classList.add('hidden');
+                return activos;
+            }
+            activos.sort((a, b) => a[1] - b[1]);
+            const [tNext, targetMs] = activos[0];
+            if (sub) sub.textContent = `Turno ${NOMBRES_COMPLETOS[tNext] || tNext}: la lista oficial se revelará automáticamente.`;
+            if (cd) cd.textContent = fmtMMSS(targetMs - ahora);
+            banner.classList.remove('hidden');
+            return activos;
+        }
+
         function cargarFechaEnVivo(fecha) {
             limpiarSuscripciones();
             fechaActiva = fecha;
             ocultaHoyPorTurno = false;
+            esperasActivas = {};
             document.getElementById('fecha-custom').value = fecha;
             document.getElementById('kpi-fecha-tag').textContent = fechaCorta(fecha);
             mostrarCargando('Sincronizando listas del ' + fechaCorta(fecha) + '...');
 
-            const porTurno = { tarde1: [], tarde2: [], noche: [] };
-            const ocultoTurno = { tarde1: false, tarde2: false, noche: false };
+            const docsListaHoy = { tarde1: null, tarde2: null, noche: null };
             let respondidos = 0;
 
             const recomponer = () => {
+                const ocultoTurno = { tarde1: false, tarde2: false, noche: false };
+                const nuevasEsperas = {};
+                const unidos = [];
+                TURNOS.forEach(t => {
+                    const ev = evaluarDocLista(t, fecha, docsListaHoy[t], turnosDataHoy[t]);
+                    if (ev.ocultoManual) ocultoTurno[t] = true;
+                    if (ev.esperaMs > 0) nuevasEsperas[t] = ev.esperaMs;
+                    unidos.push(...ev.items);
+                });
+                esperasActivas = nuevasEsperas;
                 ocultaHoyPorTurno = TURNOS.some(t => ocultoTurno[t]);
                 if (!listaPublicaGlobal) {
                     registrosDia = [];
@@ -440,19 +532,17 @@
                     aplicarFiltros();
                     return;
                 }
-                const unidos = [];
-                TURNOS.forEach(t => unidos.push(...porTurno[t]));
                 unidos.sort((a, b) => TURNOS.indexOf(a.turno) - TURNOS.indexOf(b.turno) || a.orden - b.orden);
                 registrosDia = unidos;
                 actualizarFacultades(unidos);
                 aplicarFiltros();
             };
 
+            recompListaActiva = recomponer;
+
             TURNOS.forEach(t => {
                 const un = db.doc(`listas_publicas/${fecha}_${t}`).onSnapshot(sn => {
-                    const data = sn.exists ? sn.data() : null;
-                    ocultoTurno[t] = !!(data && data.visible === false);
-                    porTurno[t] = data ? normalizarDocLista(data, t) : [];
+                    docsListaHoy[t] = sn.exists ? sn.data() : null;
                     respondidos++;
                     recomponer();
                 }, err => {
@@ -477,7 +567,10 @@
                 const docs = await Promise.all(TURNOS.map(t => db.doc(`listas_publicas/${f}_${t}`).get().catch(() => null)));
                 const lista = [];
                 docs.forEach((sn, idx) => {
-                    if (sn && sn.exists) lista.push(...normalizarDocLista(sn.data(), TURNOS[idx]));
+                    if (sn && sn.exists) {
+                        const ev = evaluarDocLista(TURNOS[idx], f, sn.data(), turnosDataHoy[TURNOS[idx]]);
+                        lista.push(...ev.items);
+                    }
                 });
                 lista.sort((a, b) => TURNOS.indexOf(a.turno) - TURNOS.indexOf(b.turno) || a.orden - b.orden);
                 if (lista.length) historialCache[f] = lista;
@@ -573,6 +666,7 @@
 
         function mostrarCargando(msg) {
             document.getElementById('resultados-wrap').classList.add('hidden');
+            document.getElementById('banner-espera-lista')?.classList.add('hidden');
             document.getElementById('btn-ir-historial').classList.add('hidden');
             document.getElementById('estado-lista').classList.remove('hidden');
             document.getElementById('estado-icono').className = 'fa-solid fa-satellite-dish text-4xl text-cyan-400 animate-bounce mb-3';
@@ -580,11 +674,12 @@
             document.getElementById('estado-sub').textContent = 'Conectando con la base oficial de Movilidad UNAC.';
         }
 
-        function mostrarVacio(titulo, sub, mostrarBotonHist = false) {
+        function mostrarVacio(titulo, sub, mostrarBotonHist = false, iconoCls = 'fa-solid fa-clipboard-list text-4xl text-slate-600 mb-3') {
             document.getElementById('resultados-wrap').classList.add('hidden');
+            document.getElementById('banner-espera-lista')?.classList.add('hidden');
             document.getElementById('estado-lista').classList.remove('hidden');
             document.getElementById('btn-ir-historial').classList.toggle('hidden', !mostrarBotonHist);
-            document.getElementById('estado-icono').className = 'fa-solid fa-clipboard-list text-4xl text-slate-600 mb-3';
+            document.getElementById('estado-icono').className = iconoCls;
             document.getElementById('estado-titulo').textContent = titulo;
             document.getElementById('estado-sub').textContent = sub;
         }
@@ -599,7 +694,20 @@
                 );
             }
 
+            const ahora = Date.now() + serverOffset;
+            const esperas = actualizarBannerEspera();
+
             if (!totalSinFiltroTexto) {
+                if (esperas.length) {
+                    esperas.sort((a, b) => a[1] - b[1]);
+                    const [tNext, targetMs] = esperas[0];
+                    return mostrarVacio(
+                        `Sorteo finalizado · Lista disponible en ${fmtMMSS(targetMs - ahora)}`,
+                        `La lista oficial de ${NOMBRES_COMPLETOS[tNext] || tNext} se publicará automáticamente en 3 minutos tras finalizar el sorteo.`,
+                        modoActual !== 'historial',
+                        'fa-solid fa-hourglass-half text-4xl text-cyan-400 animate-pulse mb-3'
+                    );
+                }
                 if (ocultaHoyPorTurno) {
                     return mostrarVacio(
                         'Lista en revisión / oculta',
@@ -609,7 +717,7 @@
                 const esHoy = fechaActiva === hoyLima();
                 return mostrarVacio(
                     esHoy ? 'Aún no hay lista publicada para hoy' : 'Sin registros para esta fecha',
-                    esHoy ? 'Cuando finalice el sorteo de un turno o el delegado la publique, aparecerá aquí automáticamente.' : 'Prueba seleccionando otra fecha o revisa el Historial de los últimos 14 días.',
+                    esHoy ? 'Cuando finalice el sorteo de un turno, la lista oficial aparecerá aquí automáticamente después de 3 minutos.' : 'Prueba seleccionando otra fecha o revisa el Historial de los últimos 14 días.',
                     modoActual !== 'historial'
                 );
             }
@@ -752,13 +860,31 @@
             f();
         })();
 
+        function tickEsperaLista() {
+            const entries = Object.entries(esperasActivas);
+            if (!entries.length) return;
+            const ahora = Date.now() + serverOffset;
+            if (entries.some(([, ms]) => ms <= ahora)) {
+                if (typeof recompListaActiva === 'function') recompListaActiva();
+                return;
+            }
+            actualizarBannerEspera();
+            if (!registrosDia.length && listaPublicaGlobal) {
+                entries.sort((a, b) => a[1] - b[1]);
+                const tit = document.getElementById('estado-titulo');
+                if (tit && tit.textContent.includes('Lista disponible en')) {
+                    tit.textContent = `Sorteo finalizado · Lista disponible en ${fmtMMSS(entries[0][1] - ahora)}`;
+                }
+            }
+        }
+
         // Inicio
         fetch(location.href, { method: 'HEAD', cache: 'no-store' })
             .then(r => { const d = r.headers.get('date'); if (d) serverOffset = new Date(d).getTime() - Date.now(); })
             .catch(() => {})
             .finally(() => {
                 actualizarReloj();
-                setInterval(actualizarReloj, 1000);
+                setInterval(() => { actualizarReloj(); tickEsperaLista(); }, 1000);
                 escucharTurnosHoy();
                 db.doc('config/reglas').onSnapshot(sn => {
                     const prev = listaPublicaGlobal;
