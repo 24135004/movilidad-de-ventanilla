@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>UNAC | Terminal Oficial de Movilidad 2026-B</title>
-    
+
     <!-- LIBRERÍAS EXTERNAS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Share+Tech+Mono&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
@@ -18,19 +18,19 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
     <style>
-        /* COLOR CIAN ACTUALIZADO */
+        /* COLOR CIAN ORIGINAL */
         :root { --accent: #00E5FF; --dark: #050505; --fire: #ff4500; --white-clean: #f8f9fa; }
         body, html { margin: 0; padding: 0; min-height: 100vh; background-color: var(--dark); font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden; user-select: none; }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade-up { animation: fadeInUp 0.8s ease-out forwards; }
-        
+
         /* HUD DE CARGA AVANZADO */
         #scanning-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; backdrop-filter: blur(25px); }
         .hud-box { width: 320px; height: 320px; border: 2px solid rgba(0, 229, 255, 0.2); position: relative; border-radius: 40px; background: rgba(255,255,255,0.02); overflow: hidden; }
         .hud-line { position: absolute; width: 100%; height: 4px; background: var(--accent); top: 0; animation: scanLine 2.5s linear infinite; box-shadow: 0 0 30px var(--accent); }
         @keyframes scanLine { 0% { top: 0; } 100% { top: 100%; } }
 
-        /* ===== FONDO (copiado de rutas.html) ===== */
+        /* FONDO ORIGINAL */
         .main-wrapper {
             position: relative; z-index: 10; min-height: 100vh; width: 100%; display: flex; flex-direction: column;
             background:
@@ -56,7 +56,7 @@
         .nav-link:hover, .active-link { color: var(--accent); }
         .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -6px; left: 0; background: var(--accent); transition: width 0.3s; }
         .nav-link:hover::after, .active-link::after { width: 100%; }
-        
+
         #mobile-menu { position: fixed; inset: 0; background: rgba(5,5,5,0.98); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 35px; }
         #mobile-menu.active { display: flex; }
 
@@ -79,7 +79,7 @@
         /* TARJETAS DETALLADAS Y BLOQUEOS */
         .card-panorama { position: relative; overflow: hidden; border-radius: 35px; border: 1px solid rgba(255,255,255,0.1); height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; background-size: cover; background-position: center; transition: 0.4s; cursor: pointer; text-align: center; padding: 20px; }
         .card-panorama::before { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,0.7); z-index: 1; pointer-events: none; transition: 0.4s; }
-        
+
         /* ESTADO BLOQUEADO DE LAS TARJETAS */
         .card-panorama.locked { filter: grayscale(1) opacity(0.6); pointer-events: none; cursor: not-allowed; border-color: rgba(239, 68, 68, 0.3); }
         .card-panorama.locked::before { background: rgba(0,0,0,0.85); }
@@ -87,53 +87,47 @@
 
         .shift-title { position: relative; z-index: 2; font-family: 'Montserrat'; font-weight: 900; font-style: italic; font-size: 35px; text-transform: uppercase; text-shadow: 0 4px 10px rgba(0,0,0,0.8); }
         .time-badge { position: relative; z-index: 2; background: white; color: black; padding: 5px 20px; border-radius: 10px; font-weight: 900; font-size: 12px; margin: 15px 0 10px; box-shadow: 0 5px 15px rgba(255,255,255,0.2); transition: 0.3s; }
-        
-        /* -- ESTILOS DINÁMICOS PARA EL CRONÓMETRO Y SORTEO -- */
+
+        /* ESTILOS DINÁMICOS PARA EL CRONÓMETRO Y SORTEO */
         .time-badge.recepcionando { background: #facc15; color: #000; box-shadow: 0 0 20px rgba(250, 204, 21, 0.4); animation: pulse 1.5s infinite; }
         .time-badge.sorteado { background: var(--accent); color: #000; box-shadow: 0 0 20px rgba(0, 229, 255, 0.4); }
         @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
 
-        .delegate-msg { position: relative; z-index: 2; font-size: 9px; color: #aaa; text-transform: uppercase; font-weight: 700; max-width: 200px; margin-top: 10px; line-height: 1.4; }
-
-        .ticket-tech { background: #ffffff; color: #000; border-radius: 50px; width: 100%; max-width: 440px; margin: 0 auto; overflow: hidden; box-shadow: 0 60px 150px rgba(0,0,0,0.9); border: 1px solid rgba(255,255,255,0.1); }
-        .tech-header { background: #000; color: #fff; padding: 30px; text-align: center; border-bottom: 6px solid var(--accent); }
-        .asiento-display { font-family: 'Montserrat'; font-size: 110px; font-weight: 900; color: #000; line-height: 1; margin: 20px 0; }
-        .data-grid { background: #f1f1f1; padding: 25px; border-radius: 30px; margin: 0 25px 25px; text-align: left; font-family: 'Share Tech Mono', monospace; }
-        .turno-box { background: #000; color: var(--accent); padding: 15px; border-radius: 20px; font-weight: 900; text-transform: uppercase; font-size: 14px; margin-top: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .delegate-msg { position: relative; z-index: 2; font-size: 9px; color: #aaa; text-transform: uppercase; font-weight: 700; max-width: 220px; margin-top: 10px; line-height: 1.4; }
 
         .input-tech { width: 100%; background: rgba(3,7,14,0.82); border: 1px solid rgba(0,229,255,0.32); padding: 18px 20px; border-radius: 16px; text-align: center; font-family: 'Share Tech Mono', monospace; font-size: 26px; font-weight: 900; color: #fff; outline: none; transition: 0.25s ease; letter-spacing: 5px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.6); }
         .input-tech::placeholder { color: rgba(148,163,184,0.55); font-size: 15px; letter-spacing: 3px; }
         .input-tech:focus { border-color: var(--accent); background: rgba(6,12,22,0.95); box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.14), 0 0 24px rgba(0, 229, 255, 0.22); }
-        
+
         #globe-box, #globe-box-2 { width: 100%; height: 320px; pointer-events: none; }
         .hidden-section { display: none !important; }
-        @media (max-width: 768px) { .nav-desktop { display: none; } .input-tech { font-size: 1.35rem; letter-spacing: 4px; } .shift-title { font-size: 28px; } .asiento-display { font-size: 80px; } }
+        @media (max-width: 768px) { .nav-desktop { display: none; } .input-tech { font-size: 1.35rem; letter-spacing: 4px; } .shift-title { font-size: 28px; } }
 
-/* BOTÓN LISTA CON BRILLO */
-.btn-lista { background: rgba(0,229,255,.12); border: 1px solid var(--accent); color: var(--accent); transition: .3s; animation: glowLista 1.8s ease-in-out infinite; }
-.btn-lista:hover { background: var(--accent); color: #000; }
-@keyframes glowLista {
-    0%, 100% { box-shadow: 0 0 6px rgba(0,229,255,.35), 0 0 14px rgba(0,229,255,.2); }
-    50% { box-shadow: 0 0 16px rgba(0,229,255,.9), 0 0 34px rgba(0,229,255,.55); }
-}
+        /* BOTÓN LISTA CON BRILLO */
+        .btn-lista { background: rgba(0,229,255,.12); border: 1px solid var(--accent); color: var(--accent); transition: .3s; animation: glowLista 1.8s ease-in-out infinite; }
+        .btn-lista:hover { background: var(--accent); color: #000; }
+        @keyframes glowLista {
+            0%, 100% { box-shadow: 0 0 6px rgba(0,229,255,.35), 0 0 14px rgba(0,229,255,.2); }
+            50% { box-shadow: 0 0 16px rgba(0,229,255,.9), 0 0 34px rgba(0,229,255,.55); }
+        }
 
-/* ===== CRÉDITO DEL CREADOR (igual que rutas.html e index.html) ===== */
-footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; padding: 0 0 40px; overflow: hidden; background: linear-gradient(to top, rgba(0,229,255,.06), transparent); border-top: 1px solid rgba(255,255,255,.06); }
-.road { position: relative; height: 34px; margin-bottom: 26px; border-bottom: 2px solid rgba(255,255,255,.08); }
-.road::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: repeating-linear-gradient(90deg, var(--accent) 0 22px, transparent 22px 52px); opacity: .55; animation: lane 1.4s linear infinite; }
-@keyframes lane { to { background-position: -52px 0; } }
-.bus-run { position: absolute; bottom: 4px; left: -60px; font-size: 22px; color: var(--accent); filter: drop-shadow(0 0 10px rgba(0,229,255,.8)); animation: drive 9s linear infinite; }
-@keyframes drive { 0% { left: -80px; } 100% { left: 105%; } }
-.credit-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 16px; }
-.made { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #8b95a0; font-weight: 600; }
-.beat { color: #ff5c7a; display: inline-block; animation: beat 1.2s ease-in-out infinite; }
-@keyframes beat { 0%,100% { transform: scale(1); } 20% { transform: scale(1.35); } 40% { transform: scale(1); } 60% { transform: scale(1.2); } }
-.by { font-family: 'Montserrat'; font-weight: 800; font-size: clamp(.8rem, 2.4vw, 1.1rem); letter-spacing: clamp(3px, 1.4vw, 10px); text-transform: uppercase; color: #cfd8de; }
-.shine { background: linear-gradient(100deg, #00E5FF 20%, #ffffff 40%, #00E5FF 60%, #7affc1 80%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: shine 3.2s linear infinite; display: inline-block; }
-@keyframes shine { to { background-position: -250% 0; } }
-.glow-line { width: 120px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: breathe 2.4s ease-in-out infinite; }
-@keyframes breathe { 0%,100% { opacity: .35; transform: scaleX(.6); } 50% { opacity: 1; transform: scaleX(1.15); } }
-.copy { font-size: 9px; color: #6b747d; letter-spacing: 1px; text-transform: uppercase; font-style: italic; font-weight: 300; margin-top: 4px; }
+        /* CRÉDITO DEL CREADOR ORIGINAL */
+        footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; padding: 0 0 40px; overflow: hidden; background: linear-gradient(to top, rgba(0,229,255,.06), transparent); border-top: 1px solid rgba(255,255,255,.06); }
+        .road { position: relative; height: 34px; margin-bottom: 26px; border-bottom: 2px solid rgba(255,255,255,.08); }
+        .road::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: repeating-linear-gradient(90deg, var(--accent) 0 22px, transparent 22px 52px); opacity: .55; animation: lane 1.4s linear infinite; }
+        @keyframes lane { to { background-position: -52px 0; } }
+        .bus-run { position: absolute; bottom: 4px; left: -60px; font-size: 22px; color: var(--accent); filter: drop-shadow(0 0 10px rgba(0,229,255,.8)); animation: drive 9s linear infinite; }
+        @keyframes drive { 0% { left: -80px; } 100% { left: 105%; } }
+        .credit-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 16px; }
+        .made { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #8b95a0; font-weight: 600; }
+        .beat { color: #ff5c7a; display: inline-block; animation: beat 1.2s ease-in-out infinite; }
+        @keyframes beat { 0%,100% { transform: scale(1); } 20% { transform: scale(1.35); } 40% { transform: scale(1); } 60% { transform: scale(1.2); } }
+        .by { font-family: 'Montserrat'; font-weight: 800; font-size: clamp(.8rem, 2.4vw, 1.1rem); letter-spacing: clamp(3px, 1.4vw, 10px); text-transform: uppercase; color: #cfd8de; }
+        .shine { background: linear-gradient(100deg, #00E5FF 20%, #ffffff 40%, #00E5FF 60%, #7affc1 80%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: shine 3.2s linear infinite; display: inline-block; }
+        @keyframes shine { to { background-position: -250% 0; } }
+        .glow-line { width: 120px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: breathe 2.4s ease-in-out infinite; }
+        @keyframes breathe { 0%,100% { opacity: .35; transform: scaleX(.6); } 50% { opacity: 1; transform: scaleX(1.15); } }
+        .copy { font-size: 9px; color: #6b747d; letter-spacing: 1px; text-transform: uppercase; font-style: italic; font-weight: 300; margin-top: 4px; }
     </style>
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
@@ -159,6 +153,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
         <a href="index.html" class="text-xl font-black uppercase text-white">Inicio</a>
         <a href="rutas.html" class="text-xl font-black uppercase text-white">Rutas</a>
         <a href="ticket.html" class="text-xl font-black uppercase text-cyan-400 underline decoration-cyan-400">Ticket</a>
+        <a href="lista.html" class="text-xl font-black uppercase text-white">Lista</a>
         <a href="registro.html" class="text-xl font-black uppercase text-white">Registro</a>
         <a href="noticias.html" class="text-xl font-black uppercase text-white">Noticias</a>
         <a href="contacto.html" class="text-xl font-black uppercase text-white">Contacto</a>
@@ -177,6 +172,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 <a href="index.html" class="nav-link">Inicio</a>
                 <a href="rutas.html" class="nav-link">Rutas</a>
                 <a href="ticket.html" class="nav-link active-link">Ticket</a>
+                <a href="lista.html" class="nav-link">Lista</a>
                 <a href="registro.html" class="nav-link">Registro</a>
                 <a href="noticias.html" class="nav-link">Noticias</a>
                 <a href="contacto.html" class="nav-link">Contacto</a>
@@ -185,7 +181,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
         </header>
 
         <main class="max-w-6xl mx-auto px-6 py-8 w-full flex-grow z-20">
-            <!-- PASO 1 : ENTRADA PROFESIONAL SOLO PARA INGRESO CON DNI -->
+            <!-- PASO 1 : ENTRADA ORIGINAL PARA INGRESO CON DNI -->
             <div id="step-1" class="text-center animate-fade-up">
                 <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/25 text-cyan-300 text-[10px] font-black uppercase tracking-[2.5px] mb-4">
                     <i class="fa-solid fa-shield-halved"></i> Terminal Oficial · Ciclo 2026-B
@@ -194,7 +190,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 <p class="text-gray-300 text-[11px] uppercase tracking-[3px] max-w-xl mx-auto mb-8 font-bold leading-relaxed">
                     SISTEMA DE PASES DIGITALES - RUTA VENTANILLA. <span class="text-cyan-400">SEGURIDAD Y SINCRONIZACIÓN EN TIEMPO REAL</span>.
                 </p>
-                
+
                 <div class="max-w-md mx-auto">
                     <div class="entry-card p-6 sm:p-7 space-y-5">
                         <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-[2px]">
@@ -230,9 +226,9 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 
             <!-- PASO 2 : SELECCIÓN DE TURNO Y PERFIL -->
             <div id="step-2" class="hidden-section animate-fade-up">
-                <div class="bg-white/5 border border-white/10 p-6 rounded-[35px] mb-8 border-l-8 border-l-cyan-400 shadow-2xl flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="bg-white/5 border border-white/10 p-6 rounded-[35px] mb-8 border-l-8 border-l-cyan-400 shadow-2xl flex flex-col md:flex-row justify-between items-center gap-6 backdrop-blur-md">
                     <div class="flex items-center gap-6 w-full md:w-auto">
-                        <div class="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-cyan-400 to-cyan-600 rounded-[25px] flex items-center justify-center text-black text-4xl shadow-lg border-2 border-black">
+                        <div class="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-cyan-400 to-cyan-600 rounded-[25px] flex items-center justify-center text-black text-4xl shadow-lg border-2 border-black shrink-0">
                             <i class="fa-solid fa-id-badge"></i>
                         </div>
                         <div class="text-left">
@@ -245,7 +241,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                             </div>
                         </div>
                     </div>
-                    <div class="text-center bg-black/60 p-4 rounded-2xl border border-white/5 w-full md:w-auto">
+                    <div class="text-center bg-black/60 p-4 rounded-2xl border border-white/5 w-full md:w-auto shrink-0">
                         <div class="flex items-center justify-center gap-2 mb-1">
                             <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
                             <p class="text-[9px] text-gray-400 font-black uppercase tracking-widest">Conexión Segura</p>
@@ -255,55 +251,55 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     </div>
                 </div>
 
-                <!-- AVISO DEL DÍA: ticket por escanear / suspensión / solicitud ya enviada -->
-                <div id="aviso-dia" class="hidden-section p-5 rounded-[25px] mb-6 border text-left flex gap-4 items-start" role="status">
+                <!-- AVISO DEL DÍA -->
+                <div id="aviso-dia" class="hidden-section p-5 rounded-[25px] mb-6 border text-left flex gap-4 items-start backdrop-blur-md" role="status">
                     <i id="aviso-icono" class="fa-solid fa-circle-info text-2xl mt-1"></i>
                     <div><p id="aviso-titulo" class="text-sm font-black uppercase tracking-wider"></p><p id="aviso-texto" class="text-[11px] font-bold text-gray-200 mt-1 leading-relaxed"></p></div>
                 </div>
 
-                <!-- BENEFICIO COLABORACIÓN NAVIDAD (2 asientos gratis 2PM / 6PM · 30 min antes) -->
-                <div id="navidad-beneficio-box" class="hidden-section p-5 rounded-[28px] mb-6 border border-emerald-400/50 bg-gradient-to-r from-emerald-950/80 via-[#07110d] to-red-950/75 text-left shadow-xl">
+                <!-- VIÑETA BENEFICIO COLABORACIÓN NAVIDAD (ESTILO ORIGINAL INTEGRADO) -->
+                <div id="navidad-beneficio-box" class="hidden-section entry-card p-5 sm:p-6 mb-6 border border-emerald-400/50 text-left">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="flex items-start gap-3.5">
-                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-red-600 flex items-center justify-center text-white text-xl shrink-0 shadow-lg">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-700 flex items-center justify-center text-white text-xl shadow-lg shrink-0 border border-yellow-300/50">
                                 <i class="fa-solid fa-gifts"></i>
                             </div>
                             <div>
-                                <p class="text-[10px] font-black uppercase tracking-[2px] text-amber-300">🎄 Agradecimiento Colaboración Navidad 2026-B</p>
-                                <h3 id="nav-ben-titulo" class="text-sm md:text-base font-black uppercase text-white mt-0.5">¡Muchas gracias por tu colaboración!</h3>
-                                <p id="nav-ben-texto" class="text-[11px] font-semibold text-gray-200 mt-1 leading-relaxed">Tienes 2 asientos gratis para usar en Tarde 2:00 PM o 6:00 PM. Al solicitar ya es un canje directo y NO necesitas escaneo.</p>
+                                <p class="text-[9px] font-black uppercase tracking-[2.5px] text-amber-300">Agradecimiento Colaboración Navidad 2026-B</p>
+                                <h3 id="nav-ben-titulo" class="text-base sm:text-lg font-black uppercase italic text-white mt-0.5">¡Muchas gracias por tu colaboración!</h3>
+                                <p id="nav-ben-texto" class="text-[11px] text-gray-300 mt-1 leading-relaxed">Tienes 2 asientos gratis para usar en Tarde 2:00 PM o 6:00 PM sin escaneo.</p>
                             </div>
                         </div>
-                        <div id="nav-ben-badge" class="shrink-0 bg-emerald-500/20 border border-emerald-400 text-emerald-300 px-4 py-2.5 rounded-2xl text-center font-mono font-black text-xs uppercase">
+                        <div id="nav-ben-badge" class="shrink-0 bg-emerald-500/20 border border-emerald-400 text-emerald-300 px-4 py-2 rounded-xl text-center font-mono font-black text-xs uppercase">
                             2 / 2 DISPONIBLES
                         </div>
                     </div>
 
-                    <div class="mt-4 pt-3.5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[10.5px]">
-                        <div class="bg-black/45 border border-emerald-500/25 rounded-xl p-2.5">
-                            <span class="block font-black text-emerald-300 uppercase tracking-wider mb-0.5">1. Acceso 30 min antes</span>
-                            <span class="text-gray-200 leading-snug block">Se habilita <b>30 minutos antes</b> de la hora programada (o al abrir recepción) para 2:00 PM y 6:00 PM.</span>
+                    <div class="mt-4 pt-3 border-t border-white/10 grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[10px]">
+                        <div class="bg-black/45 border border-white/10 rounded-xl p-3">
+                            <span class="block font-black uppercase text-emerald-300 mb-0.5">1. Ventana -30 min</span>
+                            <span class="text-gray-300">Habilitado 30 min antes de la hora programada en 2:00 PM y 6:00 PM hasta el sorteo.</span>
                         </div>
-                        <div class="bg-black/45 border border-amber-400/25 rounded-xl p-2.5">
-                            <span class="block font-black text-amber-300 uppercase tracking-wider mb-0.5">2. Canje instantáneo</span>
-                            <span class="text-gray-200 leading-snug block">Ingresa a la tarjeta del turno y pulsa <b>"Canjear Asiento Gratis"</b>. Descuenta 1 cupo al instante.</span>
+                        <div class="bg-black/45 border border-white/10 rounded-xl p-3">
+                            <span class="block font-black uppercase text-amber-300 mb-0.5">2. Reserva al final</span>
+                            <span class="text-gray-300">Se asigna asiento desde el final (#45, #44...) para no cruzarse con el sorteo.</span>
                         </div>
-                        <div class="bg-black/45 border border-cyan-400/25 rounded-xl p-2.5">
-                            <span class="block font-black text-cyan-300 uppercase tracking-wider mb-0.5">3. Sin escaneo (Máx. 2)</span>
-                            <span class="text-gray-200 leading-snug block">Tu ticket navideño ya está asegurado y <b>NO requiere escaneo</b> en puerta ni genera sanción.</span>
+                        <div class="bg-black/45 border border-white/10 rounded-xl p-3">
+                            <span class="block font-black uppercase text-cyan-300 mb-0.5">3. Sin escaneo (Máx. 2)</span>
+                            <span class="text-gray-300">Asiento asegurado al instante; no requiere escaneo ni genera suspensión.</span>
                         </div>
                     </div>
 
                     <div id="nav-horarios-live" class="mt-3 flex flex-wrap gap-2 text-[10px] font-mono"></div>
                 </div>
 
-                <!-- TARJETAS DE TURNOS -->
+                <!-- TARJETAS PANORÁMICAS ORIGINALES DE TURNOS -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <!-- TARDE 2:00 PM -->
                     <div id="card-m" class="card-panorama" style="background-image: url('DSC07555-768x432.jpg');" onclick="Core.goToTurno('turnotarde.html', 'tarde1')">
                         <span id="badge-m" class="relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 uppercase">Evaluando...</span>
                         <h3 class="shift-title text-white flex flex-col items-center leading-none mt-2">
-                            TARDE 
+                            TARDE
                             <span class="text-cyan-400 text-2xl md:text-3xl mt-1 tracking-widest">2:00 PM</span>
                         </h3>
                         <div id="time-badge-m" class="time-badge">--:--</div>
@@ -314,7 +310,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     <div id="card-t" class="card-panorama" style="background-image: url('DSC07588-768x432.jpg');" onclick="Core.goToTurno('turnotarde.html', 'tarde2')">
                         <span id="badge-t" class="relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 uppercase">Evaluando...</span>
                         <h3 class="shift-title text-white flex flex-col items-center leading-none mt-2">
-                            TARDE 
+                            TARDE
                             <span class="text-cyan-400 text-2xl md:text-3xl mt-1 tracking-widest">6:00 PM</span>
                         </h3>
                         <div id="time-badge-t" class="time-badge">--:--</div>
@@ -326,19 +322,19 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 <div id="card-n" class="card-panorama w-full" style="background-image: url('DSC07629-768x432.jpg');" onclick="Core.goToTurno('turnonoche.html', 'noche')">
                     <span id="badge-n" class="relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-2 uppercase">Evaluando...</span>
                     <h3 class="shift-title text-white text-5xl flex flex-col items-center leading-none mt-2">
-                        NOCHE 
+                        NOCHE
                         <span class="text-cyan-400 text-3xl md:text-4xl mt-2 tracking-widest">10:15 PM</span>
                     </h3>
                     <div id="time-badge-n" class="time-badge">--:--</div>
                     <p class="delegate-msg text-cyan-400">Sincronizado con Panel de Delegado</p>
                 </div>
-                <!-- GLOBO 2 -->
+
+                <!-- GLOBO 2 ORIGINAL -->
                 <div id="globe-box-2"></div>
             </div>
-
         </main>
 
-        <!-- CRÉDITO DEL CREADOR -->
+        <!-- CRÉDITO DEL CREADOR ORIGINAL -->
         <footer class="credit">
             <div class="road"><div class="bus-run"><i class="fa-solid fa-bus"></i></div></div>
             <div class="credit-inner">
@@ -480,33 +476,33 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     ? `¡Gracias por tu colaboración navideña, ${(this.alumno?.Estudiante || '').split(' ')[0] || 'estudiante'}!`
                     : '¡Beneficio Navideño Completado (2/2)!';
                 document.getElementById('nav-ben-texto').textContent = rest > 0
-                    ? `Te quedan ${rest} de ${max} asientos gratis para Tarde 2:00 PM o 6:00 PM. Se habilita 30 minutos antes y permanece activo hasta el sorteo o llenar cupos (sin escaneo).`
+                    ? `Te quedan ${rest} de ${max} asientos gratis para Tarde 2:00 PM o 6:00 PM. Se habilita 30 min antes y se asigna al final del bus (#45, #44...) sin escaneo.`
                     : 'Ya canjeaste tus 2 asientos gratis por tu colaboración navideña. Este recuadro se ocultará automáticamente mañana.';
                 const b = document.getElementById('nav-ben-badge');
                 b.textContent = rest > 0 ? `${rest} / ${max} GRATIS` : `${used} / ${max} CANJEADOS`;
                 b.className = rest > 0
-                    ? 'shrink-0 bg-emerald-500/20 border border-emerald-400 text-emerald-300 px-4 py-2.5 rounded-2xl text-center font-mono font-black text-xs uppercase'
-                    : 'shrink-0 bg-white/10 border border-white/20 text-gray-300 px-4 py-2.5 rounded-2xl text-center font-mono font-black text-xs uppercase';
+                    ? 'shrink-0 bg-emerald-500/20 border border-emerald-400 text-emerald-300 px-4 py-2 rounded-xl text-center font-mono font-black text-xs uppercase'
+                    : 'shrink-0 bg-white/10 border border-white/20 text-gray-300 px-4 py-2 rounded-xl text-center font-mono font-black text-xs uppercase';
 
                 const liveEl = document.getElementById('nav-horarios-live');
                 if (liveEl) {
                     const fmtTurno = (t, label) => {
                         const viaje = this.mi && this.mi.via && this.mi.via[t];
                         if (viaje && viaje.navidadCanje) {
-                            return `<span class="px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-black">✔ ${label}: ASIENTO #${String(viaje.orden || 0).padStart(2, '0')} CANJEADO</span>`;
+                            return `<span class="px-3 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold">✔ ${label}: ASIENTO #${String(viaje.orden || 0).padStart(2, '0')} CANJEADO</span>`;
                         }
                         if (rest <= 0) return '';
                         if (this.turnoCuposLlenos(t)) {
-                            return `<span class="px-3 py-1 rounded-full bg-red-900/40 border border-red-500/50 text-red-200 font-black">🔴 ${label}: CUPOS COMPLETOS</span>`;
+                            return `<span class="px-3 py-1 rounded-lg bg-red-900/40 border border-red-500/50 text-red-200 font-bold">${label}: CUPOS COMPLETOS</span>`;
                         }
                         if (this.est(t) === 'sorteado' || this.est(t) === 'procesando' || this.mi?.sorteado?.[t]) {
-                            return `<span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-gray-400">${label}: Sorteo realizado</span>`;
+                            return `<span class="px-3 py-1 rounded-lg bg-black/50 border border-white/10 text-gray-400">${label}: Sorteo realizado</span>`;
                         }
                         if (this.est(t) === 'recepcionando') {
-                            return `<span class="px-3 py-1 rounded-full bg-emerald-500 text-black font-black animate-pulse">🎁 ${label}: CANJE ACTIVO HASTA EL SORTEO</span>`;
+                            return `<span class="px-3 py-1 rounded-lg bg-emerald-500 text-black font-black">🎁 ${label}: CANJE ACTIVO HASTA EL SORTEO</span>`;
                         }
                         if (this.navidadAnticipado(t)) {
-                            return `<span class="px-3 py-1 rounded-full bg-emerald-500 text-black font-black animate-pulse">🎁 ${label}: ACCESO ANTICIPADO (-30M) ACTIVO</span>`;
+                            return `<span class="px-3 py-1 rounded-lg bg-emerald-500 text-black font-black">🎁 ${label}: ACCESO ANTICIPADO (-30M) ACTIVO</span>`;
                         }
                         if (this.config['prog_' + t] === true && typeof this.config['prog_min_' + t] === 'number' && !(this.mi?.sorteado?.[t])) {
                             const f = hoyLima();
@@ -518,10 +514,10 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                                 const ss = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
                                 const hAntMin = Math.max(0, this.config['prog_min_' + t] - 30);
                                 const hAnt = String(Math.floor(hAntMin / 60)).padStart(2, '0') + ':' + String(hAntMin % 60).padStart(2, '0');
-                                return `<span class="px-3 py-1 rounded-full bg-white/5 border border-white/15 text-gray-300">⏳ ${label}: Canje desde ${hAnt} (${hh}:${mm}:${ss})</span>`;
+                                return `<span class="px-3 py-1 rounded-lg bg-black/50 border border-white/15 text-gray-300">⏳ ${label}: Canje desde ${hAnt} (${hh}:${mm}:${ss})</span>`;
                             }
                         }
-                        return `<span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-gray-400">${label}: Esperando horario</span>`;
+                        return `<span class="px-3 py-1 rounded-lg bg-black/50 border border-white/15 text-gray-400">${label}: Esperando horario</span>`;
                     };
                     liveEl.innerHTML = [fmtTurno('tarde1', '2:00 PM'), fmtTurno('tarde2', '6:00 PM')].filter(Boolean).join('');
                 }
@@ -748,7 +744,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                 if (viajeHoy && viajeHoy.navidadCanje === true) {
                     c.classList.remove('locked'); c.style.pointerEvents = "auto";
                     b.innerText = "🎁 ASIENTO CANJEADO · VER PASE";
-                    b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-emerald-500/30 text-emerald-300 border border-emerald-400";
+                    b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-emerald-500/25 text-emerald-300 border border-emerald-400";
                     t.innerText = "ASIENTO N° " + String(viajeHoy.orden || 0).padStart(2, '0');
                     t.className = "time-badge sorteado";
                     return;
@@ -764,7 +760,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     b.innerText = estado === 'recepcionando'
                         ? `🎁 CANJE NAVIDEÑO ACTIVO · ${this.navidadRestantes()}/2`
                         : `🎁 ACCESO ANTICIPADO (-30 MIN) · ${this.navidadRestantes()}/2`;
-                    b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-emerald-500/35 text-emerald-200 border border-emerald-400 animate-pulse";
+                    b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-emerald-500/30 text-emerald-200 border border-emerald-400 animate-pulse";
                     t.innerText = "CANJE NAVIDEÑO ACTIVO";
                     t.className = "time-badge recepcionando";
                     return;
@@ -772,7 +768,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 
                 if (estado === 'recepcionando') {
                     c.classList.remove('locked'); c.style.pointerEvents = "auto";
-                    
+
                     if (inicioRecepcion === 0) {
                         t.innerText = "SINCRONIZANDO...";
                         t.className = "time-badge recepcionando";
@@ -780,19 +776,19 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-yellow-500/20 text-yellow-400 border border-yellow-500";
                         return;
                     }
-                    
+
                     if (timeDiff > 0) {
                         let m = Math.floor(timeDiff / 60000).toString().padStart(2, '0');
                         let s = Math.floor((timeDiff % 60000) / 1000).toString().padStart(2, '0');
                         t.innerText = `TIEMPO: ${m}:${s}`;
                         t.className = "time-badge recepcionando";
-                        
+
                         if (this.enPaso2() && this._misSol[this.keyRonda(turno)] === true) {
                             b.innerText = "✅ SOLICITUD ENVIADA";
                             b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-green-500/20 text-green-400 border border-green-500";
                         } else if (this.enPaso2() && this.navidadDisponible(turno) && !this.turnoCuposLlenos(turno) && this.reglas.recepcion !== false && this.activado(turno)) {
                             b.innerText = `🎁 CANJEAR ASIENTO GRATIS (${this.navidadRestantes()}/2)`;
-                            b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-emerald-500/30 text-emerald-300 border border-emerald-400 animate-pulse";
+                            b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-emerald-500/30 text-emerald-200 border border-emerald-400 animate-pulse";
                         } else {
                             b.innerText = "🟡 PARTICIPAR";
                             b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-yellow-500/20 text-yellow-400 border border-yellow-500";
@@ -802,7 +798,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     } else {
                         t.innerText = "ESPERANDO RESULTADOS...";
                         t.className = "time-badge";
-                        
+
                         b.innerText = "⌛ PROCESANDO...";
                         b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-orange-500/20 text-orange-400 border border-orange-500";
                     }
@@ -812,18 +808,18 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                     b.innerText = "⌛ PROCESANDO..."; b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-orange-500/20 text-orange-400 border border-orange-500";
                 } else if (estado === 'sorteado') {
                     c.classList.remove('locked'); c.style.pointerEvents = "auto";
-                    
+
                     t.innerText = "VERIFICAR RESULTADO";
                     t.className = "time-badge sorteado";
-                    
+
                     b.innerText = "🔵 SORTEO FINALIZADO";
                     b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-cyan-500/20 text-cyan-400 border border-cyan-500 animate-pulse";
                 } else {
                     c.classList.add('locked'); c.style.pointerEvents = "none";
-                    
+
                     let prog = this.config[`prog_${turno}`];
                     let horaProg = this.config[`hora_${turno}`];
-                    
+
                     if (estado === 'finalizado') {
                         t.innerText = "LIMPIEZA DEL DÍA";
                         t.className = "time-badge";
@@ -833,7 +829,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         t.className = "time-badge";
                         b.innerText = "🔴 CERRADO";
                     }
-                    
+
                     b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-red-900/50 text-red-400 border border-red-500";
                     if (!this.activado(turno)) { t.innerText = "NO DISPONIBLE"; b.innerText = "⛔ DESACTIVADO"; }
                 }
@@ -939,7 +935,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
                         <p>El DNI <b>${dni}</b> no figura en el padrón oficial actualizado.</p><br>
                         <b>Causas probables:</b><ul style="margin-left:20px; list-style:circle; margin-top:10px;">
                         <li>Error al escribir el DNI.</li><li>No completaste tu registro este ciclo.</li></ul></div>`,
-                    icon: 'warning', background: '#050505', color: '#fff', 
+                    icon: 'warning', background: '#050505', color: '#fff',
                     confirmButtonText: 'IR A REGISTRO', showCancelButton: true, cancelButtonText: 'REINTENTAR', confirmButtonColor: '#00E5FF'
                 }).then((r) => { if (r.isConfirmed) window.location.href = "registro.html"; });
             },
@@ -985,14 +981,12 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
 
                 if (isActive && this.alumno) {
                     if (this.est(turnoId) === 'sorteado') sessionStorage.setItem('unac_visto_' + this.keyRonda(turnoId).replace(/\|/g, '_') + '_' + this.alumno.dni, '1');
-                    sessionStorage.setItem('valid_session', 'true'); 
+                    sessionStorage.setItem('valid_session', 'true');
                     sessionStorage.setItem('auth_timestamp', Date.now());
-                    
                     sessionStorage.setItem('alumno_dni', this.alumno.dni);
                     sessionStorage.setItem('alumno_nombre', this.alumno.Estudiante);
                     sessionStorage.setItem('alumno_codigo', this.alumno.Codigo || this.alumno.codigo || "S/C");
                     sessionStorage.setItem('turno_activo', turnoId);
-
                     window.location.href = pageUrl;
                 } else if (this.navidadDisponible(turnoId) && this.turnoCuposLlenos(turnoId) && !tieneViajeNavHoy) {
                     Swal.fire({icon: 'warning', title: 'Cupos completos', text: 'Todos los asientos disponibles para este turno ya fueron ocupados.', background: '#111', color: '#fff'});
@@ -1104,7 +1098,7 @@ footer.credit { position: relative; z-index: 20; width: 100%; margin-top: 40px; 
         window.onload = () => Core.init();
     </script>
 
-    <!-- COMUNICADO DE DELEGADO (ventana emergente sobre la vista, sincronizado en vivo) -->
+    <!-- COMUNICADO DE DELEGADO -->
     <div id="comunicado-box" class="hidden-section" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px">
         <div style="position:relative;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;background:#0b0f19;border:1px solid rgba(250,204,21,.55);border-top:5px solid #facc15;border-radius:20px;padding:22px 18px 16px;box-shadow:0 0 45px rgba(250,204,21,.25);text-align:left">
             <button id="comunicado-x" type="button" onclick="Core.cerrarComunicado()" disabled aria-label="Cerrar comunicado" style="position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(250,204,21,.6);background:rgba(250,204,21,.12);color:#facc15;font-size:16px;cursor:not-allowed;opacity:.35;transition:opacity .3s"><i class="fa-solid fa-xmark"></i></button>
