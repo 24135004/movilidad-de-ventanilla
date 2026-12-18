@@ -49,14 +49,14 @@
         .glass-panel { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(15px); border-radius: 40px; }
         .input-display { width: 100%; background: rgba(0,0,0,0.7); border: 1px solid rgba(0, 229, 255, 0.3); padding: 22px; border-radius: 20px; text-align: center; font-size: 32px; font-weight: 900; color: #fff; outline: none; letter-spacing: 10px; }
 
-        /* TICKET SIMPLE, PRÁCTICO Y DETALLADO CON COLOR DIARIO + AMBIENTACIÓN NAVIDAD RICA */
+        /* TICKET NAVIDEÑO CON COLOR DIARIO DETERMINÍSTICO */
         .ticket-simple {
             position: relative;
             background: linear-gradient(180deg, #ffffff 0%, #fffdf9 100%);
             border-radius: 28px;
             overflow: hidden;
             border: 3px solid var(--ticket-color);
-            box-shadow: 0 24px 60px rgba(0,0,0,0.88), 0 0 38px var(--ticket-glow), inset 0 0 0 1px rgba(250,204,21,0.35);
+            box-shadow: 0 24px 60px rgba(0,0,0,0.85), 0 0 36px var(--ticket-glow);
         }
         .xmas-ribbon-bar {
             height: 8px;
@@ -74,54 +74,20 @@
             overflow: hidden;
         }
         .xmas-garland {
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 13px;
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            padding: 0 8px;
+            position: absolute; top: 0; left: 0; right: 0; height: 13px;
+            display: flex; justify-content: space-around; align-items: center; padding: 0 8px;
             background: linear-gradient(180deg, rgba(0,0,0,0.65), rgba(6,78,59,0.28));
-            border-bottom: 1px dashed rgba(250,204,21,0.4);
-            pointer-events: none;
+            border-bottom: 1px dashed rgba(250,204,21,0.4); pointer-events: none;
         }
-        .xmas-bulb {
-            width: 8px; height: 8px; border-radius: 9999px;
-            animation: xmasTwinkle 1.3s ease-in-out infinite alternate;
-        }
+        .xmas-bulb { width: 8px; height: 8px; border-radius: 9999px; animation: xmasTwinkle 1.3s ease-in-out infinite alternate; }
         .xmas-bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 10px #ef4444; animation-delay: 0s; }
         .xmas-bulb:nth-child(4n+2) { background: #22c55e; box-shadow: 0 0 10px #22c55e; animation-delay: 0.35s; }
         .xmas-bulb:nth-child(4n+3) { background: #facc15; box-shadow: 0 0 10px #facc15; animation-delay: 0.7s; }
         .xmas-bulb:nth-child(4n)   { background: #ffffff; box-shadow: 0 0 10px #38bdf8; animation-delay: 1.05s; }
-        @keyframes xmasTwinkle {
-            0% { opacity: 0.45; transform: scale(0.8); }
-            100% { opacity: 1; transform: scale(1.22); }
-        }
-        .xmas-flake {
-            position: absolute;
-            color: rgba(255, 255, 255, 0.42);
-            font-size: 18px;
-            pointer-events: none;
-            user-select: none;
-            text-shadow: 0 0 10px rgba(255,255,255,0.45);
-        }
-        .xmas-snow-layer {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            overflow: hidden;
-            z-index: 1;
-        }
-        .xmas-dot {
-            position: absolute;
-            top: -12px;
-            width: 6px;
-            height: 6px;
-            border-radius: 9999px;
-            background: var(--ticket-color);
-            opacity: 0.22;
-            animation: xmasFall 6s linear infinite;
-        }
+        @keyframes xmasTwinkle { 0% { opacity: 0.45; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1.22); } }
+        .xmas-flake { position: absolute; color: rgba(255,255,255,0.42); font-size: 18px; pointer-events: none; user-select: none; }
+        .xmas-snow-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+        .xmas-dot { position: absolute; top: -12px; width: 6px; height: 6px; border-radius: 9999px; background: var(--ticket-color); opacity: 0.22; animation: xmasFall 6s linear infinite; }
         .xmas-dot.gold { background: #f59e0b; opacity: 0.26; }
         @keyframes xmasFall {
             0% { transform: translateY(-10px) translateX(0); opacity: 0; }
@@ -130,20 +96,11 @@
             100% { transform: translateY(560px) translateX(16px); opacity: 0; }
         }
         .xmas-crest {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(250, 204, 21, 0.14);
-            border: 1px solid rgba(250, 204, 21, 0.5);
-            color: #fde047;
-            padding: 3px 12px;
-            border-radius: 9999px;
-            font-size: 8.5px;
-            font-weight: 900;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            margin-top: 2px;
-            margin-bottom: 5px;
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.5);
+            color: #fde047; padding: 3px 12px; border-radius: 9999px;
+            font-size: 8.5px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+            margin-top: 2px; margin-bottom: 5px;
         }
         .ticket-color-pill {
             display: inline-block;
@@ -156,25 +113,18 @@
             padding: 4px 12px;
             border-radius: 9999px;
             text-transform: uppercase;
-            margin-top: 9px;
+            margin-top: 10px;
             box-shadow: 0 4px 12px var(--ticket-glow);
         }
         .qr-frame-xmas {
-            position: relative;
-            display: inline-block;
-            padding: 8px;
-            border-radius: 26px;
+            position: relative; display: inline-block; padding: 8px; border-radius: 24px;
             border: 1.5px dashed rgba(220, 38, 38, 0.45);
             background: radial-gradient(circle, rgba(254,243,199,0.5) 0%, rgba(255,255,255,1) 75%);
         }
         .qr-corner-ornament {
-            position: absolute;
-            width: 24px; height: 24px;
-            border-radius: 9999px;
-            background: #ffffff;
-            border: 1.5px solid var(--ticket-color);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 12px;
+            position: absolute; width: 24px; height: 24px; border-radius: 9999px;
+            background: #ffffff; border: 1.5px solid var(--ticket-color);
+            display: flex; align-items: center; justify-content: center; font-size: 12px;
             box-shadow: 0 3px 8px rgba(0,0,0,0.16);
         }
         .qr-box-simple {
@@ -182,7 +132,7 @@
             background: #ffffff;
             border: 3.5px solid var(--ticket-color);
             border-radius: 20px;
-            box-shadow: 0 8px 24px var(--ticket-glow);
+            box-shadow: 0 8px 22px var(--ticket-glow);
             display: inline-block;
         }
         .ticket-notice-simple {
@@ -193,26 +143,21 @@
             text-align: left;
         }
         .xmas-footer-banner {
-            margin-top: 14px;
-            padding: 9px 12px;
-            border-radius: 14px;
+            margin-top: 14px; padding: 9px 12px; border-radius: 12px;
             background: linear-gradient(90deg, rgba(220,38,38,0.10), rgba(250,204,21,0.18), rgba(22,163,74,0.12));
-            border: 1px dashed rgba(217,119,6,0.45);
-            color: #78350f;
-            font-size: 9px;
-            font-weight: 900;
-            letter-spacing: 1.4px;
-            text-transform: uppercase;
+            border: 1px dashed rgba(217,119,6,0.45); color: #78350f;
+            font-size: 9px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase;
         }
+
         .hidden-section { display: none !important; }
         #globe-area { width: 100%; height: 200px; pointer-events: none; opacity: 0.8; }
 
-/* ===== FONDO ANIMADO (diseño original conservado) ===== */
-html{background:#050505!important}body{background:transparent!important}
-#bg-fx{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
-#bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.35;pointer-events:none}
-.main-wrapper{background:radial-gradient(circle at 50% 50%,rgba(5,5,5,.10) 0%,rgba(5,5,5,.60) 100%)!important}
-</style>
+        /* FONDO ANIMADO ORIGINAL */
+        html{background:#050505!important}body{background:transparent!important}
+        #bg-fx{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+        #bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.35;pointer-events:none}
+        .main-wrapper{background:radial-gradient(circle at 50% 50%,rgba(5,5,5,.10) 0%,rgba(5,5,5,.60) 100%)!important}
+    </style>
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 
@@ -232,7 +177,7 @@ html{background:#050505!important}body{background:transparent!important}
     <div id="blocking-overlay" style="border: 15px solid #ef4444;">
         <i id="block-icon" class="fa-solid fa-shield-halved text-7xl text-red-600 mb-6 animate-bounce"></i>
         <h2 id="block-title" class="text-3xl font-black text-white uppercase tracking-tighter">ACCESO DENEGADO</h2>
-        <div class="bg-black/50 border border-white/10 p-6 rounded-2xl max-w-sm mt-4 mb-6" id="block-reason-container">
+        <div class="bg-black/50 border border-white/10 p-6 rounded-2xl max-w-sm mt-4 mb-8" id="block-reason-container">
             <p id="block-reason" class="text-gray-300 text-xs font-bold uppercase tracking-widest leading-relaxed">Su sesión caducó o el delegado cerró el turno.</p>
         </div>
         <a href="ticket.html" class="bg-cyan-400 text-black font-black px-10 py-4 rounded-2xl text-xs uppercase tracking-widest shadow-xl hover:bg-white transition">Regresar al Portal</a>
@@ -269,13 +214,18 @@ html{background:#050505!important}body{background:transparent!important}
                         </div>
                     </div>
 
-                    <div id="navidad-step1-box" class="hidden-section mb-5 p-4 rounded-2xl border border-emerald-400/60 bg-gradient-to-r from-emerald-950/85 to-red-950/75 text-left">
-                        <p class="text-[10px] font-black uppercase tracking-wider text-amber-300"><i class="fa-solid fa-gifts mr-1"></i> Colaboración Navidad · <span id="nav-s1-rest">2/2</span></p>
-                        <p id="nav-s1-msg" class="text-[10.5px] text-gray-100 font-semibold mt-1 leading-relaxed">¡Gracias por tu colaboración navideña! Acceso habilitado 30 min antes. Al solicitar canjeas 1 asiento gratis directo sin necesidad de escaneo.</p>
-                        <ul class="mt-2 space-y-1 text-[9.5px] text-emerald-100/90 font-medium list-disc pl-4">
-                            <li><b>Acceso anticipado:</b> Disponible 30 min antes de la hora programada (2 PM / 6 PM).</li>
-                            <li><b>Canje inmediato:</b> Descuenta 1 asiento del bus y emite tu ticket navideño al instante.</li>
-                            <li><b>Sin escaneo:</b> Válido hasta 2 asientos gratis; no genera suspensión por inasistencia.</li>
+                    <div id="navidad-step1-box" class="hidden-section mb-6 p-4 rounded-2xl border border-emerald-400/50 bg-emerald-950/45 text-left">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <p class="text-[10px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                                <i class="fa-solid fa-gifts"></i> Colaboración Navidad
+                            </p>
+                            <span id="nav-s1-rest" class="font-mono text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400/50">2/2</span>
+                        </div>
+                        <p id="nav-s1-msg" class="text-[11px] text-gray-200 leading-relaxed">¡Gracias por tu colaboración navideña! Tienes acceso anticipado desde 30 min antes. Al confirmar, reservas tu asiento al final del bus (#45, #44...) sin afectar el sorteo general.</p>
+                        <ul class="mt-2 space-y-1 text-[10px] text-emerald-200/90 list-disc pl-4">
+                            <li><b>Acceso anticipado:</b> Habilitado 30 min antes en 2:00 PM y 6:00 PM hasta el sorteo.</li>
+                            <li><b>Reserva sin cruce:</b> Asiento desde el final (#45, #44...) descontando del cupo total.</li>
+                            <li><b>Sin escaneo:</b> Máximo 2 canjes gratis; no genera suspensión por inasistencia.</li>
                         </ul>
                     </div>
 
@@ -284,7 +234,7 @@ html{background:#050505!important}body{background:transparent!important}
                 </div>
             </div>
 
-            <!-- PASO 2 : TICKET GENERADO (SIMPLE, PRÁCTICO Y DETALLADO POR COLOR DIARIO + NAVIDAD) -->
+            <!-- PASO 2 : TICKET NAVIDEÑO CON COLOR DIARIO -->
             <div id="step-3" class="hidden-section w-full animate-fade-up text-center">
 
                 <div class="ticket-simple max-w-sm mx-auto pb-5">
@@ -417,10 +367,9 @@ const TURNOS = { tarde1: ['TARDE (2:00 PM)', 'T1'], tarde2: ['TARDE (6:00 PM)', 
 const turno = TURNOS[S.getItem('turno_activo')] ? S.getItem('turno_activo') : 'tarde2';
 const [nomTurno, letra] = TURNOS[turno];
 const dni = S.getItem('alumno_dni') || '';
-let off = 0; // desfase con la hora real del servidor
+let off = 0;
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date(Date.now() + off));
 
-// Color aleatorio determinístico por fecha: todos los tickets del mismo día comparten el mismo color y cambia cada día sin repetir el anterior.
 const PALETA_DIARIA = [
   { nombre: 'ESMERALDA',     hex: '#10b981', dark: '#064e3b', soft: '#ecfdf5', glow: 'rgba(16,185,129,0.40)',  text: '#022c22' },
   { nombre: 'CIAN ELÉCTRICO',hex: '#00E5FF', dark: '#083344', soft: '#ecfeff', glow: 'rgba(0,229,255,0.40)',   text: '#04212a' },
@@ -467,7 +416,7 @@ function aplicarColorDiarioTicket(fechaStr) {
 
 let cnt = 0;
 let T = null, ronda = null, baneado = null, enviando = false, enviada = false, resultado = null, verif = false, unsub = null, actual = '';
-let reglas = {}, mi = { sol: {}, ctl: null, prev: null, nav: null, viaHoy: null, sorteadoHoy: false }; // interruptores del admin y situación de hoy
+let reglas = {}, mi = { sol: {}, ctl: null, prev: null, nav: null, viaHoy: null, sorteadoHoy: false };
 let viaHoySub = null, viaHoyFecha = '';
 let ready = { T: false, nav: false, via: false, reg: false, sort: false };
 const dur = () => ((T.ventanaSeg || 120) + ((T.extraRonda && T.inicioRecepcion && T.extraRonda.toMillis() === T.inicioRecepcion.toMillis()) ? (T.extraSeg || 0) : 0)) * 1000;
@@ -521,7 +470,7 @@ function bloquear(titulo, icono, color, html, clave) {
 function liberar() { $('block').style.display = 'none'; actual = ''; }
 function setBtn(txt, on, cls) { const b = $('btn'); b.textContent = txt; b.disabled = !on; b.className = 'w-full p-5 rounded-2xl font-black uppercase tracking-widest text-xs ' + cls; }
 const GRIS = 'bg-gray-600 text-white cursor-not-allowed', CIAN = 'bg-cyan-600 text-white cursor-not-allowed', AMA = 'bg-yellow-400 text-black';
-const VERDE_NAV = 'bg-gradient-to-r from-emerald-500 to-green-600 text-white shadow-[0_0_24px_rgba(16,185,129,0.45)] cursor-pointer hover:brightness-110 transition';
+const VERDE_NAV = 'bg-emerald-400 text-black hover:bg-emerald-300 cursor-pointer';
 
 function pintarNavidadStep1(mostrar) {
   const box = $('navidad-step1-box');
@@ -531,12 +480,11 @@ function pintarNavidadStep1(mostrar) {
   const used = Number(mi.nav.usosUsados) || 0;
   const rest = Math.max(0, max - used);
   $('nav-s1-rest').textContent = `${rest} / ${max} GRATIS`;
-  $('nav-s1-msg').textContent = `¡Muchas gracias por tu colaboración navideña! Tienes ${rest} asiento(s) gratis disponibles (2 PM / 6 PM). Permanece activo desde 30 min antes hasta el sorteo o llenar cupos (sin escaneo).`;
+  $('nav-s1-msg').textContent = `¡Muchas gracias por tu colaboración navideña! Tienes ${rest} asiento(s) gratis disponibles (2 PM / 6 PM). Se asignan desde el final del bus (#45, #44...) para no cruzarse con el sorteo.`;
   box.classList.remove('hidden-section');
 }
 
 function react() {
-  if (!T && actual === '') { /* turno aún sin crear: se trata como cerrado */ }
   if (baneado) { const m = baneado.motivo ? '<br><br><b>Motivo:</b> ' + String(baneado.motivo).replace(/[<>&]/g, '') : ''; return bloquear('DNI BLOQUEADO', 'fa-user-slash', 'text-red-500', 'Tu DNI fue bloqueado por el administrador. No puedes solicitar ni recibir ticket.' + m, 'ban'); }
   if (mi.viaHoy && $('step-3').classList.contains('hidden-section') && resultado === null && !verif) {
     liberar();
@@ -561,7 +509,7 @@ function react() {
   const cuposLlenos = canNav && turnoCuposLlenos() && !mi.viaHoy && !mi.sorteadoHoy;
   pintarNavidadStep1((e === 'recepcionando' || navAnt) && canNav && !cuposLlenos && e !== 'sorteado' && e !== 'procesando');
   if (e === 'cerrado' && !navAnt) {
-    if (cuposLlenos) return bloquear('CUPOS LLENOS', 'fa-bus', 'text-amber-400', 'Todos los asientos disponibles para este turno ya fueron ocupados.', 'cupos');
+    if (cuposLlenos) return bloquear('CUPOS LLENOS', 'fa-bus', 'text-yellow-400', 'Todos los asientos disponibles para este turno ya fueron ocupados.', 'cupos');
     const prog = T && T.progActiva === true && /^\d{2}:\d{2}$/.test(T.hora || '');
     return bloquear('TURNO CERRADO', 'fa-shield-halved', 'text-white', prog ? `El delegado activará este turno <b>automáticamente a las ${T.hora}</b>. Esta pantalla se actualiza sola.` : 'El delegado a cargo ha desactivado la emisión de tickets para este turno.', 'cerrado');
   }
@@ -629,12 +577,12 @@ function render(al, v) {
     if (mi.nav && $('nav-ticket-msg')) {
       const rest = Math.max(0, (Number(mi.nav.usosMax) || 2) - (Number(mi.nav.usosUsados) || 0));
       $('nav-ticket-msg').textContent = rest > 0
-        ? `¡Muchas gracias por tu colaboración navideña! Asiento asegurado automáticamente sin escaneo. Te queda ${rest} asiento gratis disponible.`
-        : '¡Muchas gracias por tu colaboración navideña! Has completado el canje de tus 2 asientos gratis. No requiere escaneo.';
+        ? `¡Muchas gracias por tu colaboración navideña! Asiento #${String(orden).padStart(2, '0')} asegurado sin escaneo. Te queda ${rest} asiento gratis disponible.`
+        : `¡Muchas gracias por tu colaboración navideña! Asiento #${String(orden).padStart(2, '0')} asegurado. Has completado tus 2 asientos gratis.`;
     }
     $('t-notice-icon').className = 'fa-solid fa-gifts mt-0.5 text-sm text-emerald-700';
     $('t-notice-title').textContent = 'Beneficio Navidad Canjeado';
-    $('t-notice-body').innerHTML = 'Este pase navideño es personal e intransferible. Tu asiento ya fue descontado del cupo y <strong class="text-slate-950">NO necesitas escanear QR</strong> al abordar.';
+    $('t-notice-body').innerHTML = 'Este pase navideño es personal e intransferible. Tu asiento reservado al final del bus ya fue descontado del cupo y <strong class="text-slate-950">NO necesitas escanear QR</strong> al abordar.';
   } else {
     if (rib) rib.classList.add('hidden-section');
     $('t-notice-icon').className = 'fa-solid fa-triangle-exclamation mt-0.5 text-sm';
@@ -648,7 +596,6 @@ function render(al, v) {
   vigilarEscaneo(v);
 }
 
-// Aviso obligatorio en el ticket: se pone verde en cuanto el delegado lo escanea (o en verde inmediato si es Canje Navidad).
 let unsubEsc = null, avisado = false;
 function vigilarEscaneo(v) {
   if (v && v.navidadCanje === true) {
@@ -742,6 +689,7 @@ async function canjearAsientoNavidad() {
       const newCount = prevCount + 1;
       const maxCupos = Number(t.cupos) || 40;
       if (newCount > maxCupos) throw { code: 'cupos-llenos' };
+      const ordenFinal = Math.max(1, maxCupos - prevCount);
       const horaAhora = horaLimaAhora();
       const prevCanjes = Array.isArray(nav.canjes) ? nav.canjes.slice() : [];
       const newUsados = prevUsados + 1;
@@ -751,7 +699,7 @@ async function canjearAsientoNavidad() {
         turno,
         nombre: String(al.estudiante || al.Estudiante || ''),
         facultad: String(al.facultad || al.Facultad || al.FACULTAD || ''),
-        orden: newCount,
+        orden: ordenFinal,
         hora: horaAhora,
         navidadCanje: true,
         ts: firebase.firestore.FieldValue.serverTimestamp()
@@ -760,7 +708,7 @@ async function canjearAsientoNavidad() {
       tx.set(viajeRef, viajeDoc);
       tx.update(navRef, {
         usosUsados: newUsados,
-        canjes: [...prevCanjes, { fecha: fechaTurno, turno, hora: horaAhora, orden: newCount }],
+        canjes: [...prevCanjes, { fecha: fechaTurno, turno, hora: horaAhora, orden: ordenFinal }],
         ultimoCanjeFecha: fechaTurno,
         ts: firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -780,7 +728,7 @@ async function canjearAsientoNavidad() {
         swal({
           title: '🎄 ¡ASIENTO NAVIDEÑO CANJEADO!',
           icon: 'success',
-          html: `<p class="text-sm text-gray-200 leading-relaxed">¡Muchas gracias por tu colaboración navideña!<br>Se te asignó el <b>Asiento N° ${String(res.viaje.orden).padStart(2, '0')}</b> en <b>${nomTurno}</b>.<br><br><b class="text-emerald-400">NO necesitas escaneo en el bus.</b><br>Beneficios restantes: <b>${rest} / ${res.maxUsos}</b>.</p>`,
+          html: `<p style="font-size:13px;color:#e5e7eb;line-height:1.6">¡Muchas gracias por tu colaboración navideña!<br>Se te reservó el <b>Asiento N° ${String(res.viaje.orden).padStart(2, '0')}</b> en <b>${nomTurno}</b>.<br><br><b style="color:#34d399">NO necesitas escaneo en el bus.</b><br>Beneficios restantes: <b>${rest} / ${res.maxUsos}</b>.</p>`,
           confirmButtonText: 'VER MI TICKET'
         });
       }
@@ -792,7 +740,7 @@ async function canjearAsientoNavidad() {
     else if (c === 'cupos-llenos') swal({ title: 'Cupos completos', text: 'Todos los asientos de este turno ya fueron ocupados.', icon: 'warning' });
     else if (c === 'sin-usos' || c === 'sin-beneficio') swal({ title: 'Beneficio agotado', text: 'Ya utilizaste tus 2 asientos navideños o el beneficio fue desactivado.', icon: 'info' });
     else if (c === 'turno-cerrado') swal({ title: 'Canje no disponible', text: 'Este turno aún no inicia su ventana anticipada (-30 min), ya fue sorteado o fue cerrado.', icon: 'info' });
-    else if (c === 'permission-denied') swal({ title: 'No se pudo completar el canje', text: 'Verifica que las Reglas v7 estén publicadas en Firebase Console o inténtalo nuevamente.', icon: 'error' });
+    else if (c === 'permission-denied') swal({ title: 'No se pudo completar el canje', text: 'Verifica que las Reglas v8 estén publicadas en Firebase Console o inténtalo nuevamente.', icon: 'error' });
     else swal({ title: 'Error de conexión', text: 'No se pudo completar el canje (' + ((e && (e.code || e.message)) || 'desconocido') + '). Inténtalo de nuevo.', icon: 'warning' });
   } finally {
     enviando = false;
@@ -802,6 +750,11 @@ async function canjearAsientoNavidad() {
 
 async function enviar() {
   if (enviando) return;
+  if (mi.viaHoy) {
+    resultado = 'gano'; verif = true;
+    db.doc('alumnos/' + dni).get().then(a => render(a.exists ? a.data() : {}, mi.viaHoy)).catch(() => render({}, mi.viaHoy));
+    return;
+  }
   if (estEf() === 'sorteado') return verificar();
   if (navidadDisponible() && !turnoCuposLlenos() && (estEf() === 'recepcionando' || navidadAnticipado()) && activado() && reglas.recepcion !== false) return canjearAsientoNavidad();
   if (estEf() !== 'recepcionando') return swal({ title: 'Recepción cerrada', text: 'Este turno ya no recibe solicitudes.', icon: 'info' });
@@ -811,14 +764,13 @@ async function enviar() {
     if (!a.exists) { $('load').style.display = 'none'; return swal({ title: 'No encontrado', text: 'No estás registrado en el padrón actual.', icon: 'error' }); }
     const al = a.data();
     const escritura = db.doc('solicitudes/' + idDoc()).set({ dni, fecha: T.fecha, turno, nombre: String(al.estudiante || al.Estudiante || ''), codigo: String(al.codigo || al.Codigo || 'S/C'), facultad: String(al.facultad || al.Facultad || al.FACULTAD || ''), ts: firebase.firestore.FieldValue.serverTimestamp() });
-    // La escritura queda en cola y Firebase la reintenta solo; se espera hasta 25 s.
     const lento = setTimeout(() => { $('l-msg').textContent = 'RED LENTA · NO CIERRES LA PÁGINA...'; }, 7000);
     try { await Promise.race([escritura, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 25000))]); }
     finally { clearTimeout(lento); }
     enviada = true; S.setItem(kSol(), 'true'); $('load').style.display = 'none'; exito(false);
   } catch (e) {
     $('load').style.display = 'none';
-    if (e && e.code === 'permission-denied') await diagnostico(); // las reglas del servidor rechazaron: se explica el motivo exacto
+    if (e && e.code === 'permission-denied') await diagnostico();
     else swal({ title: 'Solicitud no aceptada', text: 'Problema de conexión (' + ((e && (e.code || e.message)) || 'desconocido') + '). Mientras la recepción siga abierta, puedes intentarlo de nuevo.', icon: 'warning' });
   } finally { enviando = false; react(); }
 }
@@ -854,14 +806,12 @@ function suscribir() {
   }, err => { ready.T = true; swal({ title: 'Sin conexión con el sistema', text: 'No se pudo leer el estado del turno (' + (err.code || err.message) + ').', icon: 'error' }); });
 }
 function parar() { if (unsub) { unsub(); unsub = null; } }
-// Contador de solicitudes: se consulta cada 20 s (en vivo gastaba una lectura por alumno por cada solicitud nueva).
 let cntTs = 0;
 function leerContador() {
   if (!T || !unsub || document.hidden || estEf() !== 'recepcionando' || Date.now() - cntTs < 20000) return;
   cntTs = Date.now();
   db.doc('resumen/' + T.fecha + '_' + turno).get().then(s => { cnt = s.exists ? (Number(s.data().solicitudes) || 0) : 0; pintar(); }).catch(() => {});
 }
-// Activación programada: la página pide abrir el turno a su hora; el servidor (reglas) decide si corresponde.
 let apN = 0, apTs = 0;
 function intentarAperturaProgramada() {
   if (!T || !unsub || document.hidden || !T.progActiva || typeof T.progMin !== 'number' || reglas.recepcion === false || !activado()) return;
@@ -890,7 +840,6 @@ function pintar() {
   $('diag').textContent = t;
 }
 
-// Sesión corta: se corta la escucha en vivo si el alumno deja la pestaña y se reanuda al volver.
 let tOculto;
 document.addEventListener('visibilitychange', () => { if (document.hidden) tOculto = setTimeout(parar, 180000); else { clearTimeout(tOculto); if ($('step-3').classList.contains('hidden-section')) suscribir(); } });
 
@@ -905,19 +854,20 @@ function expirada() {
 }
 
 function initThree() {
-                const container = document.getElementById('globe-area');
-                if (!container) return;
-                try {
-                    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, container.clientWidth/container.clientHeight, 0.1, 1000);
-                    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-                    renderer.setSize(container.clientWidth, container.clientHeight);
-                    container.appendChild(renderer.domElement);
-                    const sphere = new THREE.Mesh(new THREE.IcosahedronGeometry(20, 1), new THREE.MeshBasicMaterial({ color: 0x00E5FF, wireframe: true, transparent: true, opacity: 0.15 }));
-                    scene.add(sphere); camera.position.z = 50;
-                    function animate() { requestAnimationFrame(animate); if (document.hidden || container.offsetParent === null) return; sphere.rotation.y += 0.005; renderer.render(scene, camera); }
-                    animate();
-                } catch (e) { console.warn('Globo 3D no disponible:', e); }
-            }
+  const container = document.getElementById('globe-area');
+  if (!container) return;
+  try {
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, container.clientWidth/container.clientHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    container.appendChild(renderer.domElement);
+    const sphere = new THREE.Mesh(new THREE.IcosahedronGeometry(20, 1), new THREE.MeshBasicMaterial({ color: 0x00E5FF, wireframe: true, transparent: true, opacity: 0.15 }));
+    scene.add(sphere); camera.position.z = 50;
+    function animate() { requestAnimationFrame(animate); if (document.hidden || container.offsetParent === null) return; sphere.rotation.y += 0.005; renderer.render(scene, camera); }
+    animate();
+  } catch (e) { console.warn('Globo 3D no disponible:', e); }
+}
+
 (function init() {
   try { initThree(); } catch (_) {}
   if (S.getItem('valid_session') !== 'true' || !S.getItem('auth_timestamp') || !dni) return location.replace('ticket.html');
@@ -951,10 +901,8 @@ function initThree() {
     }
   }, 1000);
 })();
-
     </script>
 <canvas id="bg-fx"></canvas>
-<!-- VIDEO OPCIONAL: sube un archivo llamado fondo.mp4 junto a este HTML y se verá automáticamente -->
 <video id="bg-video" autoplay muted loop playsinline preload="auto"><source src="fondo.mp4" type="video/mp4"></video>
 <script>
 (function(){var c=document.getElementById('bg-fx');if(!c)return;var x=c.getContext('2d'),W,H,P=[],N=window.innerWidth<700?38:70,run=true;
