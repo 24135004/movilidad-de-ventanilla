@@ -3,48 +3,89 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UNAC | Contacto y Delegados 2026-B</title>
+    <title>UNAC | Contacto y Delegados 2027-A</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="/globe3d.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
     <style>
         /* COLOR CIAN ACTUALIZADO */
         :root { --accent: #00E5FF; --dark: #050505; --fire: #0077ff; }
-        body, html { margin: 0; padding: 0; min-height: 100vh; background-color: var(--dark); font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden; }
+        *, *::before, *::after { box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; min-height: 100vh; background-color: var(--dark); font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+        h1, h2, h3, h4, .font-display { font-family: 'Montserrat', sans-serif; }
+        .font-mono { font-family: 'Share Tech Mono', monospace; font-variant-numeric: tabular-nums; }
+        a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-        /* ANIMACIONES */
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fade-up { animation: fadeInUp 0.8s ease-out forwards; }
+        /* ANIMACIONES UNIFICADAS */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .animate-fade-up { animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .animate-float { animation: float 5s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-        @keyframes rotateFire {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        /* RESPLANDOR ACTUALIZADO A COLOR CIAN */
+        @keyframes rotateFire { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         @keyframes cardGlow {
             0% { border-color: rgba(0, 229, 255, 0.1); box-shadow: 0 0 5px rgba(0, 229, 255, 0.05); }
             100% { border-color: rgba(0, 229, 255, 0.5); box-shadow: 0 0 25px rgba(0, 229, 255, 0.2); }
         }
 
         .main-wrapper {
-            position: relative; z-index: 10;
-            background: radial-gradient(circle at 50% 50%, rgba(20, 20, 20, 0.4) 0%, rgba(5, 5, 5, 1) 100%), 
+            position: relative; z-index: 10; display: flex; flex-direction: column;
+            background: radial-gradient(circle at 50% 50%, rgba(20, 20, 20, 0.4) 0%, rgba(5, 5, 5, 1) 100%),
                         url('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=1920');
             background-size: cover; background-position: center; background-attachment: fixed;
             min-height: 100vh; width: 100%;
         }
+        .main-wrapper::before {
+            content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background-image: linear-gradient(rgba(0, 229, 255, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 255, .04) 1px, transparent 1px);
+            background-size: 54px 54px;
+            -webkit-mask-image: radial-gradient(circle at 70% 30%, #000 0%, transparent 72%);
+            mask-image: radial-gradient(circle at 70% 30%, #000 0%, transparent 72%);
+        }
 
-        header { width: 100%; max-width: 1200px; padding: 30px 20px; z-index: 1000; margin: 0 auto; }
-        .nav-link { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: rgba(255, 255, 255, 0.6); text-transform: uppercase; position: relative; transition: 0.3s; }
+        /* NAVEGACIÓN UNIFICADA */
+        header.site-header { position: relative; z-index: 100; width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px 20px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+        .brand-link { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; white-space: nowrap; flex-shrink: 0; }
+        .brand-mark { width: 36px; height: 36px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #000; font-size: 1.05rem; box-shadow: 0 0 18px rgba(0, 229, 255, .25); }
+        .brand-text { display: flex; flex-direction: column; text-align: left; line-height: 1.05; }
+        .brand-text .b-top { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #fff; }
+        .brand-text .b-sub { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); }
+        .nav-link { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1.8px; color: rgba(255, 255, 255, .65); transition: color .2s ease; text-transform: uppercase; position: relative; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
         .nav-link:hover, .active-link { color: var(--accent); }
-        .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -6px; left: 0; background: var(--accent); transition: width 0.3s; }
+        .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -6px; left: 0; background: var(--accent); transition: width .25s ease; }
+        .nav-link:hover::after, .active-link::after { width: 100%; }
+        .menu-btn-mobile { display: inline-flex; align-items: center; gap: 8px; background: rgba(0, 229, 255, .1); border: 1px solid rgba(0, 229, 255, .25); color: var(--accent); padding: 9px 14px; border-radius: 10px; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; transition: .2s; }
+        .menu-btn-mobile:hover { background: var(--accent); color: #000; }
+        @media (min-width: 768px) { .menu-btn-mobile { display: none; } }
 
-        #mobile-menu { position: fixed; inset: 0; background: rgba(5,5,5,0.98); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 35px; }
+        #mobile-menu { position: fixed; inset: 0; background: rgba(5, 5, 5, .98); backdrop-filter: blur(20px); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
         #mobile-menu.active { display: flex; }
+        #mobile-menu a { font-family: 'Montserrat', sans-serif; font-size: 1.2rem; font-weight: 900; text-transform: uppercase; letter-spacing: 4px; color: #fff; text-decoration: none; transition: .2s; }
+        #mobile-menu a:hover, #mobile-menu a.m-active { color: var(--accent); }
+        #mobile-menu a.m-active { text-decoration: underline; text-underline-offset: 8px; text-decoration-color: var(--accent); }
+
+        /* CRÉDITO UNIFICADO */
+        footer.credit { position: relative; z-index: 20; width: 100%; margin-top: auto; padding: 0 0 40px; overflow: hidden; background: linear-gradient(to top, rgba(0, 229, 255, .06), transparent); border-top: 1px solid rgba(255, 255, 255, .06); }
+        .road { position: relative; height: 34px; margin-bottom: 26px; border-bottom: 2px solid rgba(255, 255, 255, .08); }
+        .road::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: repeating-linear-gradient(90deg, var(--accent) 0 22px, transparent 22px 52px); opacity: .55; animation: lane 1.4s linear infinite; }
+        @keyframes lane { to { background-position: -52px 0; } }
+        .bus-run { position: absolute; bottom: 4px; left: -60px; font-size: 22px; color: var(--accent); filter: drop-shadow(0 0 10px rgba(0, 229, 255, .8)); animation: drive 9s linear infinite; }
+        @keyframes drive { 0% { left: -80px; } 100% { left: 105%; } }
+        .credit-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 16px; }
+        .made { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #8b95a0; font-weight: 600; }
+        .beat { color: #ff5c7a; display: inline-block; animation: beat 1.2s ease-in-out infinite; }
+        @keyframes beat { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.35); } 40% { transform: scale(1); } 60% { transform: scale(1.2); } }
+        .by { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: clamp(.8rem, 2.4vw, 1.1rem); letter-spacing: clamp(3px, 1.4vw, 10px); text-transform: uppercase; color: #cfd8de; }
+        .shine { background: linear-gradient(100deg, #00E5FF 20%, #fff 40%, #00E5FF 60%, #7affc1 80%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: shine 3.2s linear infinite; display: inline-block; }
+        @keyframes shine { to { background-position: -250% 0; } }
+        .glow-line { width: 120px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: breathe 2.4s ease-in-out infinite; }
+        @keyframes breathe { 0%, 100% { opacity: .35; transform: scaleX(.6); } 50% { opacity: 1; transform: scaleX(1.15); } }
+        .copy { font-size: 9px; color: #6b747d; letter-spacing: 1px; text-transform: uppercase; font-style: italic; font-weight: 300; margin-top: 4px; }
 
         .glass { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(15px); border-radius: 20px; }
         
@@ -103,48 +144,49 @@
         }
         .btn-whatsapp:hover { background: #fff; transform: scale(1.05); }
 
-        .transparency-item { background: rgba(255,255,255,0.02); padding: 20px; border-radius: 12px; border-left: 4px solid var(--accent); margin-bottom: 15px; }
-
-        #globe-container { width: 100%; height: 250px; pointer-events: none; }
+        .transparency-item { background: rgba(255,255,255,0.03); padding: 20px; border-radius: 14px; border-left: 4px solid var(--accent); margin-bottom: 12px; }
+        .info-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.09); border-radius: 18px; padding: 22px; backdrop-filter: blur(12px); transition: border-color .2s ease, transform .2s ease; }
+        .info-card:hover { border-color: rgba(0,229,255,0.45); transform: translateY(-3px); }
+        #globe-container { width: 100%; max-width: 380px; height: 340px; margin: 16px auto 0; }
     </style>
 </head>
 <body oncontextmenu="return false;">
 
-    <!-- MENÚ MÓVIL (CIAN) -->
+    <!-- MENÚ MÓVIL -->
     <div id="mobile-menu">
-        <button onclick="toggleMenu()" class="absolute top-10 right-10 text-cyan-400 text-4xl"><i class="fa-solid fa-xmark"></i></button>
-        <a href="index.html" class="text-xl font-black uppercase text-white">Inicio</a>
-        <a href="rutas.html" class="text-xl font-black uppercase text-white">Rutas</a>
-        <a href="ticket.html" class="text-xl font-black uppercase text-white">Ticket</a>
-        <a href="registro.html" class="text-xl font-black uppercase text-white">Registro</a>
-        <a href="noticias.html" class="text-xl font-black uppercase text-white">Noticias</a>
-        <a href="contacto.html" class="text-xl font-black uppercase text-cyan-400 underline decoration-cyan-400">Contacto</a>
+        <button onclick="toggleMenu()" class="absolute top-8 right-8 text-cyan-400 text-4xl" aria-label="Cerrar menú"><i class="fa-solid fa-xmark"></i></button>
+        <a href="index.html">Inicio</a>
+        <a href="rutas.html">Rutas</a>
+        <a href="ticket.html">Ticket</a>
+        <a href="lista.html">Lista</a>
+        <a href="registro.html">Registro</a>
+        <a href="noticias.html">Noticias</a>
+        <a href="contacto.html" class="m-active">Contacto</a>
     </div>
 
     <div class="main-wrapper">
-        <!-- HEADER (CIAN) -->
-        <header class="flex justify-between items-center relative z-20 animate-fade-up">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-cyan-400 rounded flex items-center justify-center shadow-lg"><i class="fa-solid fa-bus text-black text-lg"></i></div>
-                <div class="flex flex-col text-left leading-none uppercase">
-                    <span class="text-[10px] font-black tracking-widest leading-none">UNAC</span>
-                    <span class="text-[9px] text-cyan-400 font-bold">Movilidad</span>
+        <!-- HEADER UNIFICADO -->
+        <header class="site-header animate-fade-up">
+            <a href="index.html" class="brand-link">
+                <div class="brand-mark"><i class="fa-solid fa-bus"></i></div>
+                <div class="brand-text">
+                    <span class="b-top">UNAC</span>
+                    <span class="b-sub">Movilidad</span>
                 </div>
-            </div>
-            <nav class="hidden md:flex gap-8 nav-minimal nav-desktop">
+            </a>
+            <nav class="hidden md:flex items-center gap-7 nav-minimal nav-desktop">
                 <a href="index.html" class="nav-link">Inicio</a>
                 <a href="rutas.html" class="nav-link">Rutas</a>
                 <a href="ticket.html" class="nav-link">Ticket</a>
+                <a href="lista.html" class="nav-link">Lista</a>
                 <a href="registro.html" class="nav-link">Registro</a>
                 <a href="noticias.html" class="nav-link">Noticias</a>
                 <a href="contacto.html" class="nav-link active-link">Contacto</a>
             </nav>
-            <button onclick="toggleMenu()" class="md:hidden bg-cyan-400/10 text-cyan-400 px-4 py-2 rounded-lg font-black text-xs flex items-center gap-2">
-                MENU <i class="fa-solid fa-bars-staggered"></i>
-            </button>
+            <button onclick="toggleMenu()" class="menu-btn-mobile" aria-label="Abrir menú">MENU <i class="fa-solid fa-bars-staggered"></i></button>
         </header>
 
-        <main class="max-w-5xl mx-auto px-4 py-12 flex flex-col items-center">
+        <main class="max-w-5xl mx-auto px-4 py-12 flex flex-col items-center relative z-10 w-full flex-grow">
             
             <div class="text-center mb-16 animate-fade-up">
                 <span class="text-cyan-400 text-[10px] font-black uppercase tracking-[5px] mb-2 block">ATENCIÓN AL ESTUDIANTE</span>
@@ -155,97 +197,157 @@
             </div>
 
             <!-- GRID DE DELEGADOS -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full mb-20 animate-fade-up">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full mb-12 animate-fade-up">
                 <!-- Antonella -->
-                <div class="card-delegate glass">
+                <div class="card-delegate glass flex flex-col">
                     <div class="circle-fire-wrapper">
                         <div class="inner-circle">
-                            <img src="WhatsApp_Image_2026-04-26_at_8.21.18_PM-removebg-preview.png" class="no-download" oncontextmenu="return false;" ondragstart="return false;">
+                            <img src="WhatsApp_Image_2026-04-26_at_8.21.18_PM-removebg-preview.png" alt="Antonella Flores" class="no-download" oncontextmenu="return false;" ondragstart="return false;">
                         </div>
                     </div>
                     <h3 class="text-lg font-black uppercase italic leading-tight mb-1">Antonella Flores</h3>
-                    <p class="text-cyan-400 text-[10px] font-black tracking-widest uppercase mb-2">FCC</p>
-                    <p class="text-white/60 text-[9px] font-bold uppercase mb-3">DELEGADA DE TURNO NOCHE</p>
-                    <p class="text-gray-400 text-xs mb-4 italic">✨ 📑 🚌 📈</p>
-                    <a href="https://wa.me/51971302428" target="_blank" class="btn-whatsapp">Contactar</a>
+                    <p class="text-cyan-400 text-[10px] font-black tracking-widest uppercase mb-1">FCC · Ciencias Contables</p>
+                    <span class="inline-block mx-auto px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/40 text-violet-300 text-[9px] font-bold uppercase tracking-wider mb-3">Turno Noche · 10:15 PM</span>
+                    <ul class="text-left text-[11px] text-gray-300 space-y-1.5 mb-5 flex-grow border-t border-white/10 pt-3">
+                        <li><i class="fa-solid fa-check text-cyan-400 mr-1.5"></i> Control y abordaje turno noche</li>
+                        <li><i class="fa-solid fa-check text-cyan-400 mr-1.5"></i> Validación de QR y listas nocturnas</li>
+                        <li><i class="fa-solid fa-clock text-cyan-400 mr-1.5"></i> Atención: Lun–Vie · 6:00 PM – 10:30 PM</li>
+                    </ul>
+                    <a href="https://wa.me/51971302428?text=Hola%20Antonella%2C%20te%20escribo%20sobre%20la%20Ruta%20Ventanilla%20UNAC%20(turno%20noche)." target="_blank" class="btn-whatsapp flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-sm"></i> Contactar por WhatsApp</a>
                 </div>
 
                 <!-- Sebastian -->
-                <div class="card-delegate glass">
+                <div class="card-delegate glass flex flex-col">
                     <div class="circle-fire-wrapper">
                         <div class="inner-circle">
-                            <img src="Gemini_Generated_Image_4maqb4maqb4maqb4.png" class="no-download" oncontextmenu="return false;" ondragstart="return false;">
+                            <img src="Gemini_Generated_Image_4maqb4maqb4maqb4.png" alt="Sebastian De La Cruz" class="no-download" oncontextmenu="return false;" ondragstart="return false;">
                         </div>
                     </div>
                     <h3 class="text-lg font-black uppercase italic leading-tight mb-1">Sebastian De La Cruz</h3>
-                    <p class="text-cyan-400 text-[10px] font-black tracking-widest uppercase mb-2">FIQ</p>
-                    <p class="text-white/60 text-[9px] font-bold uppercase mb-3">DELEGADO</p>
-                    <p class="text-gray-400 text-xs mb-4 italic">🧪 ⚗️ 🚌 ⚙️</p>
-                    <a href="https://wa.me/51917002183" target="_blank" class="btn-whatsapp">Contactar</a>
+                    <p class="text-cyan-400 text-[10px] font-black tracking-widest uppercase mb-1">FIQ · Ingeniería Química</p>
+                    <span class="inline-block mx-auto px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/45 text-cyan-300 text-[9px] font-bold uppercase tracking-wider mb-3">Coordinador General · 2027-A</span>
+                    <ul class="text-left text-[11px] text-gray-300 space-y-1.5 mb-5 flex-grow border-t border-white/10 pt-3">
+                        <li><i class="fa-solid fa-check text-cyan-400 mr-1.5"></i> Soporte de registro, DNI y sanciones</li>
+                        <li><i class="fa-solid fa-check text-cyan-400 mr-1.5"></i> Administración del sistema y plataforma</li>
+                        <li><i class="fa-solid fa-clock text-cyan-400 mr-1.5"></i> Atención: Lun–Vie · 8:00 AM – 9:00 PM</li>
+                    </ul>
+                    <a href="https://wa.me/51917002183?text=Hola%20Sebastian%2C%20necesito%20ayuda%20con%20el%20sistema%20de%20movilidad%20UNAC%202027-A." target="_blank" class="btn-whatsapp flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-sm"></i> Contactar por WhatsApp</a>
                 </div>
 
                 <!-- Jefry -->
-                <div class="card-delegate glass">
+                <div class="card-delegate glass flex flex-col">
                     <div class="circle-fire-wrapper">
                         <div class="inner-circle">
-                            <img src="6fbaed81-a42a-4e02-aa46-61e2a4a21be7.jpg" class="no-download" oncontextmenu="return false;" ondragstart="return false;">
+                            <img src="6fbaed81-a42a-4e02-aa46-61e2a4a21be7.jpg" alt="Jefry Cuya" class="no-download" oncontextmenu="return false;" ondragstart="return false;">
                         </div>
                     </div>
                     <h3 class="text-lg font-black uppercase italic leading-tight mb-1">Jefry Cuya</h3>
-                    <p class="text-cyan-400 text-[10px] font-black tracking-widest uppercase mb-2">FIEE</p>
-                    <p class="text-white/60 text-[9px] font-bold uppercase mb-3">DELEGADO DE TURNO DIA</p>
-                    <p class="text-gray-400 text-xs mb-4 italic">⚡ 🔌 🚌 🛠️</p>
-                    <a href="https://wa.me/51994052971" target="_blank" class="btn-whatsapp">Contactar</a>
+                    <p class="text-cyan-400 text-[10px] font-black tracking-widest uppercase mb-1">FIEE · Ing. Eléctrica y Electrónica</p>
+                    <span class="inline-block mx-auto px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/45 text-amber-300 text-[9px] font-bold uppercase tracking-wider mb-3">Turno Día · 5:15 AM / Tarde</span>
+                    <ul class="text-left text-[11px] text-gray-300 space-y-1.5 mb-5 flex-grow border-t border-white/10 pt-3">
+                        <li><i class="fa-solid fa-check text-cyan-400 mr-1.5"></i> Coordinación de salidas turno mañana</li>
+                        <li><i class="fa-solid fa-check text-cyan-400 mr-1.5"></i> Reporte de paraderos y capacidad</li>
+                        <li><i class="fa-solid fa-clock text-cyan-400 mr-1.5"></i> Atención: Lun–Vie · 5:00 AM – 6:30 PM</li>
+                    </ul>
+                    <a href="https://wa.me/51994052971?text=Hola%20Jefry%2C%20te%20escribo%20sobre%20la%20Ruta%20Ventanilla%20UNAC%20(turno%20d%C3%ADa)." target="_blank" class="btn-whatsapp flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-sm"></i> Contactar por WhatsApp</a>
+                </div>
+            </div>
+
+            <!-- CANALES DE ATENCIÓN -->
+            <div class="w-full max-w-5xl mb-12 animate-fade-up">
+                <div class="flex items-center gap-3 mb-5">
+                    <span class="w-9 h-[3px] bg-cyan-400 rounded"></span>
+                    <h2 class="font-display text-[11px] font-extrabold tracking-[4px] uppercase text-cyan-400">¿En qué podemos ayudarte?</h2>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="info-card">
+                        <i class="fa-solid fa-user-plus text-cyan-400 text-lg mb-2.5 block"></i>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-white mb-1">Registro y Padrón</h3>
+                        <p class="text-[11px] text-gray-400 leading-relaxed">Si llenaste el formulario y no apareces, envía captura de tu confirmación y tu número de DNI.</p>
+                    </div>
+                    <div class="info-card">
+                        <i class="fa-solid fa-cake-candles text-pink-400 text-lg mb-2.5 block"></i>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-white mb-1">Cumpleaños</h3>
+                        <p class="text-[11px] text-gray-400 leading-relaxed">Coordinación del asiento especial válido por 1 semana en los turnos de 6:00 PM o 10:15 PM.</p>
+                    </div>
+                    <div class="info-card">
+                        <i class="fa-solid fa-suitcase-rolling text-amber-400 text-lg mb-2.5 block"></i>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-white mb-1">Objetos Perdidos</h3>
+                        <p class="text-[11px] text-gray-400 leading-relaxed">Indica fecha, turno y asiento aproximado donde olvidaste tus pertenencias para coordinar la entrega.</p>
+                    </div>
+                    <div class="info-card">
+                        <i class="fa-solid fa-triangle-exclamation text-emerald-400 text-lg mb-2.5 block"></i>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-white mb-1">Reclamos y Sanciones</h3>
+                        <p class="text-[11px] text-gray-400 leading-relaxed">Si fuiste suspendido por error pese a abordar, solicita revisión adjuntando tu comprobante o testigo.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PREGUNTAS FRECUENTES -->
+            <div class="w-full max-w-5xl glass p-7 md:p-9 mb-10 animate-fade-up">
+                <div class="text-center mb-6">
+                    <h2 class="text-lg font-black uppercase italic text-cyan-400 tracking-widest">❓ Preguntas Frecuentes · 2027-A</h2>
+                    <p class="text-xs text-gray-400 mt-1">Respuestas rápidas antes de escribir a un delegado</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                    <div class="transparency-item mb-0">
+                        <b class="text-white text-xs block mb-1 uppercase font-black">¿Cuánto tarda en actualizarse mi registro?</b>
+                        <p class="text-xs text-gray-300 leading-relaxed">Luego de enviar el formulario en <a href="registro.html" class="text-cyan-400 underline">Registro</a>, el padrón se actualiza periódicamente. Verifica tu DNI en la consulta inferior antes de pedir ticket.</p>
+                    </div>
+                    <div class="transparency-item mb-0" style="border-left-color:#10b981;">
+                        <b class="text-white text-xs block mb-1 uppercase font-black">¿Cuándo se publica la lista oficial?</b>
+                        <p class="text-xs text-gray-300 leading-relaxed">La lista aparece automáticamente en <a href="lista.html" class="text-cyan-400 underline">Lista Oficial</a> 3 minutos después de finalizar el sorteo de cada turno.</p>
+                    </div>
+                    <div class="transparency-item mb-0" style="border-left-color:#facc15;">
+                        <b class="text-white text-xs block mb-1 uppercase font-black">¿Cuál es el tiempo de respuesta?</b>
+                        <p class="text-xs text-gray-300 leading-relaxed">Respondemos por orden de llegada en horario estudiantil. En horas punta de salida (5:30 PM – 6:15 PM), priorizamos incidencias de abordaje.</p>
+                    </div>
+                    <div class="transparency-item mb-0" style="border-left-color:#a855f7;">
+                        <b class="text-white text-xs block mb-1 uppercase font-black">¿Qué punto de partida debo elegir?</b>
+                        <p class="text-xs text-gray-300 leading-relaxed">Consulta el mapa y todos los paraderos actualizados en la sección <a href="rutas.html" class="text-cyan-400 underline">Rutas</a>. Recuerda que Carsa Ventanilla es el último paradero con capacidad garantizada.</p>
+                    </div>
                 </div>
             </div>
 
             <!-- TRANSPARENCIA -->
-            <div class="w-full max-w-3xl glass p-10 animate-fade-up">
-                <div class="text-center mb-8"><h2 class="text-xl font-black uppercase italic text-cyan-400 tracking-widest">📘 Propósito y Transparencia 🚀</h2></div>
-                <div class="space-y-4">
-                    <div class="transparency-item">
-                        <b class="text-cyan-400 text-sm block mb-1 uppercase font-black">Fomentar el Desarrollo e Innovación 💡</b>
-                        <p class="text-xs text-gray-300 leading-relaxed">Buscamos optimizar los procesos de transporte mediante herramientas digitales y tecnológicas de vanguardia para beneficio de la comunidad.</p>
+            <div class="w-full max-w-5xl glass p-7 md:p-9 animate-fade-up">
+                <div class="text-center mb-6"><h2 class="text-lg font-black uppercase italic text-cyan-400 tracking-widest">📘 Propósito y Transparencia 🚀</h2></div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="transparency-item mb-0">
+                        <b class="text-cyan-400 text-xs block mb-1 uppercase font-black">Innovación Digital 💡</b>
+                        <p class="text-xs text-gray-300 leading-relaxed">Optimizamos el transporte universitario con herramientas digitales seguras y en tiempo real.</p>
                     </div>
-                    <div class="transparency-item">
-                        <b class="text-cyan-400 text-sm block mb-1 uppercase font-black">Gestión Académica 🚌</b>
-                        <p class="text-xs text-gray-300 leading-relaxed">Facilitar la organización de la movilidad estudiantil de manera eficiente y moderna para todos los usuarios registrados.</p>
+                    <div class="transparency-item mb-0">
+                        <b class="text-cyan-400 text-xs block mb-1 uppercase font-black">Gestión Académica 🚌</b>
+                        <p class="text-xs text-gray-300 leading-relaxed">Facilitamos la organización equitativa de asientos para toda la comunidad estudiantil registrada.</p>
                     </div>
-                    <div class="transparency-item">
-                        <b class="text-cyan-400 text-sm block mb-1 uppercase font-black">Neutralidad Total 🚫</b>
-                        <p class="text-xs text-gray-300 leading-relaxed">No tenemos fines políticos ni malintencionados. Este espacio es ajeno a cualquier ideología externa a la gestión de servicios universitarios.</p>
+                    <div class="transparency-item mb-0">
+                        <b class="text-cyan-400 text-xs block mb-1 uppercase font-black">Neutralidad Total 🚫</b>
+                        <p class="text-xs text-gray-300 leading-relaxed">Sin fines políticos ni lucro. Espacio dedicado exclusivamente al bienestar de la Ruta Ventanilla.</p>
                     </div>
                 </div>
             </div>
 
-            <div id="globe-container"></div>
+            <div id="globe-container" class="animate-float"></div>
         </main>
 
-        <footer class="w-full py-12 flex flex-col items-center border-t border-white/5 bg-black/20 mt-10 relative z-20">
-            <span class="text-center text-[10px] font-bold tracking-[8px] text-cyan-400 mb-2 uppercase">SISTEMA CREADO POR SEBASTIAN</span>
-            <!-- ACTUALIZADO A 2026-B -->
-            <span class="text-center text-[9px] text-gray-500 tracking-[1px] uppercase italic">© 2026-B UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
+        <!-- CRÉDITO UNIFICADO -->
+        <footer class="credit">
+            <div class="road"><div class="bus-run"><i class="fa-solid fa-bus"></i></div></div>
+            <div class="credit-inner">
+                <span class="made">Hecho con <i class="fa-solid fa-heart beat"></i> para la comunidad UNAC</span>
+                <span class="by">Sistema creado por <b class="shine">SEBASTIAN</b></span>
+                <span class="glow-line"></span>
+                <span class="copy">© 2027-A UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
+            </div>
         </footer>
     </div>
 
     <script>
         function toggleMenu() { document.getElementById('mobile-menu').classList.toggle('active'); }
-        let scene, camera, renderer, globe;
-        function initThree() {
-            const container = document.getElementById('globe-container');
-            scene = new THREE.Scene();
-            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-            camera.position.z = 100;
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setSize(container.clientWidth, container.clientHeight);
-            container.appendChild(renderer.domElement);
-            /* COLOR DEL GLOBO A CIAN */
-            globe = new THREE.Mesh(new THREE.IcosahedronGeometry(30, 4), new THREE.MeshBasicMaterial({ color: 0x00E5FF, wireframe: true, transparent: true, opacity: 0.1 }));
-            scene.add(globe);
-            animate();
-        }
-        function animate() { requestAnimationFrame(animate); if(globe) globe.rotation.y += 0.002; renderer.render(scene, camera); }
-        window.onload = initThree;
+        window.addEventListener('load', function () {
+            if (typeof window.initUNACGlobe === 'function') window.initUNACGlobe('globe-container', { draggable: true });
+        });
     </script>
 </body>
 </html>
