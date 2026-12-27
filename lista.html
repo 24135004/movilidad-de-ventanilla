@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UNAC | Lista Oficial e Historial de Asientos 2026-B</title>
+    <title>UNAC | Lista Oficial e Historial de Asientos 2027-A</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Share+Tech+Mono&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
@@ -15,12 +15,22 @@
 
     <style>
         :root { --accent: #00E5FF; --dark: #050505; }
+        *, *::before, *::after { box-sizing: border-box; }
         html { background: #050505 !important; margin: 0; padding: 0; }
         body {
             margin: 0; padding: 0; min-height: 100vh;
             background: transparent !important;
-            font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden;
+            font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden; -webkit-font-smoothing: antialiased;
         }
+        h1, h2, h3, h4, .font-display { font-family: 'Montserrat', sans-serif; }
+        .font-mono { font-family: 'Share Tech Mono', monospace; font-variant-numeric: tabular-nums; }
+        a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .animate-fade-up { animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .animate-float { animation: float 5s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
         #bg-fx {
             position: fixed; inset: 0; width: 100vw; height: 100vh;
             z-index: -2; pointer-events: none;
@@ -29,30 +39,42 @@
         .main-wrapper {
             position: relative; z-index: 10; min-height: 100vh; width: 100%; display: flex; flex-direction: column;
             background:
-                radial-gradient(circle at 50% 25%, rgba(0, 229, 255, 0.08) 0%, rgba(5, 5, 5, 0.94) 70%),
+                radial-gradient(circle at 50% 50%, rgba(20, 20, 20, 0.4) 0%, rgba(5, 5, 5, 1) 100%),
                 url('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=1920');
             background-size: cover;
             background-position: center;
             background-attachment: fixed;
         }
         .main-wrapper::before {
-            content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+            content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
             background-image:
-                linear-gradient(rgba(0,229,255,.035) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0,229,255,.035) 1px, transparent 1px);
+                linear-gradient(rgba(0,229,255,.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,229,255,.04) 1px, transparent 1px);
             background-size: 54px 54px;
-            -webkit-mask-image: radial-gradient(circle at 70% 20%, #000 0%, transparent 72%);
-            mask-image: radial-gradient(circle at 70% 20%, #000 0%, transparent 72%);
+            -webkit-mask-image: radial-gradient(circle at 70% 30%, #000 0%, transparent 72%);
+            mask-image: radial-gradient(circle at 70% 30%, #000 0%, transparent 72%);
         }
 
-        header { width: 100%; max-width: 1200px; padding: 26px 20px; z-index: 100; margin: 0 auto; }
-        .nav-link { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: rgba(255,255,255,0.6); text-transform: uppercase; position: relative; transition: 0.3s; }
+        /* NAVEGACIÓN UNIFICADA */
+        header.site-header { position: relative; z-index: 100; width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px 20px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+        .brand-link { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; white-space: nowrap; flex-shrink: 0; }
+        .brand-mark { width: 36px; height: 36px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #000; font-size: 1.05rem; box-shadow: 0 0 18px rgba(0, 229, 255, .25); }
+        .brand-text { display: flex; flex-direction: column; text-align: left; line-height: 1.05; }
+        .brand-text .b-top { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #fff; }
+        .brand-text .b-sub { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); }
+        .nav-link { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1.8px; color: rgba(255,255,255,0.65); text-transform: uppercase; position: relative; transition: color 0.2s ease; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
         .nav-link:hover, .active-link { color: var(--accent); }
-        .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -6px; left: 0; background: var(--accent); transition: width 0.3s; }
+        .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -6px; left: 0; background: var(--accent); transition: width 0.25s ease; }
         .nav-link:hover::after, .active-link::after { width: 100%; }
+        .menu-btn-mobile { display: inline-flex; align-items: center; gap: 8px; background: rgba(0,229,255,.1); border: 1px solid rgba(0,229,255,.25); color: var(--accent); padding: 9px 14px; border-radius: 10px; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; transition: .2s; }
+        .menu-btn-mobile:hover { background: var(--accent); color: #000; }
+        @media (min-width: 768px) { .menu-btn-mobile { display: none; } }
 
-        #mobile-menu { position: fixed; inset: 0; background: rgba(5,5,5,0.98); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 32px; backdrop-filter: blur(20px); }
+        #mobile-menu { position: fixed; inset: 0; background: rgba(5,5,5,0.98); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 28px; backdrop-filter: blur(20px); }
         #mobile-menu.active { display: flex; }
+        #mobile-menu a { font-family: 'Montserrat', sans-serif; font-size: 1.2rem; font-weight: 900; text-transform: uppercase; letter-spacing: 4px; color: #fff; text-decoration: none; transition: .2s; }
+        #mobile-menu a:hover, #mobile-menu a.m-active { color: var(--accent); }
+        #mobile-menu a.m-active { text-decoration: underline; text-underline-offset: 8px; text-decoration-color: var(--accent); }
 
         .tech-panel {
             background: linear-gradient(160deg, rgba(12, 18, 30, 0.86), rgba(5, 8, 14, 0.94));
@@ -169,26 +191,26 @@
 
     <!-- MENÚ MÓVIL -->
     <div id="mobile-menu">
-        <button onclick="toggleMenu()" aria-label="Cerrar menú" class="absolute top-10 right-10 text-cyan-400 text-4xl"><i class="fa-solid fa-xmark"></i></button>
-        <a href="index.html" class="text-xl font-black uppercase text-white">Inicio</a>
-        <a href="rutas.html" class="text-xl font-black uppercase text-white">Rutas</a>
-        <a href="ticket.html" class="text-xl font-black uppercase text-white">Ticket</a>
-        <a href="lista.html" class="text-xl font-black uppercase text-cyan-400 underline decoration-cyan-400">Lista</a>
-        <a href="registro.html" class="text-xl font-black uppercase text-white">Registro</a>
-        <a href="noticias.html" class="text-xl font-black uppercase text-white">Noticias</a>
-        <a href="contacto.html" class="text-xl font-black uppercase text-white">Contacto</a>
+        <button onclick="toggleMenu()" aria-label="Cerrar menú" class="absolute top-8 right-8 text-cyan-400 text-4xl"><i class="fa-solid fa-xmark"></i></button>
+        <a href="index.html">Inicio</a>
+        <a href="rutas.html">Rutas</a>
+        <a href="ticket.html">Ticket</a>
+        <a href="lista.html" class="m-active">Lista</a>
+        <a href="registro.html">Registro</a>
+        <a href="noticias.html">Noticias</a>
+        <a href="contacto.html">Contacto</a>
     </div>
 
     <div class="main-wrapper">
-        <header class="flex justify-between items-center relative z-20">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-cyan-400 rounded flex items-center justify-center shadow-lg"><i class="fa-solid fa-bus text-black text-lg"></i></div>
-                <div class="flex flex-col text-left leading-none uppercase">
-                    <span class="text-[10px] font-black tracking-widest leading-none">UNAC</span>
-                    <span class="text-[9px] text-cyan-400 font-bold">Movilidad</span>
+        <header class="site-header animate-fade-up">
+            <a href="index.html" class="brand-link">
+                <div class="brand-mark"><i class="fa-solid fa-bus"></i></div>
+                <div class="brand-text">
+                    <span class="b-top">UNAC</span>
+                    <span class="b-sub">Movilidad</span>
                 </div>
-            </div>
-            <nav class="hidden md:flex gap-8">
+            </a>
+            <nav class="hidden md:flex items-center gap-7">
                 <a href="index.html" class="nav-link">Inicio</a>
                 <a href="rutas.html" class="nav-link">Rutas</a>
                 <a href="ticket.html" class="nav-link">Ticket</a>
@@ -197,30 +219,46 @@
                 <a href="noticias.html" class="nav-link">Noticias</a>
                 <a href="contacto.html" class="nav-link">Contacto</a>
             </nav>
-            <button onclick="toggleMenu()" class="md:hidden bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 px-4 py-2 rounded-lg font-black text-xs">MENU <i class="fa-solid fa-bars-staggered"></i></button>
+            <button onclick="toggleMenu()" class="menu-btn-mobile" aria-label="Abrir menú">MENU <i class="fa-solid fa-bars-staggered"></i></button>
         </header>
 
-        <main class="max-w-6xl mx-auto px-4 sm:px-6 pb-10 w-full flex-grow z-20">
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 pb-10 w-full flex-grow z-20 animate-fade-up">
 
-            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-                <div>
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/25 text-cyan-300 text-[10px] font-black uppercase tracking-[2px] mb-3">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Publicación automática · 3 min post-sorteo
-                    </div>
-                    <h1 class="text-4xl sm:text-5xl font-black uppercase italic tracking-tight leading-none font-['Montserrat']">
-                        Lista Oficial de <span class="text-cyan-400">Asientos</span>
-                    </h1>
-                    <p class="text-gray-300 text-xs mt-2 max-w-xl leading-relaxed">
-                        Consulta pública en vivo con <b class="text-white">nombre, DNI protegido y facultad</b>. Revisa los turnos de hoy, ayer y los últimos 14 días.
-                    </p>
+            <!-- TÍTULO CENTRADO -->
+            <div class="text-center mb-6 pt-2">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/25 text-cyan-300 text-[10px] font-black uppercase tracking-[2px] mb-3">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Ciclo 2027-A · Publicación automática 3 min post-sorteo
                 </div>
+                <h1 class="text-4xl sm:text-5xl md:text-6xl font-black uppercase italic tracking-tight leading-none font-['Montserrat']">
+                    Lista Oficial de <span class="text-cyan-400">Asientos</span>
+                </h1>
+            </div>
 
-                <div class="flex flex-wrap items-center gap-3 shrink-0">
-                    <div class="bg-black/65 border border-cyan-400/25 rounded-2xl px-4 py-2.5 text-right backdrop-blur">
+            <!-- INSTRUCCIÓN CENTRADA DEBAJO DEL TÍTULO -->
+            <div class="tech-panel p-5 sm:p-6 mb-6 text-center max-w-4xl mx-auto">
+                <p class="text-gray-200 text-xs sm:text-sm leading-relaxed mb-4">
+                    Consulta pública en tiempo real de los estudiantes que obtuvieron asiento en la <b class="text-cyan-300">Ruta Ventanilla</b>. Por privacidad, los DNI se muestran parcialmente protegidos.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left text-[11px] mb-5">
+                    <div class="bg-black/45 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
+                        <span class="w-6 h-6 rounded-lg bg-cyan-400/15 text-cyan-300 font-mono font-black flex items-center justify-center shrink-0">1</span>
+                        <span class="text-gray-300"><b class="text-white block">Elige fecha y turno</b>Usa <b class="text-cyan-300">Hoy</b>, <b class="text-cyan-300">Ayer</b> o <b class="text-cyan-300">Historial</b> (últimos 14 días).</span>
+                    </div>
+                    <div class="bg-black/45 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-400/15 text-emerald-300 font-mono font-black flex items-center justify-center shrink-0">2</span>
+                        <span class="text-gray-300"><b class="text-white block">Filtra tu búsqueda</b>Escribe tu nombre, facultad o dígitos visibles de tu DNI.</span>
+                    </div>
+                    <div class="bg-black/45 border border-white/10 rounded-xl p-3 flex items-start gap-2.5">
+                        <span class="w-6 h-6 rounded-lg bg-amber-400/15 text-amber-300 font-mono font-black flex items-center justify-center shrink-0">3</span>
+                        <span class="text-gray-300"><b class="text-white block">Revisa tu prioridad</b>Pulsa <b class="text-cyan-300">Verificar mi DNI</b> para confirmar tu estado individual.</span>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <div class="bg-black/65 border border-cyan-400/25 rounded-2xl px-4 py-2.5 text-center backdrop-blur">
                         <span class="block text-[9px] font-black uppercase tracking-widest text-gray-400">Hora Lima · Perú</span>
                         <span id="clock-lima" class="font-mono text-base font-black text-cyan-400 tabular-nums">--:--:--</span>
                     </div>
-                    <button onclick="verificarMiDniModal()" class="min-h-[44px] bg-gradient-to-r from-cyan-400 to-cyan-300 hover:brightness-110 text-black font-black px-5 py-3 rounded-2xl text-xs uppercase tracking-widest transition shadow-[0_10px_24px_rgba(0,229,255,0.28)] flex items-center gap-2 cursor-pointer">
+                    <button onclick="verificarMiDniModal()" class="min-h-[44px] bg-gradient-to-r from-cyan-400 to-cyan-300 hover:brightness-110 text-black font-black px-6 py-3 rounded-2xl text-xs uppercase tracking-widest transition shadow-[0_10px_24px_rgba(0,229,255,0.28)] flex items-center gap-2 cursor-pointer">
                         <i class="fa-solid fa-user-check"></i> Verificar mi DNI
                     </button>
                 </div>
@@ -375,7 +413,7 @@
                 <span class="made">Hecho con <i class="fa-solid fa-heart beat"></i> para la comunidad UNAC</span>
                 <span class="by">Sistema creado por <b class="shine">SEBASTIAN</b></span>
                 <span class="glow-line"></span>
-                <span class="copy">© 2026-B UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
+                <span class="copy">© 2027-A UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
             </div>
         </footer>
     </div>
