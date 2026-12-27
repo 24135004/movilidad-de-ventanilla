@@ -3,50 +3,67 @@
 <head><meta name="google-site-verification" content="DXjJSnDAZ8sb0fRpk0pmvu8SfvsjK4mS9oN3Sp2aCSs" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UNAC | Movilidad Inteligente 2026-B</title>
+<title>UNAC | Movilidad Inteligente 2027-A</title>
+<meta name="description" content="Plataforma inteligente para la gestión y monitoreo de la movilidad Ruta Ventanilla oficial de la Universidad Nacional del Callao ciclo 2027-A.">
+<meta property="og:title" content="UNAC | Movilidad Inteligente 2027-A">
+<meta property="og:description" content="Plataforma inteligente para la gestión y monitoreo de la movilidad Ruta Ventanilla oficial de la Universidad Nacional del Callao ciclo 2027-A.">
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="/globe3d.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
 <style>
 :root { --accent:#00E5FF; --dark:#050505; --ok:#2ee59d; }
 *, *::before, *::after { box-sizing:border-box; }
-body, html { margin:0; padding:0; min-height:100vh; background:var(--dark); font-family:'Inter',sans-serif; color:#fff; overflow-x:hidden; }
+body, html { margin:0; padding:0; min-height:100vh; background:var(--dark); font-family:'Inter',sans-serif; color:#fff; overflow-x:hidden; -webkit-font-smoothing:antialiased; }
+h1, h2, h3, h4, .font-display { font-family:'Montserrat',sans-serif; }
+.font-mono { font-family:'Share Tech Mono',monospace; font-variant-numeric:tabular-nums; }
 a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 
-@keyframes fadeInUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeInUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
 @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
-.animate-fade-up { animation:fadeInUp .8s ease-out forwards; }
+.animate-fade-up { animation:fadeInUp .45s cubic-bezier(0.22,1,0.36,1) forwards; }
 .animate-float { animation:float 5s ease-in-out infinite; }
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition:none!important} }
 
 .main-wrapper {
-  position:relative; min-height:100vh;
+  position:relative; min-height:100vh; display:flex; flex-direction:column;
   background:radial-gradient(circle at 50% 50%, rgba(20,20,20,.4) 0%, rgba(5,5,5,1) 100%),
              url('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=1920');
   background-size:cover; background-position:center; background-attachment:fixed;
 }
 .main-wrapper::before {
-  content:''; position:absolute; inset:0; pointer-events:none; z-index:0;
-  background-image:linear-gradient(rgba(0,229,255,.035) 1px,transparent 1px), linear-gradient(90deg,rgba(0,229,255,.035) 1px,transparent 1px);
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:linear-gradient(rgba(0,229,255,.04) 1px,transparent 1px), linear-gradient(90deg,rgba(0,229,255,.04) 1px,transparent 1px);
   background-size:54px 54px;
-  -webkit-mask-image:radial-gradient(circle at 70% 35%,#000 0%,transparent 70%); mask-image:radial-gradient(circle at 70% 35%,#000 0%,transparent 70%);
+  -webkit-mask-image:radial-gradient(circle at 70% 30%,#000 0%,transparent 72%); mask-image:radial-gradient(circle at 70% 30%,#000 0%,transparent 72%);
 }
 
 /* CONTENEDOR CENTRADO */
 .wrap { position:relative; z-index:2; width:100%; max-width:1180px; margin:0 auto; padding:0 20px; }
 .block { margin-bottom:28px; }
 
-/* NAVEGACIÓN */
-header { z-index:100; }
-.nav-link { font-size:11px; font-weight:700; letter-spacing:2px; color:rgba(255,255,255,.6); transition:.3s; text-transform:uppercase; position:relative; }
+/* NAVEGACIÓN UNIFICADA */
+header.site-header { position:relative; z-index:100; width:100%; max-width:1180px; margin:0 auto; padding:24px 20px; display:flex; justify-content:space-between; align-items:center; gap:24px; }
+.brand-link { display:inline-flex; align-items:center; gap:12px; text-decoration:none; color:#fff; white-space:nowrap; flex-shrink:0; }
+.brand-mark { width:36px; height:36px; background:var(--accent); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#000; font-size:1.05rem; box-shadow:0 0 18px rgba(0,229,255,.25); }
+.brand-text { display:flex; flex-direction:column; text-align:left; line-height:1.05; }
+.brand-text .b-top { font-family:'Montserrat',sans-serif; font-size:11px; font-weight:900; letter-spacing:2px; text-transform:uppercase; color:#fff; }
+.brand-text .b-sub { font-size:9px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent); }
+.nav-link { font-family:'Montserrat',sans-serif; font-size:11px; font-weight:700; letter-spacing:1.8px; color:rgba(255,255,255,.65); transition:color .2s ease; text-transform:uppercase; position:relative; text-decoration:none; white-space:nowrap; flex-shrink:0; }
 .nav-link:hover, .active-link { color:var(--accent); }
-.nav-link::after { content:''; position:absolute; width:0; height:2px; bottom:-6px; left:0; background:var(--accent); transition:width .3s; }
+.nav-link::after { content:''; position:absolute; width:0; height:2px; bottom:-6px; left:0; background:var(--accent); transition:width .25s ease; }
 .nav-link:hover::after, .active-link::after { width:100%; }
-#mobile-menu { position:fixed; inset:0; background:rgba(5,5,5,.98); z-index:2000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:35px; }
+.menu-btn-mobile { display:inline-flex; align-items:center; gap:8px; background:rgba(0,229,255,.1); border:1px solid rgba(0,229,255,.25); color:var(--accent); padding:9px 14px; border-radius:10px; font-family:'Montserrat',sans-serif; font-weight:800; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; transition:.2s; }
+.menu-btn-mobile:hover { background:var(--accent); color:#000; }
+@media (min-width:768px) { .menu-btn-mobile { display:none; } }
+#mobile-menu { position:fixed; inset:0; background:rgba(5,5,5,.98); backdrop-filter:blur(20px); z-index:2000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:28px; }
 #mobile-menu.active { display:flex; }
+#mobile-menu a { font-family:'Montserrat',sans-serif; font-size:1.2rem; font-weight:900; text-transform:uppercase; letter-spacing:4px; color:#fff; text-decoration:none; transition:.2s; }
+#mobile-menu a:hover, #mobile-menu a.m-active { color:var(--accent); }
+#mobile-menu a.m-active { text-decoration:underline; text-underline-offset:8px; text-decoration-color:var(--accent); }
 
 /* HERO */
 .hero { display:grid; grid-template-columns:1.1fr .9fr; gap:24px; align-items:center; }
@@ -120,57 +137,60 @@ footer.credit { position:relative; z-index:2; width:100%; margin-top:30px; paddi
 
 <!-- MENÚ MÓVIL -->
 <div id="mobile-menu">
-  <button onclick="toggleMenu()" class="absolute top-10 right-10 text-cyan-400 text-4xl" aria-label="Cerrar menú"><i class="fa-solid fa-xmark"></i></button>
-  <a href="index.html" class="text-xl font-black uppercase tracking-[4px] text-cyan-400 underline decoration-cyan-400">Inicio</a>
-  <a href="rutas.html" class="text-xl font-black uppercase tracking-[4px] text-white hover:text-cyan-400">Rutas</a>
-  <a href="ticket.html" class="text-xl font-black uppercase tracking-[4px] text-white hover:text-cyan-400">Ticket</a>
-  <a href="registro.html" class="text-xl font-black uppercase tracking-[4px] text-white hover:text-cyan-400">Registro</a>
-  <a href="noticias.html" class="text-xl font-black uppercase tracking-[4px] text-white hover:text-cyan-400">Noticias</a>
-  <a href="contacto.html" class="text-xl font-black uppercase tracking-[4px] text-white hover:text-cyan-400">Contacto</a>
+  <button onclick="toggleMenu()" class="absolute top-8 right-8 text-cyan-400 text-4xl" aria-label="Cerrar menú"><i class="fa-solid fa-xmark"></i></button>
+  <a href="index.html" class="m-active">Inicio</a>
+  <a href="rutas.html">Rutas</a>
+  <a href="ticket.html">Ticket</a>
+  <a href="lista.html">Lista</a>
+  <a href="registro.html">Registro</a>
+  <a href="noticias.html">Noticias</a>
+  <a href="contacto.html">Contacto</a>
 </div>
 
 <div class="main-wrapper">
 
   <!-- HEADER -->
-  <header class="wrap flex justify-between items-center animate-fade-up relative" style="padding-top:26px; padding-bottom:26px;">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 bg-cyan-400 rounded flex items-center justify-center"><i class="fa-solid fa-bus text-black text-lg"></i></div>
-      <div class="flex flex-col text-left">
-        <span class="text-[10px] font-black tracking-widest leading-none uppercase">UNAC</span>
-        <span class="text-[9px] text-cyan-400 font-bold uppercase">Movilidad</span>
+  <header class="site-header animate-fade-up">
+    <a href="index.html" class="brand-link">
+      <div class="brand-mark"><i class="fa-solid fa-bus"></i></div>
+      <div class="brand-text">
+        <span class="b-top">UNAC</span>
+        <span class="b-sub">Movilidad</span>
       </div>
-    </div>
-    <nav class="hidden md:flex gap-8 nav-minimal">
+    </a>
+    <nav class="hidden md:flex items-center gap-7 nav-minimal">
       <a href="index.html" class="nav-link active-link">Inicio</a>
       <a href="rutas.html" class="nav-link">Rutas</a>
       <a href="ticket.html" class="nav-link">Ticket</a>
+      <a href="lista.html" class="nav-link">Lista</a>
       <a href="registro.html" class="nav-link">Registro</a>
       <a href="noticias.html" class="nav-link">Noticias</a>
       <a href="contacto.html" class="nav-link">Contacto</a>
     </nav>
-    <button onclick="toggleMenu()" class="md:hidden bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 px-4 py-2 rounded-lg font-black text-xs flex items-center gap-2 transition hover:bg-cyan-400 hover:text-black" aria-label="Abrir menú">MENU <i class="fa-solid fa-bars-staggered"></i></button>
+    <button onclick="toggleMenu()" class="menu-btn-mobile" aria-label="Abrir menú">MENU <i class="fa-solid fa-bars-staggered"></i></button>
   </header>
 
   <!-- HERO -->
   <section class="wrap block">
     <div class="hero">
       <div class="animate-fade-up">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/20 mb-4">
-          <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
-          <span class="text-cyan-400 text-[9px] font-bold uppercase tracking-widest">Servicio Activo 2026-B</span>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/25 mb-4">
+          <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-cyan-300 text-[9px] font-bold uppercase tracking-widest">Servicio Activo · Ciclo 2027-A</span>
         </div>
         <h1 class="title">Movilidad <br><span class="text-cyan-400 italic opacity-90">Universitaria</span></h1>
-        <p class="lead mt-4 text-gray-400 text-sm max-w-md font-light leading-relaxed">
-          Plataforma inteligente para la gestión y monitoreo de la movilidad RUTA VENTANILLA oficial de la Universidad Nacional del Callao ciclo 2026-B.
+        <p class="lead mt-4 text-gray-300 text-sm max-w-md font-light leading-relaxed">
+          Plataforma inteligente para la gestión y monitoreo de la movilidad <b class="text-white font-semibold">Ruta Ventanilla</b> oficial de la Universidad Nacional del Callao — ciclo <b class="text-cyan-300 font-semibold">2027-A</b>. Consulta horarios, solicita tu ticket QR y verifica tu asiento en vivo.
         </p>
         <div class="chips flex flex-wrap gap-2 mt-5">
           <span class="chip"><i class="fa-solid fa-route"></i> Ruta Ventanilla</span>
           <span class="chip"><i class="fa-solid fa-building-columns"></i> Servicio oficial UNAC</span>
-          <span class="chip"><i class="fa-solid fa-calendar-check"></i> Ciclo 2026-B</span>
+          <span class="chip"><i class="fa-solid fa-calendar-check"></i> Ciclo 2027-A</span>
         </div>
-        <div class="btns flex gap-3 mt-8">
-          <a href="ticket.html" class="bg-cyan-400 text-black text-[11px] font-black px-7 py-3 rounded-lg hover:scale-105 transition shadow-lg shadow-cyan-400/20 flex items-center justify-center gap-2 uppercase"><i class="fa-solid fa-ticket"></i> TICKETS</a>
-          <a href="contacto.html" class="bg-white/5 border border-white/10 text-[11px] font-bold px-7 py-3 rounded-lg hover:bg-white/10 transition flex items-center justify-center uppercase">CONTACTO</a>
+        <div class="btns flex flex-wrap gap-3 mt-8">
+          <a href="ticket.html" class="bg-cyan-400 text-black text-[11px] font-black px-7 py-3 rounded-lg hover:scale-105 transition shadow-lg shadow-cyan-400/20 flex items-center justify-center gap-2 uppercase"><i class="fa-solid fa-ticket"></i> Tickets</a>
+          <a href="lista.html" class="bg-white/5 border border-cyan-400/35 text-cyan-300 text-[11px] font-bold px-6 py-3 rounded-lg hover:bg-cyan-400/15 transition flex items-center justify-center gap-2 uppercase"><i class="fa-solid fa-list-check"></i> Lista Oficial</a>
+          <a href="contacto.html" class="bg-white/5 border border-white/10 text-[11px] font-bold px-6 py-3 rounded-lg hover:bg-white/10 transition flex items-center justify-center uppercase">Contacto</a>
         </div>
       </div>
 
@@ -224,6 +244,88 @@ footer.credit { position:relative; z-index:2; width:100%; margin-top:30px; paddi
     </div>
   </section>
 
+  <!-- HORARIOS OFICIALES 2027-A -->
+  <section class="wrap block animate-fade-up">
+    <div class="sec-head"><span class="bar"></span><h2>Horarios Oficiales · Ciclo 2027-A</h2></div>
+    <div class="svc-grid">
+      <div class="svc" style="border-top: 2px solid #f59e0b;">
+        <div class="ico" style="background:rgba(245,158,11,.14);color:#fbbf24;"><i class="fa-solid fa-sun"></i></div>
+        <span class="font-mono text-xl font-black text-amber-300 mb-1">05:15 AM</span>
+        <h4>Mañana · Ida</h4>
+        <p>Salida desde Sede UNAC Ventanilla hacia Campus Bellavista (Callao). Lunes a viernes.</p>
+      </div>
+      <div class="svc" style="border-top: 2px solid #38bdf8;">
+        <div class="ico" style="background:rgba(56,189,248,.14);color:#7dd3fc;"><i class="fa-solid fa-cloud-sun"></i></div>
+        <span class="font-mono text-xl font-black text-sky-300 mb-1">02:00 PM</span>
+        <h4>Tarde 1 · Retorno</h4>
+        <p>Salida Campus UNAC hacia Ventanilla / Teléfono. Sujeto a habilitación del turno en consola.</p>
+      </div>
+      <div class="svc" style="border-top: 2px solid #00E5FF;">
+        <div class="ico"><i class="fa-solid fa-bus"></i></div>
+        <span class="font-mono text-xl font-black text-cyan-300 mb-1">06:00 PM</span>
+        <h4>Tarde 2 · Retorno</h4>
+        <p>Turno principal desde Campus Bellavista hasta Sede UNAC Ventanilla. Alta demanda.</p>
+      </div>
+      <div class="svc" style="border-top: 2px solid #a78bfa;">
+        <div class="ico" style="background:rgba(167,139,250,.15);color:#c4b5fd;"><i class="fa-solid fa-moon"></i></div>
+        <span class="font-mono text-xl font-black text-violet-300 mb-1">10:15 PM</span>
+        <h4>Noche · Retorno</h4>
+        <p>Salida Campus UNAC hacia paradero Teléfono (Ventanilla). Exclusivo con verificación QR.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CÓMO USAR LA PLATAFORMA -->
+  <section class="wrap block animate-fade-up">
+    <div class="sec-head"><span class="bar"></span><h2>¿Cómo usar el servicio en 4 pasos?</h2></div>
+    <div class="svc-grid">
+      <div class="svc">
+        <span class="font-mono text-[10px] font-bold text-cyan-400 tracking-[2px] mb-2">PASO 01</span>
+        <h4>Regístrate en el padrón</h4>
+        <p>Completa el formulario único del ciclo 2027-A en <b class="text-white">Registro</b> para validar tu DNI y facultad.</p>
+      </div>
+      <div class="svc">
+        <span class="font-mono text-[10px] font-bold text-cyan-400 tracking-[2px] mb-2">PASO 02</span>
+        <h4>Ingresa a Tickets</h4>
+        <p>Digita tu DNI de 8 dígitos cuando el delegado habilite la ventana de recepción del turno.</p>
+      </div>
+      <div class="svc">
+        <span class="font-mono text-[10px] font-bold text-cyan-400 tracking-[2px] mb-2">PASO 03</span>
+        <h4>Revisa la Lista Oficial</h4>
+        <p>Confirma tu número de asiento publicado automáticamente 3 minutos después del sorteo.</p>
+      </div>
+      <div class="svc">
+        <span class="font-mono text-[10px] font-bold text-cyan-400 tracking-[2px] mb-2">PASO 04</span>
+        <h4>Aborda con tu QR</h4>
+        <p>Muestra tu pase digital al delegado al subir. Sin escaneo válido puede aplicarse suspensión al siguiente día.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- NORMAS Y TRANSPARENCIA -->
+  <section class="wrap block animate-fade-up">
+    <div class="sec-head"><span class="bar"></span><h2>Normas Clave y Beneficios</h2></div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="svc" style="border-left: 3px solid #2ee59d;">
+        <h4 class="text-emerald-300"><i class="fa-solid fa-shield-halved mr-2"></i>1 Solicitud por Día</h4>
+        <p>Solo puedes postular a un turno por jornada para garantizar equidad entre toda la comunidad estudiantil de la Ruta Ventanilla.</p>
+      </div>
+      <div class="svc" style="border-left: 3px solid #facc15;">
+        <h4 class="text-amber-300"><i class="fa-solid fa-cake-candles mr-2"></i>Beneficio Cumpleaños</h4>
+        <p>Presenta tu DNI original durante tu semana de cumpleaños para acceder a un asiento especial en los turnos 6:00 PM o 10:15 PM.</p>
+      </div>
+      <div class="svc" style="border-left: 3px solid #00E5FF;">
+        <h4 class="text-cyan-300"><i class="fa-solid fa-id-card mr-2"></i>Documentación</h4>
+        <p>Lleva siempre tu carnet universitario vigente o constancia de matrícula 2027-A junto con tu DNI para cualquier verificación.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap justify-center gap-3 mt-6">
+      <a href="tutorial.html" class="bg-white/5 border border-cyan-400/30 hover:bg-cyan-400/15 text-cyan-300 text-[11px] font-bold uppercase tracking-[1.8px] px-5 py-3 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-play"></i> Ver Tutorial</a>
+      <a href="lista.html" class="bg-white/5 border border-white/15 hover:border-cyan-400/40 text-white text-[11px] font-bold uppercase tracking-[1.8px] px-5 py-3 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-list-check text-cyan-400"></i> Consultar Lista Oficial</a>
+      <a href="AccesoDelegados.html" target="_blank" class="bg-white/5 border border-white/15 hover:border-violet-400/50 text-gray-300 hover:text-violet-300 text-[11px] font-bold uppercase tracking-[1.8px] px-5 py-3 rounded-xl transition flex items-center gap-2"><i class="fa-solid fa-user-astronaut"></i> Panel Delegados</a>
+    </div>
+  </section>
+
   <!-- CRÉDITO -->
   <footer class="credit">
     <div class="road"><div class="bus-run"><i class="fa-solid fa-bus"></i></div></div>
@@ -231,7 +333,7 @@ footer.credit { position:relative; z-index:2; width:100%; margin-top:30px; paddi
       <span class="made">Hecho con <i class="fa-solid fa-heart beat"></i> para la comunidad UNAC</span>
       <span class="by">Sistema creado por <b class="shine">SEBASTIAN</b></span>
       <span class="glow-line"></span>
-      <span class="copy">© 2026-B UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
+      <span class="copy">© 2027-A UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
     </div>
   </footer>
 </div>
@@ -262,150 +364,10 @@ function toggleMenu() { document.getElementById('mobile-menu').classList.toggle(
     });
 })();
 
-/* ---------- Escena 3D ---------- */
-var scene, camera, renderer, root, stars, clock3 = 0;
-var container = document.getElementById('globe-box');
-var orbiters = [], buses = [], nodes = [];
-var ACC = 0x00E5FF;
-
-function lonLatToVec(lat, lon, r) {
-    var phi = (90 - lat) * Math.PI / 180, th = (lon + 180) * Math.PI / 180;
-    return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th));
-}
-
-function makeBus() {
-    var g = new THREE.Group();
-    var lineMat = new THREE.LineBasicMaterial({ color: ACC, transparent: true, opacity: 0.95 });
-    var fillMat = new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: 0.14 });
-    function box(w, h, d, x, y, z, fill) {
-        var geo = new THREE.BoxGeometry(w, h, d);
-        var m = new THREE.Mesh(geo, fill || fillMat); m.position.set(x, y, z);
-        var e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), lineMat); e.position.copy(m.position);
-        g.add(m); g.add(e);
-    }
-    box(11, 4.2, 4.4, 0, 0, 0);
-    box(9.6, 1.5, 4.6, -0.2, 0.8, 0, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 }));
-    box(0.6, 1.6, 4.0, 5.55, 0.5, 0, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
-    [[-3.5, 2.4], [3.5, 2.4], [-3.5, -2.4], [3.5, -2.4]].forEach(function (p) {
-        var w = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.8, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
-        w.rotation.x = Math.PI / 2; w.position.set(p[0], -2.1, p[1]); g.add(w);
-    });
-    return g;
-}
-
-function makeRing(r, tz, op) {
-    var ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.12, 8, 160), new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: op }));
-    ring.rotation.set(Math.PI / 2, 0, tz);
-    return ring;
-}
-
-function init3D() {
-    if (!container || typeof THREE === 'undefined') return;
-    scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-    camera.position.z = 150;
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    container.appendChild(renderer.domElement);
-
-    root = new THREE.Group(); root.rotation.x = 0.35; scene.add(root);
-
-    var globe = new THREE.Mesh(new THREE.IcosahedronGeometry(35, 2), new THREE.MeshBasicMaterial({ color: ACC, wireframe: true, transparent: true, opacity: 0.18 }));
-    globe.add(new THREE.Points(new THREE.IcosahedronGeometry(35.5, 2), new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, transparent: true, opacity: 0.55 })));
-    root.add(globe);
-    root.add(new THREE.Mesh(new THREE.SphereGeometry(33.6, 32, 32), new THREE.MeshBasicMaterial({ color: 0x03141a, transparent: true, opacity: 0.85 })));
-
-    var start = lonLatToVec(-8, -95, 35.6), end = lonLatToVec(18, -40, 35.6);
-    var mid = start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(52);
-    var curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-    root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(80)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })));
-    [start, end].forEach(function (p, i) {
-        var n = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 16), new THREE.MeshBasicMaterial({ color: ACC }));
-        n.position.copy(p);
-        var halo = new THREE.Mesh(new THREE.RingGeometry(2, 2.5, 32), new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
-        halo.position.copy(p); halo.lookAt(p.clone().multiplyScalar(2));
-        root.add(n); root.add(halo); nodes.push({ halo: halo, off: i * 1.5 });
-    });
-    var runner = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    root.add(runner); root.userData.runner = { mesh: runner, curve: curve };
-
-    root.add(makeRing(55, 0.25, 0.35)); root.add(makeRing(66, -0.45, 0.22));
-    [[55, 0.25, 0.012, 0], [66, -0.45, -0.009, 2.4]].forEach(function (c) {
-        var pivot = new THREE.Group(); pivot.rotation.z = c[1];
-        var bus = makeBus(); bus.position.x = c[0]; bus.rotation.y = Math.PI / 2; bus.scale.setScalar(0.62);
-        pivot.add(bus); pivot.rotation.y = c[3]; root.add(pivot); buses.push({ pivot: pivot, speed: c[2] });
-    });
-
-    function wire(geo, size, color) {
-        var m = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.9 }));
-        m.scale.setScalar(size); return m;
-    }
-    [
-        { mesh: wire(new THREE.OctahedronGeometry(1), 4.2, 0xffffff), r: 78, tilt: 0.7, sp: 0.011, ph: 0 },
-        { mesh: wire(new THREE.TorusKnotGeometry(1, 0.28, 60, 8), 3.4, ACC), r: 84, tilt: -0.9, sp: -0.008, ph: 2 },
-        { mesh: wire(new THREE.BoxGeometry(1.6, 1.6, 1.6), 3.2, 0xffffff), r: 72, tilt: 1.2, sp: 0.014, ph: 4 },
-        { mesh: wire(new THREE.IcosahedronGeometry(1, 0), 3.6, ACC), r: 90, tilt: 0.2, sp: -0.006, ph: 1 }
-    ].forEach(function (s) {
-        var pivot = new THREE.Group(); pivot.rotation.z = s.tilt; pivot.rotation.x = s.tilt * 0.5;
-        s.mesh.position.x = s.r; pivot.add(s.mesh); pivot.rotation.y = s.ph; root.add(pivot);
-        orbiters.push({ pivot: pivot, mesh: s.mesh, sp: s.sp });
-    });
-
-    var N = 380, pos = new Float32Array(N * 3);
-    for (var i = 0; i < N; i++) {
-        var r = 95 + Math.random() * 60, a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1);
-        pos[i * 3] = r * Math.sin(b) * Math.cos(a); pos[i * 3 + 1] = r * Math.cos(b); pos[i * 3 + 2] = r * Math.sin(b) * Math.sin(a);
-    }
-    var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.8, transparent: true, opacity: 0.45 }));
-    scene.add(stars);
-
-    bindDrag(); animate3D();
-}
-
-var vel = { x: 0, y: 0 }, dragging = false, last = { x: 0, y: 0 };
-function bindDrag() {
-    container.addEventListener('pointerdown', function (e) {
-        dragging = true; last.x = e.clientX; last.y = e.clientY;
-        container.classList.add('drag'); container.setPointerCapture(e.pointerId);
-    });
-    container.addEventListener('pointermove', function (e) {
-        if (!dragging) return;
-        var dx = e.clientX - last.x, dy = e.clientY - last.y;
-        last.x = e.clientX; last.y = e.clientY;
-        vel.y = dx * 0.006; vel.x = dy * 0.006;
-        root.rotation.y += vel.y; root.rotation.x = Math.max(-1.2, Math.min(1.2, root.rotation.x + vel.x));
-    });
-    function up() { dragging = false; container.classList.remove('drag'); }
-    container.addEventListener('pointerup', up);
-    container.addEventListener('pointercancel', up);
-}
-
-function animate3D() {
-    requestAnimationFrame(animate3D);
-    clock3 += 0.016;
-    if (!dragging) {
-        root.rotation.y += 0.0025 + vel.y;
-        root.rotation.x = Math.max(-1.2, Math.min(1.2, root.rotation.x + vel.x));
-        vel.x *= 0.95; vel.y *= 0.95;
-    }
-    buses.forEach(function (b) { b.pivot.rotation.y += b.speed; });
-    orbiters.forEach(function (o) { o.pivot.rotation.y += o.sp; o.mesh.rotation.x += 0.02; o.mesh.rotation.y += 0.015; });
-    nodes.forEach(function (n) { var s = 1 + 0.35 * Math.sin(clock3 * 3 + n.off); n.halo.scale.set(s, s, s); n.halo.material.opacity = 0.75 - 0.35 * Math.abs(Math.sin(clock3 * 3 + n.off)); });
-    var rn = root.userData.runner; if (rn) rn.mesh.position.copy(rn.curve.getPoint((clock3 * 0.18) % 1));
-    stars.rotation.y -= 0.0004;
-    renderer.render(scene, camera);
-}
-
-window.addEventListener('resize', function () {
-    if (!container || !container.clientWidth || !renderer) return;
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    camera.aspect = container.clientWidth / container.clientHeight;
-    camera.updateProjectionMatrix();
+/* ---------- Escena 3D unificada ---------- */
+window.addEventListener('load', function () {
+    if (typeof window.initUNACGlobe === 'function') window.initUNACGlobe('globe-box', { draggable: true });
 });
-
-window.addEventListener('load', init3D);
 </script>
 </body>
 </html>
