@@ -3,51 +3,65 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UNAC | Rutas 2026-B</title>
+<title>UNAC | Rutas 2027-A</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="/globe3d.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
 <style>
 :root { --accent:#00E5FF; --dark:#050505; --ok:#2ee59d; --bad:#ff4d4d; }
 *, *::before, *::after { box-sizing:border-box; }
-body, html { margin:0; padding:0; min-height:100vh; background:var(--dark); font-family:'Inter',sans-serif; color:#fff; overflow-x:hidden; }
+body, html { margin:0; padding:0; min-height:100vh; background:var(--dark); font-family:'Inter',sans-serif; color:#fff; overflow-x:hidden; -webkit-font-smoothing:antialiased; }
+h1, h2, h3, h4, .font-display { font-family:'Montserrat',sans-serif; }
+.font-mono { font-family:'Share Tech Mono',monospace; font-variant-numeric:tabular-nums; }
 a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 
-@keyframes fadeInUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeInUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
 @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
 @keyframes pulseRing { 0%{box-shadow:0 0 0 0 rgba(46,229,157,.6)} 100%{box-shadow:0 0 0 12px rgba(46,229,157,0)} }
-.animate-fade-up { animation:fadeInUp .8s ease-out forwards; }
+.animate-fade-up { animation:fadeInUp .45s cubic-bezier(0.22,1,0.36,1) forwards; }
 .animate-float { animation:float 5s ease-in-out infinite; }
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition:none!important} }
 
 .main-wrapper {
-  position:relative; min-height:100vh;
+  position:relative; min-height:100vh; display:flex; flex-direction:column;
   background:radial-gradient(circle at 50% 50%, rgba(20,20,20,.4) 0%, rgba(5,5,5,1) 100%),
              url('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=1920');
   background-size:cover; background-position:center; background-attachment:fixed;
 }
 .main-wrapper::before {
-  content:''; position:absolute; inset:0; pointer-events:none; z-index:0;
-  background-image:linear-gradient(rgba(0,229,255,.035) 1px,transparent 1px), linear-gradient(90deg,rgba(0,229,255,.035) 1px,transparent 1px);
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:linear-gradient(rgba(0,229,255,.04) 1px,transparent 1px), linear-gradient(90deg,rgba(0,229,255,.04) 1px,transparent 1px);
   background-size:54px 54px;
-  -webkit-mask-image:radial-gradient(circle at 70% 25%,#000 0%,transparent 70%); mask-image:radial-gradient(circle at 70% 25%,#000 0%,transparent 70%);
+  -webkit-mask-image:radial-gradient(circle at 70% 30%,#000 0%,transparent 72%); mask-image:radial-gradient(circle at 70% 30%,#000 0%,transparent 72%);
 }
 
 /* CONTENEDOR CENTRADO */
 .wrap { position:relative; z-index:2; width:100%; max-width:1180px; margin:0 auto; padding:0 20px; }
 .block { margin-bottom:24px; }
 
-/* BARRA DE NAVEGACIÓN (original) */
-header { z-index:100; }
-.nav-link { font-size:11px; font-weight:700; letter-spacing:2px; color:rgba(255,255,255,.6); transition:.3s; text-transform:uppercase; position:relative; }
+/* NAVEGACIÓN UNIFICADA */
+header.site-header { position:relative; z-index:100; width:100%; max-width:1180px; margin:0 auto; padding:24px 20px; display:flex; justify-content:space-between; align-items:center; gap:24px; }
+.brand-link { display:inline-flex; align-items:center; gap:12px; text-decoration:none; color:#fff; white-space:nowrap; flex-shrink:0; }
+.brand-mark { width:36px; height:36px; background:var(--accent); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#000; font-size:1.05rem; box-shadow:0 0 18px rgba(0,229,255,.25); }
+.brand-text { display:flex; flex-direction:column; text-align:left; line-height:1.05; }
+.brand-text .b-top { font-family:'Montserrat',sans-serif; font-size:11px; font-weight:900; letter-spacing:2px; text-transform:uppercase; color:#fff; }
+.brand-text .b-sub { font-size:9px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent); }
+.nav-link { font-family:'Montserrat',sans-serif; font-size:11px; font-weight:700; letter-spacing:1.8px; color:rgba(255,255,255,.65); transition:color .2s ease; text-transform:uppercase; position:relative; text-decoration:none; white-space:nowrap; flex-shrink:0; }
 .nav-link:hover, .active-link { color:var(--accent); }
-.nav-link::after { content:''; position:absolute; width:0; height:2px; bottom:-6px; left:0; background:var(--accent); transition:width .3s; }
+.nav-link::after { content:''; position:absolute; width:0; height:2px; bottom:-6px; left:0; background:var(--accent); transition:width .25s ease; }
 .nav-link:hover::after, .active-link::after { width:100%; }
-#mobile-menu { position:fixed; inset:0; background:rgba(5,5,5,.98); z-index:2000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:35px; }
+.menu-btn-mobile { display:inline-flex; align-items:center; gap:8px; background:rgba(0,229,255,.1); border:1px solid rgba(0,229,255,.25); color:var(--accent); padding:9px 14px; border-radius:10px; font-family:'Montserrat',sans-serif; font-weight:800; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; transition:.2s; }
+.menu-btn-mobile:hover { background:var(--accent); color:#000; }
+@media (min-width:768px) { .menu-btn-mobile { display:none; } }
+#mobile-menu { position:fixed; inset:0; background:rgba(5,5,5,.98); backdrop-filter:blur(20px); z-index:2000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:28px; }
 #mobile-menu.active { display:flex; }
+#mobile-menu a { font-family:'Montserrat',sans-serif; font-size:1.2rem; font-weight:900; text-transform:uppercase; letter-spacing:4px; color:#fff; text-decoration:none; transition:.2s; }
+#mobile-menu a:hover, #mobile-menu a.m-active { color:var(--accent); }
+#mobile-menu a.m-active { text-decoration:underline; text-underline-offset:8px; text-decoration-color:var(--accent); }
 
 /* HERO */
 .hero { display:grid; grid-template-columns:1.15fr .85fr; gap:24px; align-items:center; }
@@ -166,35 +180,37 @@ footer.credit { position:relative; z-index:2; width:100%; margin-top:30px; paddi
 
 <!-- MENÚ MÓVIL -->
 <div id="mobile-menu">
-  <button onclick="toggleMenu()" class="absolute top-10 right-10 text-cyan-400 text-4xl" aria-label="Cerrar menú"><i class="fa-solid fa-xmark"></i></button>
-  <a href="index.html" class="text-xl font-black uppercase tracking-[4px] text-white hover:text-cyan-400">Inicio</a>
-  <a href="rutas.html" class="text-xl font-black uppercase tracking-[4px] text-cyan-400 underline decoration-cyan-400">Rutas</a>
-  <a href="ticket.html" class="text-xl font-black uppercase tracking-[4px] text-white hover:text-cyan-400">Ticket</a>
-  <a href="registro.html" class="text-xl font-black uppercase tracking-[4px] text-white hover:text-cyan-400">Registro</a>
-  <a href="noticias.html" class="text-xl font-black uppercase tracking-[4px] text-white hover:text-cyan-400">Noticias</a>
-  <a href="contacto.html" class="text-xl font-black uppercase tracking-[4px] text-white hover:text-cyan-400">Contacto</a>
+  <button onclick="toggleMenu()" class="absolute top-8 right-8 text-cyan-400 text-4xl" aria-label="Cerrar menú"><i class="fa-solid fa-xmark"></i></button>
+  <a href="index.html">Inicio</a>
+  <a href="rutas.html" class="m-active">Rutas</a>
+  <a href="ticket.html">Ticket</a>
+  <a href="lista.html">Lista</a>
+  <a href="registro.html">Registro</a>
+  <a href="noticias.html">Noticias</a>
+  <a href="contacto.html">Contacto</a>
 </div>
 
 <div class="main-wrapper">
 
   <!-- HEADER -->
-  <header class="wrap flex justify-between items-center animate-fade-up relative" style="padding-top:26px; padding-bottom:26px;">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 bg-cyan-400 rounded flex items-center justify-center"><i class="fa-solid fa-bus text-black text-lg"></i></div>
-      <div class="flex flex-col text-left">
-        <span class="text-[10px] font-black tracking-widest leading-none uppercase">UNAC</span>
-        <span class="text-[9px] text-cyan-400 font-bold uppercase">Movilidad</span>
+  <header class="site-header animate-fade-up">
+    <a href="index.html" class="brand-link">
+      <div class="brand-mark"><i class="fa-solid fa-bus"></i></div>
+      <div class="brand-text">
+        <span class="b-top">UNAC</span>
+        <span class="b-sub">Movilidad</span>
       </div>
-    </div>
-    <nav class="hidden md:flex gap-8 nav-minimal">
+    </a>
+    <nav class="hidden md:flex items-center gap-7 nav-minimal">
       <a href="index.html" class="nav-link">Inicio</a>
       <a href="rutas.html" class="nav-link active-link">Rutas</a>
       <a href="ticket.html" class="nav-link">Ticket</a>
+      <a href="lista.html" class="nav-link">Lista</a>
       <a href="registro.html" class="nav-link">Registro</a>
       <a href="noticias.html" class="nav-link">Noticias</a>
       <a href="contacto.html" class="nav-link">Contacto</a>
     </nav>
-    <button onclick="toggleMenu()" class="md:hidden bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 px-4 py-2 rounded-lg font-black text-xs flex items-center gap-2 transition hover:bg-cyan-400 hover:text-black" aria-label="Abrir menú">MENU <i class="fa-solid fa-bars-staggered"></i></button>
+    <button onclick="toggleMenu()" class="menu-btn-mobile" aria-label="Abrir menú">MENU <i class="fa-solid fa-bars-staggered"></i></button>
   </header>
 
   <!-- HERO -->
@@ -203,9 +219,9 @@ footer.credit { position:relative; z-index:2; width:100%; margin-top:30px; paddi
       <div class="animate-fade-up">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/20 mb-4">
           <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
-          <span class="text-cyan-400 text-[9px] font-bold uppercase tracking-widest">Recorrido y paradas · 2026-B</span>
+          <span class="text-cyan-400 text-[9px] font-bold uppercase tracking-widest">Recorrido y paradas · 2027-A</span>
         </div>
-        <h1 class="title">Ruta Ventanilla <br><span class="text-cyan-400 italic opacity-90">2026-B</span></h1>
+        <h1 class="title">Ruta Ventanilla <br><span class="text-cyan-400 italic opacity-90">2027-A</span></h1>
         <div class="chips flex flex-wrap gap-2 mt-5">
           <span class="chip"><i class="fa-solid fa-route"></i> Campus Bellavista</span>
           <span class="chip"><i class="fa-solid fa-calendar-check"></i> Lunes a Viernes</span>
@@ -240,6 +256,40 @@ footer.credit { position:relative; z-index:2; width:100%; margin-top:30px; paddi
   <section class="wrap block">
     <div class="sec-head"><span class="bar"></span><h2>Elige tu servicio</h2></div>
     <div class="tabs" id="route-tabs"></div>
+
+    <!-- DETALLE AMPLIADO DEL HORARIO SELECCIONADO -->
+    <div id="route-detail-card" class="glass mt-5 p-5 sm:p-6" style="border-left:4px solid var(--accent);">
+      <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+        <div>
+          <span class="text-[10px] font-black uppercase tracking-[3px] text-cyan-400 block mb-1" id="rd-eyebrow">Detalle del horario seleccionado</span>
+          <h3 class="font-display text-xl sm:text-2xl font-extrabold uppercase text-white m-0" id="rd-title">—</h3>
+        </div>
+        <span id="rd-modalidad" class="chip" style="border-color:rgba(0,229,255,.35);color:#00E5FF;">—</span>
+      </div>
+      <p id="rd-desc" class="text-sm text-slate-300 leading-relaxed mb-5">—</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-left">
+        <div class="bg-black/35 border border-white/10 rounded-xl p-3.5">
+          <span class="text-[9px] font-bold uppercase tracking-widest text-cyan-400 block mb-1"><i class="fa-solid fa-compass mr-1"></i> Sentido</span>
+          <b id="rd-sentido" class="text-xs text-white block">—</b>
+        </div>
+        <div class="bg-black/35 border border-white/10 rounded-xl p-3.5">
+          <span class="text-[9px] font-bold uppercase tracking-widest text-cyan-400 block mb-1"><i class="fa-solid fa-hourglass-half mr-1"></i> Duración aprox.</span>
+          <b id="rd-duracion" class="text-xs text-white block">—</b>
+        </div>
+        <div class="bg-black/35 border border-white/10 rounded-xl p-3.5">
+          <span class="text-[9px] font-bold uppercase tracking-widest text-cyan-400 block mb-1"><i class="fa-solid fa-ticket mr-1"></i> Acceso / Boleto</span>
+          <b id="rd-acceso" class="text-xs text-white block">—</b>
+        </div>
+        <div class="bg-black/35 border border-white/10 rounded-xl p-3.5">
+          <span class="text-[9px] font-bold uppercase tracking-widest text-cyan-400 block mb-1"><i class="fa-solid fa-map-pin mr-1"></i> Punto clave</span>
+          <b id="rd-punto" class="text-xs text-white block">—</b>
+        </div>
+      </div>
+      <div class="mt-4 pt-3.5 border-t border-white/10 flex items-start gap-2.5 text-xs text-slate-300">
+        <i class="fa-solid fa-circle-info text-cyan-400 mt-0.5 shrink-0"></i>
+        <span id="rd-nota">—</span>
+      </div>
+    </div>
   </section>
 
   <!-- MAPA + PARADEROS -->
@@ -297,6 +347,12 @@ footer.credit { position:relative; z-index:2; width:100%; margin-top:30px; paddi
     </div>
   </section>
 
+  <!-- RESUMEN COMPARATIVO DE LOS 4 HORARIOS -->
+  <section class="wrap block">
+    <div class="sec-head"><span class="bar"></span><h2>Guía detallada de horarios</h2></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="schedule-guides"></div>
+  </section>
+
   <!-- FOTOS -->
   <section class="wrap">
     <div class="gallery">
@@ -312,7 +368,7 @@ footer.credit { position:relative; z-index:2; width:100%; margin-top:30px; paddi
       <span class="made">Hecho con <i class="fa-solid fa-heart beat"></i> para la comunidad UNAC</span>
       <span class="by">Sistema creado por <b class="shine">SEBASTIAN</b></span>
       <span class="glow-line"></span>
-      <span class="copy">© 2026-B UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
+      <span class="copy">© 2027-A UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
     </div>
   </footer>
 </div>
@@ -325,21 +381,49 @@ const $ = id => document.getElementById(id);
 const ROUTES = [
     {
         label: "5:15 AM", name: "SEDE UNAC / UNAC", orig: "Sede UNAC", dest: "Callao", tS: 5.25, tE: 6.75,
+        modalidad: "Ingreso Mañana",
+        sentido: "Ventanilla → Campus Bellavista",
+        duracion: "1 h 30 min aprox.",
+        acceso: "Carnet UNAC vigente",
+        punto: "Sede UNAC / Carsa Ventanilla",
+        desc: "Servicio matutino de recojo desde la Sede UNAC en Ventanilla rumbo al campus central en Bellavista. Pensado para quienes llevan clases del primer bloque de la mañana (7:00 a. m. - 8:00 a. m.).",
+        nota: "Se recomienda llegar 10 minutos antes al paradero elegido. El tramo desde Carsa Ventanilla hasta Callao suele registrar la mayor concentración de estudiantes.",
         map: 'https://www.google.com/maps/embed?pb=!1m62!1m12!1m3!1d159337.9280060247!2d-77.1556698885926!3d-11.941967764977532!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!4m47!3e0!4m3!3m2!1d-11.823069!2d-77.13256539999999!4m3!3m2!1d-11.8252305!2d-77.1234052!4m3!3m2!1d-11.843182599999999!2d-77.101874!4m3!3m2!1d-11.8375611!2d-77.11113209999999!4m5!1s0x9105d43d3b9d9f15%3A0x7484f44b11f271b!2sPolicl%C3%ADnico%20Emanuel%2C%20Ventanilla%2007076!3m2!1d-11.841529999999999!2d-77.11502!4m5!1s0x9105d41212110f83%3A0x3381ebbdfb7c3a11!2sCajamarca%2C%20Mi%20Per%C3%BA%2007056!3m2!1d-11.85413!2d-77.12089!4m3!3m2!1d-11.859558199999999!2d-77.124529!4m3!3m2!1d-11.8754478!2d-77.1269141!4m3!3m2!1d-12.040581399999999!2d-77.1160577!4m5!1s0x9105cb910984762b%3A0x104327c627fa29ad!2sUniversidad%20Nacional%20del%20Callao%2C%20Av.%20Juan%20Pablo%20%E2%85%A1%20306%2C%20Bellavista%2007011!3m2!1d-12.0613052!2d-77.11724869999999!5e1!3m2!1ses-419!2spe!4v1777142468277!5m2!1ses-419!2spe',
         stops: ["Sede UNAC (Inicio)", "Hogar", "Ov. Zapallal", "Cruce Ventanilla", "Policlínico", "Av. Trujillo", "Semáforo", "Carsa Ventanilla", "QUINCE (15)", "UNAC Callao (Fin)"]
     },
     {
         label: "6:00 PM", name: "UNAC / SEDE UNAC", orig: "Callao", dest: "Sede UNAC", tS: 18, tE: 20,
+        modalidad: "Retorno Principal · QR",
+        sentido: "Campus Bellavista → Sede UNAC",
+        duracion: "2 h aprox. (hora punta)",
+        acceso: "Ticket QR obligatorio (turno 6:00 PM)",
+        punto: "Puerta UNAC Callao → Teléfono → Sede",
+        desc: "Ruta completa de retorno vespertino/nocturno que cubre el eje Néstor Gambetta, Ventanilla Centro, Mi Perú, Policlínico y Zapallal hasta llegar a la Sede UNAC.",
+        nota: "Es el horario de mayor demanda. Solicita tu ticket en la sección Ticket apenas el delegado active la ventana, presenta tu QR al abordar y ten presente que CENTRO y PLAZA VEA están inhabilitados.",
         map: 'https://www.google.com/maps/embed?pb=!1m54!1m12!1m3!1d91283.5448213373!2d-77.11522911083303!3d-11.904422407959084!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!4m39!3e0!4m3!3m2!1d-12.0618527!2d-77.11811399999999!4m5!1s0x9105cbefb611a025%3A0xc0bf38abdac64504!2sPalomino%2C%20Bellavista%2007011!3m2!1d-12.057409999999999!2d-77.11646!4m3!3m2!1d-12.040162599999999!2d-77.1169468!4m5!1s0x9105d47287f4ff0d%3A0x291fbd59642651e8!2sHuaura%2C%20Mi%20Per%C3%BA%2007056!3m2!1d-11.85585!2d-77.12836999999999!4m3!3m2!1d-11.8431261!2d-77.1019199!4m3!3m2!1d-11.8244667!2d-77.1229334!4m3!3m2!1d-11.8233842!2d-77.1250032!4m5!1s0x9105d526b243bda5%3A0x4f54a232b468d4dd!2sUNAC%20-%20VENTANILLA%2C%205VG8%2BJM6%2C%20Ventanilla%2007076!3m2!1d-11.823452099999999!2d-77.13334929999999!5e1!3m2!1ses-419!2v1777147929441!5m2!1ses-419!2spe',
         stops: ["UNAC Callao (Inicio)", "IMUPESA", "PESQUERO", "BAYER", "CARRILLO", "OQUENDO", "GRIFO REPSOL", "QUINCE (15)", "MARQUEZ", "INKA COLA", "SANTA FE", "OCHO (8)", "SEGUNDO", "CENTRO (inhabilitado)", "TERCERO", "LICENCIADOS", "TELEFONO", "PLAZA VEA (inhabilitado)", "PUENTE", "HUARA", "TRUJILLO", "MODULOS AZULES", "PARADERO BUSES", "POLICLINICO", "GRIFO REPSOL", "CRUCE DE VENTANILLA", "DONOFOFRIO", "OV. ZAPALLAL", "FUNDICION", "FLECHA", "HOGAR", "SEDE UNAC (Fin)"]
     },
     {
         label: "2:15 PM", name: "UNAC / TELÉFONO", orig: "Callao", dest: "Ventanilla", tS: 14.25, tE: 15.5,
+        modalidad: "Retorno Tarde · QR",
+        sentido: "Campus Bellavista → Paradero Teléfono",
+        duracion: "1 h 15 min aprox.",
+        acceso: "Ticket QR obligatorio (turno 2:00 PM)",
+        punto: "Puerta UNAC Callao → Teléfono (Fin)",
+        desc: "Salida intermedia de la tarde pensada para estudiantes que culminan clases antes del mediodía o al inicio de la tarde. Finaliza en el paradero Teléfono (Ventanilla).",
+        nota: "Sujeto a habilitación operativa diaria en el panel de delegados. Verifica en Ticket o Noticias antes de acercarte al paradero; el paradero CENTRO permanece inhabilitado.",
         map: 'https://www.google.com/maps/embed?pb=!1m28!1m12!1m3!1d158073.67879229266!2d-77.20666131339017!3d-11.97076932739913!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!4m13!3e0!4m5!1s0x9105cb910984762b%3A0x104327c627fa29ad!2sUniversidad%20Nacional%20del%20Callao%2C%20Av.%20Juan%20Pablo%20%E2%85%A1%20306%2C%20Bellavista%2007011!3m2!1d-12.0613052!2d-77.11724869999999!4m5!1s0x9105d38d44d9dc71%3A0xf9cf5da526344420!2sMetro%20Ventanilla%2C%20Ventanilla%2007051!3m2!1d-11.87674!2d-77.12642!5e1!3m2!1ses-419!2v1777141648764!5m2!1ses-419!2spe',
         stops: ["UNAC Callao (Inicio)", "IMUPESA", "PESQUERO", "BAYER", "CARRILLO", "OQUENDO", "GRIFO REPSOL", "QUINCE (15)", "MARQUEZ", "INKA COLA", "SANTA FE", "OCHO (8)", "SEGUNDO", "CENTRO (inhabilitado)", "TERCERO", "LICENCIADOS", "TELEFONO (FIN)"]
     },
     {
         label: "10:15 PM", name: "UNAC / TELÉFONO", orig: "Callao", dest: "Ventanilla", tS: 22.25, tE: 23.5,
+        modalidad: "Retorno Nocturno · QR",
+        sentido: "Campus Bellavista → Paradero Teléfono",
+        duracion: "1 h 15 min aprox.",
+        acceso: "Ticket QR obligatorio (turno 10:15 PM)",
+        punto: "Puerta UNAC Callao → Teléfono (Fin)",
+        desc: "Último servicio de retorno del día orientado a estudiantes del turno noche. Recorre todo el eje Gambetta con menor congestión vehicular hasta Teléfono.",
+        nota: "Por seguridad, asegúrate de estar en la zona de abordaje antes de las 10:10 p. m. con tu QR listo y carnet universitario. Si faltas sin aviso tras tener ticket, se aplica control de asistencia.",
         map: 'https://www.google.com/maps/embed?pb=!1m28!1m12!1m3!1d158073.67879229266!2d-77.20666131339017!3d-11.97076932739913!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!4m13!3e0!4m5!1s0x9105cb910984762b%3A0x104327c627fa29ad!2sUniversidad%20Nacional%20del%20Callao%2C%20Av.%20Juan%20Pablo%20%E2%85%A1%20306%2C%20Bellavista%2007011!3m2!1d-12.0613052!2d-77.11724869999999!4m5!1s0x9105d38d44d9dc71%3A0xf9cf5da526344420!2sMetro%20Ventanilla%2C%20Ventanilla%2007051!3m2!1d-11.87674!2d-77.12642!5e1!3m2!1ses-419!2v1777141648764!5m2!1ses-419!2spe',
         stops: ["UNAC Callao (Inicio)", "IMUPESA", "PESQUERO", "BAYER", "CARRILLO", "OQUENDO", "GRIFO REPSOL", "QUINCE (15)", "MARQUEZ", "INKA COLA", "SANTA FE", "OCHO (8)", "SEGUNDO", "CENTRO (inhabilitado)", "TERCERO", "LICENCIADOS", "TELEFONO (FIN)"]
     }
@@ -359,6 +443,22 @@ function buildTabs() {
             <div><p class="nm">${r.name}</p><p class="dy">Lunes a Viernes</p></div>
             <span class="live-dot" id="dot-${i}"></span>
         </button>`).join('');
+    const guides = $('schedule-guides');
+    if (guides) {
+        guides.innerHTML = ROUTES.map((r, i) => `
+            <article class="glass p-5 flex flex-col gap-3 transition hover:border-cyan-400/50 cursor-pointer" onclick="selectRoute(${i}); document.getElementById('route-detail-card').scrollIntoView({behavior:'smooth',block:'center'});">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-display font-black text-xl text-cyan-400">${r.label}</span>
+                    <span class="chip text-[9px] uppercase tracking-wider" style="padding:4px 10px;">${r.modalidad}</span>
+                </div>
+                <p class="text-xs font-bold uppercase tracking-wider text-white">${r.sentido} · ${r.stops.length} paraderos</p>
+                <p class="text-xs text-slate-300 leading-relaxed">${r.desc}</p>
+                <div class="mt-auto pt-3 border-t border-white/10 flex flex-wrap justify-between gap-2 text-[11px] text-slate-400">
+                    <span><i class="fa-regular fa-clock text-cyan-400 mr-1"></i> ${r.duracion}</span>
+                    <span><i class="fa-solid fa-ticket text-cyan-400 mr-1"></i> ${r.acceso}</span>
+                </div>
+            </article>`).join('');
+    }
 }
 
 function selectRoute(idx) {
@@ -374,6 +474,15 @@ function selectRoute(idx) {
     $('s-stops').textContent = r.stops.length;
     $('s-dep').textContent = hm(r.tS);
     $('s-arr').textContent = hm(r.tE);
+    $('rd-eyebrow').textContent = `Horario ${r.label} · Lunes a Viernes`;
+    $('rd-title').textContent = `${r.name} (${r.label})`;
+    $('rd-modalidad').textContent = r.modalidad;
+    $('rd-desc').textContent = r.desc;
+    $('rd-sentido').textContent = r.sentido;
+    $('rd-duracion').textContent = r.duracion;
+    $('rd-acceso').textContent = r.acceso;
+    $('rd-punto').textContent = r.punto;
+    $('rd-nota').textContent = r.nota;
     $('stops-container').innerHTML = r.stops.map((s, i) =>
         `<div class="stop${s.toLowerCase().includes('inhabilitado') ? ' off' : ''}" data-i="${i}"><span class="n">${String(i + 1).padStart(2, '0')}</span>${s}</div>`).join('');
     updateTracker();
@@ -417,153 +526,13 @@ $('btn-full').addEventListener('click', function () {
     else if (el.requestFullscreen) el.requestFullscreen();
 });
 
-/* ---------------- ESCENA 3D ---------------- */
-var scene, camera, renderer, root, stars, clock3 = 0;
-var container = $('globe-box');
-var orbiters = [], buses = [], nodes = [];
-var ACC = 0x00E5FF;
-
-function lonLatToVec(lat, lon, r) {
-    var phi = (90 - lat) * Math.PI / 180, th = (lon + 180) * Math.PI / 180;
-    return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th));
-}
-
-function makeBus() {
-    var g = new THREE.Group();
-    var lineMat = new THREE.LineBasicMaterial({ color: ACC, transparent: true, opacity: 0.95 });
-    var fillMat = new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: 0.14 });
-    function box(w, h, d, x, y, z, fill) {
-        var geo = new THREE.BoxGeometry(w, h, d);
-        var m = new THREE.Mesh(geo, fill || fillMat); m.position.set(x, y, z);
-        var e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), lineMat); e.position.copy(m.position);
-        g.add(m); g.add(e);
-    }
-    box(11, 4.2, 4.4, 0, 0, 0);
-    box(9.6, 1.5, 4.6, -0.2, 0.8, 0, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 }));
-    box(0.6, 1.6, 4.0, 5.55, 0.5, 0, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
-    [[-3.5, 2.4], [3.5, 2.4], [-3.5, -2.4], [3.5, -2.4]].forEach(function (p) {
-        var w = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.8, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
-        w.rotation.x = Math.PI / 2; w.position.set(p[0], -2.1, p[1]); g.add(w);
-    });
-    return g;
-}
-
-function makeRing(r, tz, op) {
-    var ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.12, 8, 160), new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: op }));
-    ring.rotation.set(Math.PI / 2, 0, tz);
-    return ring;
-}
-
-function init3D() {
-    if (!container || typeof THREE === 'undefined') return;
-    scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-    camera.position.z = 150;
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    container.appendChild(renderer.domElement);
-
-    root = new THREE.Group(); root.rotation.x = 0.35; scene.add(root);
-
-    var globe = new THREE.Mesh(new THREE.IcosahedronGeometry(35, 2), new THREE.MeshBasicMaterial({ color: ACC, wireframe: true, transparent: true, opacity: 0.18 }));
-    globe.add(new THREE.Points(new THREE.IcosahedronGeometry(35.5, 2), new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, transparent: true, opacity: 0.55 })));
-    root.add(globe);
-    root.add(new THREE.Mesh(new THREE.SphereGeometry(33.6, 32, 32), new THREE.MeshBasicMaterial({ color: 0x03141a, transparent: true, opacity: 0.85 })));
-
-    var start = lonLatToVec(-8, -95, 35.6), end = lonLatToVec(18, -40, 35.6);
-    var mid = start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(52);
-    var curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-    root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(80)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })));
-    [start, end].forEach(function (p, i) {
-        var n = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 16), new THREE.MeshBasicMaterial({ color: ACC }));
-        n.position.copy(p);
-        var halo = new THREE.Mesh(new THREE.RingGeometry(2, 2.5, 32), new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
-        halo.position.copy(p); halo.lookAt(p.clone().multiplyScalar(2));
-        root.add(n); root.add(halo); nodes.push({ halo: halo, off: i * 1.5 });
-    });
-    var runner = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    root.add(runner); root.userData.runner = { mesh: runner, curve: curve };
-
-    root.add(makeRing(55, 0.25, 0.35)); root.add(makeRing(66, -0.45, 0.22));
-    [[55, 0.25, 0.012, 0], [66, -0.45, -0.009, 2.4]].forEach(function (c) {
-        var pivot = new THREE.Group(); pivot.rotation.z = c[1];
-        var bus = makeBus(); bus.position.x = c[0]; bus.rotation.y = Math.PI / 2; bus.scale.setScalar(0.62);
-        pivot.add(bus); pivot.rotation.y = c[3]; root.add(pivot); buses.push({ pivot: pivot, speed: c[2] });
-    });
-
-    function wire(geo, size, color) {
-        var m = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.9 }));
-        m.scale.setScalar(size); return m;
-    }
-    [
-        { mesh: wire(new THREE.OctahedronGeometry(1), 4.2, 0xffffff), r: 78, tilt: 0.7, sp: 0.011, ph: 0 },
-        { mesh: wire(new THREE.TorusKnotGeometry(1, 0.28, 60, 8), 3.4, ACC), r: 84, tilt: -0.9, sp: -0.008, ph: 2 },
-        { mesh: wire(new THREE.BoxGeometry(1.6, 1.6, 1.6), 3.2, 0xffffff), r: 72, tilt: 1.2, sp: 0.014, ph: 4 },
-        { mesh: wire(new THREE.IcosahedronGeometry(1, 0), 3.6, ACC), r: 90, tilt: 0.2, sp: -0.006, ph: 1 }
-    ].forEach(function (s) {
-        var pivot = new THREE.Group(); pivot.rotation.z = s.tilt; pivot.rotation.x = s.tilt * 0.5;
-        s.mesh.position.x = s.r; pivot.add(s.mesh); pivot.rotation.y = s.ph; root.add(pivot);
-        orbiters.push({ pivot: pivot, mesh: s.mesh, sp: s.sp });
-    });
-
-    var N = 380, pos = new Float32Array(N * 3);
-    for (var i = 0; i < N; i++) {
-        var r = 95 + Math.random() * 60, a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1);
-        pos[i * 3] = r * Math.sin(b) * Math.cos(a); pos[i * 3 + 1] = r * Math.cos(b); pos[i * 3 + 2] = r * Math.sin(b) * Math.sin(a);
-    }
-    var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.8, transparent: true, opacity: 0.45 }));
-    scene.add(stars);
-
-    bindDrag(); animate3D();
-}
-
-var vel = { x: 0, y: 0 }, dragging = false, last = { x: 0, y: 0 };
-function bindDrag() {
-    container.addEventListener('pointerdown', function (e) {
-        dragging = true; last.x = e.clientX; last.y = e.clientY;
-        container.classList.add('drag'); container.setPointerCapture(e.pointerId);
-    });
-    container.addEventListener('pointermove', function (e) {
-        if (!dragging) return;
-        var dx = e.clientX - last.x, dy = e.clientY - last.y;
-        last.x = e.clientX; last.y = e.clientY;
-        vel.y = dx * 0.006; vel.x = dy * 0.006;
-        root.rotation.y += vel.y; root.rotation.x = Math.max(-1.2, Math.min(1.2, root.rotation.x + vel.x));
-    });
-    function up() { dragging = false; container.classList.remove('drag'); }
-    container.addEventListener('pointerup', up);
-    container.addEventListener('pointercancel', up);
-}
-
-function animate3D() {
-    requestAnimationFrame(animate3D);
-    clock3 += 0.016;
-    if (!dragging) {
-        root.rotation.y += 0.0025 + vel.y;
-        root.rotation.x = Math.max(-1.2, Math.min(1.2, root.rotation.x + vel.x));
-        vel.x *= 0.95; vel.y *= 0.95;
-    }
-    buses.forEach(function (b) { b.pivot.rotation.y += b.speed; });
-    orbiters.forEach(function (o) { o.pivot.rotation.y += o.sp; o.mesh.rotation.x += 0.02; o.mesh.rotation.y += 0.015; });
-    nodes.forEach(function (n) { var s = 1 + 0.35 * Math.sin(clock3 * 3 + n.off); n.halo.scale.set(s, s, s); n.halo.material.opacity = 0.75 - 0.35 * Math.abs(Math.sin(clock3 * 3 + n.off)); });
-    var rn = root.userData.runner; if (rn) rn.mesh.position.copy(rn.curve.getPoint((clock3 * 0.18) % 1));
-    stars.rotation.y -= 0.0004;
-    renderer.render(scene, camera);
-}
-
-window.addEventListener('resize', function () {
-    if (!container || !container.clientWidth || !renderer) return;
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    camera.aspect = container.clientWidth / container.clientHeight;
-    camera.updateProjectionMatrix();
-});
-
+/* ---------------- ESCENA 3D UNIFICADA ---------------- */
 buildTabs();
 selectRoute(0);
 setInterval(updateTracker, 1000);
-window.addEventListener('load', init3D);
+window.addEventListener('load', function () {
+    if (typeof window.initUNACGlobe === 'function') window.initUNACGlobe('globe-box', { draggable: true });
+});
 </script>
 </body>
 </html>
