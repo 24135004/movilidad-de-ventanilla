@@ -3,49 +3,131 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UNAC | Noticias y Avisos Oficiales 2026-B</title>
+    <title>UNAC | Noticias y Avisos Oficiales 2027-A</title>
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="/globe3d.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.1.0/dist/chartjs-plugin-datalabels.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
     <style>
         /* COLOR CIAN ACTUALIZADO */
         :root { --accent: #00E5FF; --dark: #050505; }
-        body, html { margin: 0; padding: 0; min-height: 100vh; background-color: var(--dark); font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden; }
+        *, *::before, *::after { box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; min-height: 100vh; background-color: var(--dark); font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+        h1, h2, h3, h4, .font-display { font-family: 'Montserrat', sans-serif; }
+        .font-mono { font-family: 'Share Tech Mono', monospace; font-variant-numeric: tabular-nums; }
+        a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fade-up { animation: fadeInUp 0.8s ease-out forwards; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
-        .animate-float { animation: float 4s ease-in-out infinite; }
+        .animate-fade-up { animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .animate-float { animation: float 5s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
         .main-wrapper {
-            position: relative; z-index: 10;
-            background: radial-gradient(circle at 50% 50%, rgba(20, 20, 20, 0.4) 0%, rgba(5, 5, 5, 1) 100%), 
+            position: relative; z-index: 10; display: flex; flex-direction: column;
+            background: radial-gradient(circle at 50% 50%, rgba(20, 20, 20, 0.4) 0%, rgba(5, 5, 5, 1) 100%),
                         url('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=1920');
             background-size: cover; background-position: center; background-attachment: fixed;
             min-height: 100vh; width: 100%;
         }
+        .main-wrapper::before {
+            content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background-image: linear-gradient(rgba(0, 229, 255, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 255, .04) 1px, transparent 1px);
+            background-size: 54px 54px;
+            -webkit-mask-image: radial-gradient(circle at 70% 30%, #000 0%, transparent 72%);
+            mask-image: radial-gradient(circle at 70% 30%, #000 0%, transparent 72%);
+        }
 
-        header { width: 100%; max-width: 1200px; padding: 30px 20px; z-index: 1000; margin: 0 auto; }
-        .nav-link { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: rgba(255, 255, 255, 0.6); text-transform: uppercase; position: relative; transition: 0.3s; }
+        /* NAVEGACIÓN UNIFICADA */
+        header.site-header { position: relative; z-index: 100; width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px 20px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+        .brand-link { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; white-space: nowrap; flex-shrink: 0; }
+        .brand-mark { width: 36px; height: 36px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #000; font-size: 1.05rem; box-shadow: 0 0 18px rgba(0, 229, 255, .25); }
+        .brand-text { display: flex; flex-direction: column; text-align: left; line-height: 1.05; }
+        .brand-text .b-top { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #fff; }
+        .brand-text .b-sub { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); }
+        .nav-link { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1.8px; color: rgba(255, 255, 255, .65); transition: color .2s ease; text-transform: uppercase; position: relative; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
         .nav-link:hover, .active-link { color: var(--accent); }
-        .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -6px; left: 0; background: var(--accent); transition: width 0.3s; }
+        .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -6px; left: 0; background: var(--accent); transition: width .25s ease; }
         .nav-link:hover::after, .active-link::after { width: 100%; }
+        .menu-btn-mobile { display: inline-flex; align-items: center; gap: 8px; background: rgba(0, 229, 255, .1); border: 1px solid rgba(0, 229, 255, .25); color: var(--accent); padding: 9px 14px; border-radius: 10px; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; transition: .2s; }
+        .menu-btn-mobile:hover { background: var(--accent); color: #000; }
+        @media (min-width: 768px) { .menu-btn-mobile { display: none; } }
 
-        #mobile-menu { position: fixed; inset: 0; background: rgba(5,5,5,0.98); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 35px; }
+        #mobile-menu { position: fixed; inset: 0; background: rgba(5, 5, 5, .98); backdrop-filter: blur(20px); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
         #mobile-menu.active { display: flex; }
+        #mobile-menu a { font-family: 'Montserrat', sans-serif; font-size: 1.2rem; font-weight: 900; text-transform: uppercase; letter-spacing: 4px; color: #fff; text-decoration: none; transition: .2s; }
+        #mobile-menu a:hover, #mobile-menu a.m-active { color: var(--accent); }
+        #mobile-menu a.m-active { text-decoration: underline; text-underline-offset: 8px; text-decoration-color: var(--accent); }
+
+        /* CRÉDITO UNIFICADO */
+        footer.credit { position: relative; z-index: 20; width: 100%; margin-top: auto; padding: 0 0 40px; overflow: hidden; background: linear-gradient(to top, rgba(0, 229, 255, .06), transparent); border-top: 1px solid rgba(255, 255, 255, .06); }
+        .road { position: relative; height: 34px; margin-bottom: 26px; border-bottom: 2px solid rgba(255, 255, 255, .08); }
+        .road::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: repeating-linear-gradient(90deg, var(--accent) 0 22px, transparent 22px 52px); opacity: .55; animation: lane 1.4s linear infinite; }
+        @keyframes lane { to { background-position: -52px 0; } }
+        .bus-run { position: absolute; bottom: 4px; left: -60px; font-size: 22px; color: var(--accent); filter: drop-shadow(0 0 10px rgba(0, 229, 255, .8)); animation: drive 9s linear infinite; }
+        @keyframes drive { 0% { left: -80px; } 100% { left: 105%; } }
+        .credit-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 16px; }
+        .made { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #8b95a0; font-weight: 600; }
+        .beat { color: #ff5c7a; display: inline-block; animation: beat 1.2s ease-in-out infinite; }
+        @keyframes beat { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.35); } 40% { transform: scale(1); } 60% { transform: scale(1.2); } }
+        .by { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: clamp(.8rem, 2.4vw, 1.1rem); letter-spacing: clamp(3px, 1.4vw, 10px); text-transform: uppercase; color: #cfd8de; }
+        .shine { background: linear-gradient(100deg, #00E5FF 20%, #fff 40%, #00E5FF 60%, #7affc1 80%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: shine 3.2s linear infinite; display: inline-block; }
+        @keyframes shine { to { background-position: -250% 0; } }
+        .glow-line { width: 120px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: breathe 2.4s ease-in-out infinite; }
+        @keyframes breathe { 0%, 100% { opacity: .35; transform: scaleX(.6); } 50% { opacity: 1; transform: scaleX(1.15); } }
+        .copy { font-size: 9px; color: #6b747d; letter-spacing: 1px; text-transform: uppercase; font-style: italic; font-weight: 300; margin-top: 4px; }
 
         .glass { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(15px); border-radius: 20px; }
-        .news-card { padding: 40px; margin-bottom: 50px; border-left: 4px solid var(--accent); }
-        .news-tag { color: var(--accent); font-weight: 900; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 15px; display: block; }
-        .news-title { font-family: 'Montserrat', sans-serif; font-size: 1.6rem; font-weight: 900; line-height: 1.3; margin-bottom: 25px; font-style: italic; }
-        
+        .news-card { position: relative; padding: 36px; margin-bottom: 40px; border-left: 4px solid var(--accent); overflow: hidden; transition: transform .25s ease, box-shadow .25s ease; }
+        .news-card:hover { transform: translateY(-3px); }
+        .news-tag { color: var(--accent); font-weight: 900; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.28); }
+        .news-title { font-family: 'Montserrat', sans-serif; font-size: clamp(1.35rem, 3vw, 1.7rem); font-weight: 900; line-height: 1.25; margin-bottom: 22px; font-style: italic; }
+
+        /* TEMAS DE COLOR ESPECIALES POR CATEGORÍA */
+        .news-urgent { border-left-color: #ff5722; border-color: rgba(255, 87, 34, 0.28); background: linear-gradient(145deg, rgba(255, 87, 34, 0.12), rgba(10, 10, 15, 0.72)); box-shadow: 0 20px 50px rgba(255, 87, 34, 0.08); }
+        .news-urgent .news-tag { color: #ff8a65; background: rgba(255, 87, 34, 0.16); border-color: rgba(255, 87, 34, 0.45); }
+        .news-urgent .sub-title { color: #ff8a65; border-bottom-color: rgba(255, 87, 34, 0.3); }
+
+        .news-official { border-left-color: #00E5FF; border-color: rgba(0, 229, 255, 0.24); background: linear-gradient(145deg, rgba(0, 229, 255, 0.09), rgba(8, 12, 22, 0.76)); }
+
+        @keyframes bdayGlow { 0%, 100% { box-shadow: 0 18px 50px rgba(236, 72, 153, 0.16), 0 0 24px rgba(250, 204, 21, 0.12); } 50% { box-shadow: 0 22px 60px rgba(236, 72, 153, 0.28), 0 0 36px rgba(250, 204, 21, 0.22); } }
+        .birthday-card {
+            border: 1px solid rgba(244, 114, 182, 0.55);
+            border-left: 5px solid #f472b6;
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0.18) 0%, rgba(168, 85, 247, 0.16) 48%, rgba(250, 204, 21, 0.14) 100%);
+            animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards, bdayGlow 3.2s ease-in-out infinite;
+        }
+        .birthday-card::after {
+            content: '🎉 🎂 ✨ 🎁';
+            position: absolute; top: 18px; right: 22px; font-size: 16px; letter-spacing: 4px; opacity: 0.85; pointer-events: none;
+        }
+        .birthday-card .news-tag { color: #fde047; background: linear-gradient(90deg, rgba(236, 72, 153, 0.32), rgba(250, 204, 21, 0.22)); border-color: rgba(250, 204, 21, 0.55); }
+        .birthday-card .sub-title { color: #f9a8d4; border-bottom-color: rgba(244, 114, 182, 0.35); }
+        .birthday-card .item { border-left-color: rgba(250, 204, 21, 0.55); }
+
+        .news-ops { border-left-color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: linear-gradient(145deg, rgba(16, 185, 129, 0.11), rgba(6, 16, 14, 0.78)); }
+        .news-ops .news-tag { color: #6ee7b7; background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); }
+        .news-ops .sub-title { color: #34d399; border-bottom-color: rgba(16, 185, 129, 0.3); }
+        .news-ops .footer-sig { color: #34d399; }
+
+        .news-report { border-left-color: #a855f7; border-color: rgba(168, 85, 247, 0.32); background: linear-gradient(145deg, rgba(168, 85, 247, 0.12), rgba(14, 10, 24, 0.8)); }
+        .news-report .news-tag { color: #d8b4fe; background: rgba(168, 85, 247, 0.18); border-color: rgba(168, 85, 247, 0.45); }
+        .news-report .sub-title { color: #c084fc; border-bottom-color: rgba(168, 85, 247, 0.32); }
+        .news-report .footer-sig { color: #c084fc; }
+
+        .news-tech { border-left-color: #38bdf8; border-color: rgba(56, 189, 248, 0.32); background: linear-gradient(145deg, rgba(56, 189, 248, 0.11), rgba(6, 12, 24, 0.8)); }
+        .news-tech .news-tag { color: #7dd3fc; background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); }
+        .news-tech .sub-title { color: #38bdf8; border-bottom-color: rgba(56, 189, 248, 0.32); }
+
         .sub-title { color: var(--accent); font-weight: 800; margin-bottom: 15px; display: block; font-size: 1rem; border-bottom: 1px solid rgba(0,229,255,0.2); padding-bottom: 5px; }
-        .item { margin-bottom: 12px; padding-left: 15px; color: #ddd; font-size: 0.9rem; border-left: 2px solid rgba(255,255,255,0.1); }
+        .item { margin-bottom: 12px; padding-left: 15px; color: #ddd; font-size: 0.9rem; border-left: 2px solid rgba(255,255,255,0.12); }
 
         .schedule-box { background: rgba(0,229,255,0.05); border: 1px solid rgba(0,229,255,0.2); border-radius: 15px; padding: 20px; display: flex; gap: 20px; justify-content: center; margin-top: 15px; }
         .schedule-item { background: rgba(0,0,0,0.4); border-radius: 10px; padding: 15px; border-left: 4px solid var(--accent); min-width: 180px; text-align: center; }
@@ -62,7 +144,7 @@
         .red { background: rgba(248, 81, 73, 0.1); border: 1px solid #f85149; color: #ffb3b0; }
 
         .footer-sig { margin-top: 30px; font-weight: 800; color: var(--accent); text-align: right; font-style: italic; }
-        #globe-container { width: 100%; height: 300px; pointer-events: none; }
+        #globe-container { width: 100%; max-width: 380px; height: 340px; margin: 12px auto 0; }
 
         @media (max-width: 768px) {
             .nav-desktop { display: none; }
@@ -74,39 +156,41 @@
 </head>
 <body onload="renderCharts()">
 
-    <!-- MENÚ MÓVIL (CIAN) -->
+    <!-- MENÚ MÓVIL -->
     <div id="mobile-menu">
-        <button onclick="toggleMenu()" class="absolute top-10 right-10 text-cyan-400 text-4xl"><i class="fa-solid fa-xmark"></i></button>
-        <a href="index.html" class="text-xl font-black uppercase tracking-[4px] text-white">Inicio</a>
-        <a href="rutas.html" class="text-xl font-black uppercase tracking-[4px] text-white">Rutas</a>
-        <a href="ticket.html" class="text-xl font-black uppercase tracking-[4px] text-white">Ticket</a>
-        <a href="registro.html" class="text-xl font-black uppercase tracking-[4px] text-white">Registro</a>
-        <a href="noticias.html" class="text-xl font-black uppercase tracking-[4px] text-cyan-400 underline decoration-cyan-400">Noticias</a>
-        <a href="contacto.html" class="text-xl font-black uppercase tracking-[4px] text-white">Contacto</a>
+        <button onclick="toggleMenu()" class="absolute top-8 right-8 text-cyan-400 text-4xl" aria-label="Cerrar menú"><i class="fa-solid fa-xmark"></i></button>
+        <a href="index.html">Inicio</a>
+        <a href="rutas.html">Rutas</a>
+        <a href="ticket.html">Ticket</a>
+        <a href="lista.html">Lista</a>
+        <a href="registro.html">Registro</a>
+        <a href="noticias.html" class="m-active">Noticias</a>
+        <a href="contacto.html">Contacto</a>
     </div>
 
     <div class="main-wrapper">
-        <!-- HEADER (CIAN) -->
-        <header class="flex justify-between items-center relative z-20 animate-fade-up">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-cyan-400 rounded flex items-center justify-center shadow-lg"><i class="fa-solid fa-bus text-black text-lg"></i></div>
-                <div class="flex flex-col text-left leading-none uppercase">
-                    <span class="text-[10px] font-black tracking-widest leading-none">UNAC</span>
-                    <span class="text-[9px] text-cyan-400 font-bold">Movilidad</span>
+        <!-- HEADER UNIFICADO -->
+        <header class="site-header animate-fade-up">
+            <a href="index.html" class="brand-link">
+                <div class="brand-mark"><i class="fa-solid fa-bus"></i></div>
+                <div class="brand-text">
+                    <span class="b-top">UNAC</span>
+                    <span class="b-sub">Movilidad</span>
                 </div>
-            </div>
-            <nav class="hidden md:flex gap-8 nav-desktop">
+            </a>
+            <nav class="hidden md:flex items-center gap-7 nav-desktop">
                 <a href="index.html" class="nav-link">Inicio</a>
                 <a href="rutas.html" class="nav-link">Rutas</a>
                 <a href="ticket.html" class="nav-link">Ticket</a>
+                <a href="lista.html" class="nav-link">Lista</a>
                 <a href="registro.html" class="nav-link">Registro</a>
                 <a href="noticias.html" class="nav-link active-link">Noticias</a>
                 <a href="contacto.html" class="nav-link">Contacto</a>
             </nav>
-            <button onclick="toggleMenu()" class="md:hidden bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 px-4 py-2 rounded-lg font-black text-xs">MENU <i class="fa-solid fa-bars-staggered"></i></button>
+            <button onclick="toggleMenu()" class="menu-btn-mobile" aria-label="Abrir menú">MENU <i class="fa-solid fa-bars-staggered"></i></button>
         </header>
 
-        <main class="max-w-4xl mx-auto px-4 py-12">
+        <main class="max-w-4xl mx-auto px-4 py-12 relative z-10 w-full flex-grow">
             
             <div class="text-center mb-16 animate-fade-up">
                 <span class="text-cyan-400 text-[10px] font-black uppercase tracking-[5px] mb-2 block">Mantente informado</span>
@@ -116,9 +200,11 @@
                 </p>
             </div>
 
+            <div id="dynamic-noticias" aria-live="polite"></div>
+
             <!-- NUEVA NOTICIA DE SUMA URGENCIA -->
-            <div class="news-card glass animate-fade-up" style="border-left: 4px solid #ff4500;">
-                <span class="news-tag" style="color: #ff4500;">📢 SUMA URGENCIA - INNOVACIÓN 🚀</span>
+            <div class="news-card news-urgent glass animate-fade-up">
+                <span class="news-tag">📢 SUMA URGENCIA - INNOVACIÓN 🚀</span>
                 <h2 class="news-title">¡LA INNOVACIÓN LLEGÓ A NUESTRO SERVICIO! 🌐</h2>
                 <p class="text-sm md:text-base leading-relaxed mb-6">Presentamos nuestra nueva plataforma web modernizada 🌐, diseñada para gestionar todo en tiempo real y brindarte un servicio más eficiente y seguro.<br><br>Para que nadie se quede fuera y podamos seguir mejorando, lee atentamente las siguientes instrucciones:</p>
 
@@ -141,7 +227,7 @@
             </div>
 
             <!-- NOTICIA 1 -->
-            <div class="news-card glass animate-fade-up">
+            <div class="news-card news-official glass animate-fade-up">
                 <span class="news-tag">COMUNICADO OFICIAL</span>
                 <h2 class="news-title">📢 COMUNICADO OFICIAL: MOVILIDAD VENTANILLA 📢</h2>
                 <p class="mb-6">Estimados compañeros, les informo la programación oficial y única vigente para la semana del 27 de abril al 1 de mayo. 📅<br><br>Esta información se les comunica de manera directa para asegurar que todos cuenten con los horarios confirmados para sus traslados:</p>
@@ -172,42 +258,42 @@
             <!-- NOTICIA 2: CUMPLEAÑOS -->
             <div class="news-card glass birthday-card animate-fade-up">
                 <span class="news-tag">🎁 BENEFICIO EXCLUSIVO</span>
-                <h2 class="news-title text-cyan-400">¡FELIZ CUMPLEAÑOS! 🎂🎉✨</h2>
-                <p class="text-lg font-bold mb-6 italic">¡En tu mes especial, el Delegado te tiene un súper regalo! 🎁 No olvides que por tu día tienes un ASIENTO GARANTIZADO en la movilidad. 🚌💺🔝</p>
+                <h2 class="news-title" style="background:linear-gradient(90deg,#f9a8d4,#fde047,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;">¡FELIZ CUMPLEAÑOS! 🎂🎉✨</h2>
+                <p class="text-lg font-bold mb-6 italic text-pink-100">¡En tu mes especial, el Delegado te tiene un súper regalo! 🎁 No olvides que por tu día tienes un <span class="text-amber-300">ASIENTO GARANTIZADO</span> en la movilidad. 🚌💺🔝</p>
                 <span class="sub-title">⚠️ Ten en cuenta las siguientes condiciones:</span>
                 <div class="item"><b>🆔 Requisito:</b> Presentar tu DNI para validar tu fecha de nacimiento.</div>
                 <div class="item"><b>⏰ Horarios permitidos:</b> Solo aplica para las rutas de las 6:00 PM y 10:15 PM.</div>
                 <div class="item"><b>🗓️ Vigencia:</b> Tienes una semana para reclamarlo a partir de tu fecha de cumple.</div>
                 <div class="item"><b>☝️ Nota:</b> Solo es válido una única vez en cualquier día de tu semana de cumple.</div>
-                <p class="text-center font-black text-cyan-400 mt-6 uppercase tracking-widest">¡No dejes pasar tu premio y viaja cómodo! 🥳🎈</p>
+                <p class="text-center font-black text-amber-300 mt-6 uppercase tracking-widest">¡No dejes pasar tu premio y viaja cómodo! 🥳🎈</p>
             </div>
 
-            <!-- NOTICIA 3: OPERACIONES (ACTUALIZADO 2026-B) -->
-            <div class="news-card glass animate-fade-up">
-                <span class="news-tag">COMUNICADO OFICIAL</span>
+            <!-- NOTICIA 3: OPERACIONES (ACTUALIZADO 2027-A) -->
+            <div class="news-card news-ops glass animate-fade-up">
+                <span class="news-tag">🟢 OPERACIONES EN RUTA</span>
                 <h2 class="news-title">📢 Actualización de Operaciones - Ruta Ventanilla 🚍</h2>
-                <p class="mb-4">Estimados estudiantes, se les informa sobre la situación actual de los horarios para el ciclo 2026-B:</p>
-                <span class="sub-title">✅ RUTAS EN OPERACIÓN (Desde hoy, 30 de marzo)</span>
+                <p class="mb-4">Estimados estudiantes, se les informa sobre la situación actual de los horarios para el ciclo 2027-A:</p>
+                <span class="sub-title">✅ RUTAS EN OPERACIÓN</span>
                 <div class="item"><b>05:15 AM</b> – Salida desde paradero inicial hacia el Campus 🏫</div>
                 <div class="item"><b>06:00 PM</b> – Salida desde Campus Bellavista (Sede UNAC) 🚍</div>
                 <div class="mt-6">
                     <span class="sub-title">💻 Organización y Registro</span>
-                    <p class="text-sm">Para estos nuevos horarios, toda la información sobre la logística y organización de asientos se comunicará detalladamente a través de nuestra página oficial/plataforma. Les recomendamos mantenerse al tanto de las publicaciones en la plataforma para asegurar su registro y conocer los protocolos de abordaje. 📋✨</p>
+                    <p class="text-sm">Para estos horarios, toda la información sobre la logística y organización de asientos se comunicará detalladamente a través de nuestra página oficial/plataforma. Les recomendamos mantenerse al tanto de las publicaciones en la plataforma para asegurar su registro y conocer los protocolos de abordaje. 📋✨</p>
                 </div>
                 <p class="footer-sig">Atentamente, Delegatura de Ruta Ventanilla</p>
             </div>
 
-            <!-- NOTICIA 4: REPORTE DE GESTIÓN (ACTUALIZADO 2026-B) -->
-            <div class="news-card glass animate-fade-up">
-                <span class="news-tag">REPORTE DE GESTIÓN</span>
-                <h2 class="news-title">📢 REPORTE DE GESTIÓN: RESULTADOS RUMBO AL CICLO 2026-B 🚌💨</h2>
-                <p class="mb-6">¡Hola, comunidad de la Ruta Ventanilla! 👋😊 Tal como lo prometimos, la transparencia es la base de nuestra organización. Tras el cierre del formulario de Actualización Obligatoria de Datos, compartimos con ustedes los resultados que respaldan nuestras próximas gestiones ante las autoridades para este inicio de clases el 1 de abril. 🎓📚</p>
+            <!-- NOTICIA 4: REPORTE DE GESTIÓN (ACTUALIZADO 2027-A) -->
+            <div class="news-card news-report glass animate-fade-up">
+                <span class="news-tag">📊 REPORTE DE GESTIÓN</span>
+                <h2 class="news-title">📢 REPORTE DE GESTIÓN: RESULTADOS RUMBO AL CICLO 2027-A 🚌💨</h2>
+                <p class="mb-6">¡Hola, comunidad de la Ruta Ventanilla! 👋😊 Tal como lo prometimos, la transparencia es la base de nuestra organización. Tras el cierre del formulario de Actualización Obligatoria de Datos, compartimos con ustedes los resultados que respaldan nuestras próximas gestiones ante las autoridades para este inicio de clases. 🎓📚</p>
                 
                 <span class="sub-title">📊 Lo que dicen nuestros datos:</span>
                 <div class="dashboard-grid">
-                    <!-- GRÁFICOS ACTUALIZADOS AL COLOR CIAN Y A 2026-B -->
+                    <!-- GRÁFICOS ACTUALIZADOS AL COLOR CIAN Y A 2027-A -->
                     <div class="chart-card"><h3>FACULTAD (OBLIGATORIO)</h3><canvas id="chartFacultad"></canvas></div>
-                    <div class="chart-card"><h3>CICLO DE ESTUDIOS 2026-B</h3><canvas id="chartCiclo"></canvas></div>
+                    <div class="chart-card"><h3>CICLO DE ESTUDIOS 2027-A</h3><canvas id="chartCiclo"></canvas></div>
                     <div class="chart-card"><h3>HORARIOS QUE TOMABAN LA MOVILIDAD</h3><canvas id="chartHorarios"></canvas></div>
                     <div class="chart-card"><h3>RATIFICACIÓN Y VOTO DE CONFIANZA</h3><canvas id="chartVoto"></canvas></div>
                 </div>
@@ -216,14 +302,14 @@
                 <div class="item"><b>Demanda de Horarios:</b> Hemos identificado que el turno Tarde-Noche (6:00 PM) y el de la Mañana (5:15 AM) son los más críticos. Usaremos estos números para exigir que las unidades cubran la capacidad necesaria. 🚍</div>
                 <div class="item"><b>Participación Total:</b> Estudiantes de todas las facultades, liderados por FCE, FCC y FCA, ya están registrados. 🏛️👥</div>
                 
-                <p class="mt-6 p-4 bg-red-500/10 border border-red-500/20 text-xs italic">⚠️ <b>RECORDATORIO FINAL:</b> El padrón oficial ha sido actualizado. Como se avisó, este registro es VITAL para garantizar tu cupo y seguridad en la ruta. El verano se acaba, pero nuestro compromiso por una movilidad segura y organizada para este 2026-B está más fuerte que nunca. ☀️🛡️</p>
+                <p class="mt-6 p-4 bg-red-500/10 border border-red-500/20 text-xs italic rounded-xl">⚠️ <b>RECORDATORIO FINAL:</b> El padrón oficial ha sido actualizado. Como se avisó, este registro es VITAL para garantizar tu cupo y seguridad en la ruta. Nuestro compromiso por una movilidad segura y organizada para este 2027-A está más fuerte que nunca. 🛡️</p>
                 <p class="footer-sig">Atentamente, Delegado Sebastian – Movilidad Ventanilla 🫡🚌</p>
-                <p class="text-center font-bold mt-4 italic text-cyan-400">¡Gracias por ser parte del cambio! Nos vemos en la ruta este 1 de abril. 🛣️🙌</p>
+                <p class="text-center font-bold mt-4 italic text-violet-300">¡Gracias por ser parte del cambio! Nos vemos en la ruta. 🛣️🙌</p>
             </div>
 
             <!-- NOTICIA 5: INNOVACIÓN -->
-            <div class="news-card glass animate-fade-up">
-                <span class="news-tag">INNOVACIÓN</span>
+            <div class="news-card news-tech glass animate-fade-up">
+                <span class="news-tag">🚀 INNOVACIÓN</span>
                 <h2 class="news-title">🚀 ¡INNOVACIÓN TECNOLÓGICA Y ORDEN EN LA RUTA! 🚌📲</h2>
                 <p class="mb-6">¡Hola de nuevo, compañeros y compañeras! 👋😊 Seguimos modernizando nuestra gestión para que este 30 de abril todo sea más eficiente. Como su delegado 🫡, les presento la nueva logística digital diseñada para eliminar las colas:</p>
                 
@@ -249,9 +335,15 @@
             <div id="globe-container" class="animate-float"></div>
         </main>
 
-        <footer class="w-full py-12 flex flex-col items-center border-t border-white/5 bg-black/20 mt-10 relative z-20">
-            <span class="text-center text-[10px] font-bold tracking-[8px] text-cyan-400 mb-2 uppercase">SISTEMA CREADO POR SEBASTIAN</span>
-            <span class="text-center text-[9px] text-gray-500 tracking-[1px] uppercase italic">© 2026-B UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
+        <!-- CRÉDITO UNIFICADO -->
+        <footer class="credit">
+            <div class="road"><div class="bus-run"><i class="fa-solid fa-bus"></i></div></div>
+            <div class="credit-inner">
+                <span class="made">Hecho con <i class="fa-solid fa-heart beat"></i> para la comunidad UNAC</span>
+                <span class="by">Sistema creado por <b class="shine">SEBASTIAN</b></span>
+                <span class="glow-line"></span>
+                <span class="copy">© 2027-A UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
+            </div>
         </footer>
     </div>
 
@@ -313,23 +405,87 @@
             });
         }
 
-        let scene, camera, renderer, globe;
         function initThree() {
-            const container = document.getElementById('globe-container');
-            scene = new THREE.Scene();
-            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-            camera.position.z = 100;
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setSize(container.clientWidth, container.clientHeight);
-            container.appendChild(renderer.domElement);
-            /* COLOR DEL GLOBO A CIAN (#00E5FF) */
-            globe = new THREE.Mesh(new THREE.IcosahedronGeometry(30, 4), new THREE.MeshBasicMaterial({ color: 0x00E5FF, wireframe: true, transparent: true, opacity: 0.15 }));
-            scene.add(globe);
-            animate();
+            if (typeof window.initUNACGlobe === 'function') window.initUNACGlobe('globe-container', { draggable: true });
         }
-        function animate() { requestAnimationFrame(animate); globe.rotation.y += 0.002; renderer.render(scene, camera); }
-        
-        window.onload = () => { initThree(); renderCharts(); };
+
+        function escHtmlNews(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+        function urlSeguraNews(u) {
+            const s = String(u || '').trim();
+            return /^https:\/\/[^\s]+$/i.test(s) ? s : '';
+        }
+        const CAT_CLASS = {
+            urgente: 'news-urgent',
+            oficial: 'news-official',
+            cumpleanos: 'birthday-card',
+            operaciones: 'news-ops',
+            reporte: 'news-report',
+            innovacion: 'news-tech'
+        };
+        function renderNoticiasEnVivo(docs) {
+            const cont = document.getElementById('dynamic-noticias');
+            if (!cont) return;
+            const activas = (docs || []).filter(d => d && d.activa !== false);
+            activas.sort((a, b) => {
+                if ((a.destacada === true) !== (b.destacada === true)) return a.destacada ? -1 : 1;
+                const ta = a.ts && typeof a.ts.toMillis === 'function' ? a.ts.toMillis() : 0;
+                const tb = b.ts && typeof b.ts.toMillis === 'function' ? b.ts.toMillis() : 0;
+                return tb - ta;
+            });
+            if (!activas.length) { cont.innerHTML = ''; return; }
+            cont.innerHTML = activas.map(n => {
+                const cls = CAT_CLASS[n.categoria] || 'news-official';
+                const esCumple = n.categoria === 'cumpleanos';
+                const titleStyle = esCumple ? ' style="background:linear-gradient(90deg,#f9a8d4,#fde047,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;"' : '';
+                const items = Array.isArray(n.items) ? n.items.filter(Boolean).slice(0, 12) : [];
+                const itemsHtml = items.length
+                    ? `<div class="mt-4">${items.map(it => `<div class="item">${escHtmlNews(it)}</div>`).join('')}</div>`
+                    : '';
+                const safeLink = urlSeguraNews(n.enlace);
+                const linkHtml = safeLink
+                    ? `<div class="mt-5"><a href="${escHtmlNews(safeLink)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-cyan-400/15 border border-cyan-400/40 text-cyan-300 hover:bg-cyan-400 hover:text-black transition"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ver enlace oficial</a></div>`
+                    : '';
+                const fecha = n.fechaTexto ? escHtmlNews(n.fechaTexto) : (n.ts && typeof n.ts.toDate === 'function' ? n.ts.toDate().toLocaleDateString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase() : '');
+                const badgeDest = n.destacada ? `<span class="ml-2 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-white/15 border border-white/25 text-white">Fijada</span>` : '';
+                const firmaHtml = n.firma ? `<p class="footer-sig">${escHtmlNews(n.firma).replace(/\n/g, '<br>')}</p>` : '';
+                const bodyHtml = escHtmlNews(n.cuerpo).replace(/\n/g, '<br>');
+                return `<article class="news-card ${cls} glass animate-fade-up">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div><span class="news-tag" style="margin-bottom:0">${escHtmlNews(n.etiqueta || 'COMUNICADO')}</span>${badgeDest}</div>
+                        ${fecha ? `<span class="font-mono text-[10px] text-white/60 tracking-widest">${fecha}</span>` : ''}
+                    </div>
+                    <h2 class="news-title"${titleStyle}>${escHtmlNews(n.titulo)}</h2>
+                    <p class="text-sm md:text-base leading-relaxed text-gray-100/95 mb-4">${bodyHtml}</p>
+                    ${itemsHtml}
+                    ${linkHtml}
+                    ${firmaHtml}
+                </article>`;
+            }).join('');
+        }
+        function iniciarNoticiasFirestore() {
+            if (typeof firebase === 'undefined' || !firebase.firestore) return;
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp({
+                        apiKey: "AIzaSyBvxOBfhMYeoS-luNnoO6iHnzg6rLIEWyc",
+                        authDomain: "unac-movilidad-2026b.firebaseapp.com",
+                        projectId: "unac-movilidad-2026b",
+                        storageBucket: "unac-movilidad-2026b.firebasestorage.app",
+                        messagingSenderId: "183446638608",
+                        appId: "1:183446638608:web:97df62e6b5c9cff1b3fa95"
+                    });
+                }
+                const db = firebase.firestore();
+                db.collection('noticias').orderBy('ts', 'desc').limit(20).onSnapshot(
+                    snap => renderNoticiasEnVivo(snap.docs.map(d => Object.assign({ id: d.id }, d.data()))),
+                    () => {}
+                );
+            } catch (_) {}
+        }
+
+        window.addEventListener('load', function () { initThree(); iniciarNoticiasFirestore(); });
     </script>
 </body>
 </html>
