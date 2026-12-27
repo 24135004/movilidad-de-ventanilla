@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UNAC | Terminal Oficial de Movilidad 2026-B</title>
+    <title>UNAC | Terminal Oficial de Movilidad 2027-A</title>
 
     <!-- LIBRERÍAS EXTERNAS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="/globe3d.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Share+Tech+Mono&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
     <!-- FIREBASE COMPAT -->
@@ -20,17 +21,36 @@
     <style>
         /* COLOR CIAN ORIGINAL */
         :root { --accent: #00E5FF; --dark: #050505; --fire: #ff4500; --white-clean: #f8f9fa; }
-        body, html { margin: 0; padding: 0; min-height: 100vh; background-color: var(--dark); font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden; user-select: none; }
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fade-up { animation: fadeInUp 0.8s ease-out forwards; }
+        *, *::before, *::after { box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; min-height: 100vh; background-color: var(--dark); font-family: 'Inter', sans-serif; color: #ffffff; overflow-x: hidden; user-select: none; -webkit-font-smoothing: antialiased; }
+        h1, h2, h3, h4, .font-display { font-family: 'Montserrat', sans-serif; }
+        .font-mono { font-family: 'Share Tech Mono', monospace; font-variant-numeric: tabular-nums; }
+        a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes caretBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+        @keyframes dniShake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+        .animate-fade-up { animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .animate-float { animation: float 5s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-        /* HUD DE CARGA AVANZADO */
-        #scanning-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; backdrop-filter: blur(25px); }
-        .hud-box { width: 320px; height: 320px; border: 2px solid rgba(0, 229, 255, 0.2); position: relative; border-radius: 40px; background: rgba(255,255,255,0.02); overflow: hidden; }
-        .hud-line { position: absolute; width: 100%; height: 4px; background: var(--accent); top: 0; animation: scanLine 2.5s linear infinite; box-shadow: 0 0 30px var(--accent); }
-        @keyframes scanLine { 0% { top: 0; } 100% { top: 100%; } }
+        /* OVERLAY DE CARGA LIMPIO (NEGRO / BLANCO / AZUL) */
+        #scanning-overlay { position: fixed; inset: 0; background: rgba(5,8,14,0.92); z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 24px; }
+        .clean-loader-card { width: 100%; max-width: 320px; background: #0b1220; border: 1px solid rgba(56,189,248,0.42); border-radius: 24px; padding: 34px 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.85), 0 0 32px rgba(0,229,255,0.12); }
+        .clean-spinner { width: 46px; height: 46px; border-radius: 999px; border: 3px solid rgba(255,255,255,0.12); border-top-color: #00E5FF; margin: 0 auto 20px; animation: spinClean 0.85s linear infinite; }
+        @keyframes spinClean { to { transform: rotate(360deg); } }
 
-        /* FONDO ORIGINAL */
+        /* NOTIFICACIONES SWEETALERT NEGRO / BLANCO / AZUL */
+        .swal2-popup.unac-swal { background: #0a101d !important; color: #f8fafc !important; border: 1px solid rgba(0,229,255,0.42) !important; border-radius: 22px !important; box-shadow: 0 28px 70px rgba(0,0,0,0.9), 0 0 30px rgba(0,229,255,0.12) !important; }
+        .swal2-popup.unac-swal .swal2-title { color: #ffffff !important; font-family: 'Montserrat', sans-serif !important; font-weight: 800 !important; letter-spacing: 0.5px !important; }
+        .swal2-popup.unac-swal .swal2-confirm { background: #00E5FF !important; color: #050b14 !important; font-family: 'Montserrat', sans-serif !important; font-weight: 800 !important; border-radius: 12px !important; padding: 11px 22px !important; box-shadow: 0 6px 20px rgba(0,229,255,0.22) !important; }
+        .swal2-popup.unac-swal .swal2-confirm:hover { background: #38bdf8 !important; }
+        .swal2-popup.unac-swal .swal2-cancel { background: #162032 !important; color: #f1f5f9 !important; border: 1px solid rgba(148,163,184,0.25) !important; font-family: 'Montserrat', sans-serif !important; font-weight: 700 !important; border-radius: 12px !important; padding: 11px 20px !important; }
+        .swal2-popup.unac-swal .swal2-icon.swal2-warning { border-color: #38bdf8 !important; color: #38bdf8 !important; }
+        .swal2-popup.unac-swal .swal2-icon.swal2-error { border-color: #f87171 !important; color: #f87171 !important; }
+        .swal2-popup.unac-swal .swal2-icon.swal2-error [class^='swal2-x-mark-line'] { background-color: #f87171 !important; }
+
+        /* FONDO UNIFICADO */
         .main-wrapper {
             position: relative; z-index: 10; min-height: 100vh; width: 100%; display: flex; flex-direction: column;
             background:
@@ -40,66 +60,306 @@
             background-position: center;
             background-attachment: fixed;
         }
-        /* Cuadrícula cian sutil sobre la imagen */
+        /* Cuadrícula cian unificada */
         .main-wrapper::before {
-            content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+            content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
             background-image:
-                linear-gradient(rgba(0,229,255,.035) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0,229,255,.035) 1px, transparent 1px);
+                linear-gradient(rgba(0,229,255,.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,229,255,.04) 1px, transparent 1px);
             background-size: 54px 54px;
-            -webkit-mask-image: radial-gradient(circle at 70% 25%, #000 0%, transparent 70%);
-            mask-image: radial-gradient(circle at 70% 25%, #000 0%, transparent 70%);
+            -webkit-mask-image: radial-gradient(circle at 70% 30%, #000 0%, transparent 72%);
+            mask-image: radial-gradient(circle at 70% 30%, #000 0%, transparent 72%);
         }
 
-        header { width: 100%; max-width: 1200px; padding: 30px 20px; z-index: 1000; margin: 0 auto; }
-        .nav-link { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: rgba(255, 255, 255, 0.6); text-transform: uppercase; position: relative; transition: 0.3s; }
+        /* NAVEGACIÓN UNIFICADA */
+        header.site-header { position: relative; z-index: 100; width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px 20px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+        .brand-link { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; white-space: nowrap; flex-shrink: 0; }
+        .brand-mark { width: 36px; height: 36px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #000; font-size: 1.05rem; box-shadow: 0 0 18px rgba(0, 229, 255, .25); }
+        .brand-text { display: flex; flex-direction: column; text-align: left; line-height: 1.05; }
+        .brand-text .b-top { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #fff; }
+        .brand-text .b-sub { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); }
+        .nav-link { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1.8px; color: rgba(255, 255, 255, 0.65); text-transform: uppercase; position: relative; transition: color 0.2s ease; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
         .nav-link:hover, .active-link { color: var(--accent); }
-        .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -6px; left: 0; background: var(--accent); transition: width 0.3s; }
+        .nav-link::after { content: ''; position: absolute; width: 0; height: 2px; bottom: -6px; left: 0; background: var(--accent); transition: width 0.25s ease; }
         .nav-link:hover::after, .active-link::after { width: 100%; }
+        .menu-btn-mobile { display: inline-flex; align-items: center; gap: 8px; background: rgba(0, 229, 255, .1); border: 1px solid rgba(0, 229, 255, .25); color: var(--accent); padding: 9px 14px; border-radius: 10px; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; transition: .2s; }
+        .menu-btn-mobile:hover { background: var(--accent); color: #000; }
+        @media (min-width: 768px) { .menu-btn-mobile { display: none; } }
 
-        #mobile-menu { position: fixed; inset: 0; background: rgba(5,5,5,0.98); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 35px; }
+        #mobile-menu { position: fixed; inset: 0; background: rgba(5,5,5,0.98); backdrop-filter: blur(20px); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
         #mobile-menu.active { display: flex; }
+        #mobile-menu a { font-family: 'Montserrat', sans-serif; font-size: 1.2rem; font-weight: 900; text-transform: uppercase; letter-spacing: 4px; color: #fff; text-decoration: none; transition: .2s; }
+        #mobile-menu a:hover, #mobile-menu a.m-active { color: var(--accent); }
+        #mobile-menu a.m-active { text-decoration: underline; text-underline-offset: 8px; text-decoration-color: var(--accent); }
 
-        /* ENTRADA PROFESIONAL SOLO PARA PASO 1 (DNI) */
+        /* INICIO DE SESIÓN DNI — DISEÑO LIMPIO Y AMIGABLE (NEGRO / BLANCO / AZUL) */
+        .step1-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 780px; margin: 0 auto 28px; }
+        .step1-tile {
+            background: rgba(9, 17, 30, 0.78);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            border-radius: 16px;
+            padding: 13px 12px;
+            text-align: left;
+            backdrop-filter: blur(12px);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .step1-tile:hover { transform: translateY(-2px); border-color: rgba(0, 229, 255, 0.55); }
+        .step1-tile i { color: #00E5FF; font-size: 14px; margin-bottom: 6px; display: block; }
+        .step1-tile b { display: block; font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 0.6px; }
+        .step1-tile span { display: block; font-size: 10.5px; color: #94a3b8; margin-top: 2px; line-height: 1.35; }
+        @media (max-width: 760px) { .step1-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+        .login-clean-card {
+            background: linear-gradient(155deg, rgba(10, 18, 34, 0.94), rgba(6, 10, 20, 0.96));
+            border: 1px solid rgba(56, 189, 248, 0.30);
+            border-radius: 26px;
+            box-shadow: 0 26px 70px rgba(0, 0, 0, 0.78), 0 0 38px rgba(0, 229, 255, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            position: relative;
+            overflow: hidden;
+        }
+        .login-clean-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, #0284c7, #00E5FF, #ffffff, #38bdf8, #0284c7);
+        }
+        .dni-clean-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .dni-clean-wrap.shake { animation: dniShake 0.42s ease; }
+        .dni-clean-input {
+            width: 100%;
+            height: 62px;
+            padding: 0 46px 0 48px;
+            border-radius: 16px;
+            background: rgba(3, 8, 18, 0.9);
+            border: 1.5px solid rgba(148, 163, 184, 0.28);
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 5px;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .dni-clean-input::placeholder {
+            color: rgba(148, 163, 184, 0.45);
+            font-size: 16px;
+            font-weight: 400;
+            letter-spacing: 1px;
+        }
+        .dni-clean-input:focus {
+            border-color: #00E5FF;
+            background: #061326;
+            box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.16), 0 0 22px rgba(0, 229, 255, 0.18);
+        }
+        .dni-clean-input.input-error {
+            border-color: #38bdf8 !important;
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.24) !important;
+        }
+        .dni-clean-ico {
+            position: absolute; left: 17px; color: rgba(148, 163, 184, 0.65); font-size: 17px; pointer-events: none; transition: color 0.2s;
+        }
+        .dni-clean-wrap:focus-within .dni-clean-ico { color: #00E5FF; }
+        .dni-clear-btn {
+            position: absolute; right: 12px; width: 30px; height: 30px; border-radius: 999px;
+            background: rgba(255,255,255,0.08); color: #cbd5e1; border: none;
+            display: none; align-items: center; justify-content: center; cursor: pointer; transition: 0.18s;
+        }
+        .dni-clear-btn:hover { background: rgba(0,229,255,0.22); color: #fff; }
+        .dni-clear-btn.show { display: inline-flex; }
+        .dni-progress-track { width: 100%; height: 4px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+        .dni-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0284c7, #00E5FF); border-radius: 999px; transition: width 0.2s ease; }
+        .btn-verify-clean {
+            width: 100%; min-height: 54px; border-radius: 15px;
+            font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 13px;
+            letter-spacing: 1px; text-transform: uppercase;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.30);
+            color: #e2e8f0;
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .btn-verify-clean.ready, .btn-verify-clean:hover {
+            background: linear-gradient(135deg, #00E5FF, #38bdf8);
+            color: #04101f;
+            border-color: #00E5FF;
+            box-shadow: 0 10px 28px rgba(0, 229, 255, 0.28);
+            transform: translateY(-1px);
+        }
         .entry-card {
-            background: linear-gradient(160deg, rgba(12, 18, 30, 0.86), rgba(5, 8, 14, 0.94));
-            border: 1px solid rgba(0, 229, 255, 0.24);
-            border-radius: 28px;
-            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
+            background: rgba(10, 18, 32, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            border-radius: 26px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             position: relative;
             overflow: hidden;
         }
         .entry-card::before {
             content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            background: linear-gradient(90deg, transparent, #00E5FF, transparent);
         }
 
-        /* TARJETAS DETALLADAS Y BLOQUEOS */
-        .card-panorama { position: relative; overflow: hidden; border-radius: 35px; border: 1px solid rgba(255,255,255,0.1); height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; background-size: cover; background-position: center; transition: 0.4s; cursor: pointer; text-align: center; padding: 20px; }
-        .card-panorama::before { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,0.7); z-index: 1; pointer-events: none; transition: 0.4s; }
+        /* VALIDACIÓN EN LÍNEA DNI (NEGRO / BLANCO / AZUL) */
+        .dni-error-box {
+            display: flex; align-items: flex-start; gap: 10px;
+            padding: 12px 14px; border-radius: 14px;
+            background: #0b1526;
+            border: 1px solid rgba(56, 189, 248, 0.65);
+            border-left: 4px solid #00E5FF;
+            color: #f8fafc; font-size: 12px; line-height: 1.45;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+            animation: fadeInUp 0.25s ease forwards;
+        }
+        .dni-error-box.hidden { display: none; }
+        .dni-error-box i { color: #00E5FF; font-size: 15px; margin-top: 2px; flex-shrink: 0; }
+        .dni-error-box strong { color: #38bdf8; font-family: 'Montserrat', sans-serif; font-size: 10.5px; letter-spacing: 0.8px; text-transform: uppercase; display: block; margin-bottom: 2px; }
 
-        /* ESTADO BLOQUEADO DE LAS TARJETAS */
-        .card-panorama.locked { filter: grayscale(1) opacity(0.6); pointer-events: none; cursor: not-allowed; border-color: rgba(239, 68, 68, 0.3); }
-        .card-panorama.locked::before { background: rgba(0,0,0,0.85); }
-        .card-panorama.locked:hover { transform: none; }
+        /* PASO 2 — PERFIL Y CREDENCIAL ESTUDIANTIL REDISEÑADA */
+        .profile-hero-card {
+            position: relative; overflow: hidden;
+            background: linear-gradient(145deg, rgba(8, 22, 38, 0.90), rgba(5, 11, 22, 0.96));
+            border: 1px solid rgba(0, 229, 255, 0.28);
+            border-radius: 28px;
+            padding: 22px 24px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 36px rgba(0, 229, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+            backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+        }
+        .profile-hero-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, #00E5FF, #38bdf8, #818cf8, #2ee59d);
+        }
+        .profile-hero-card::after {
+            content: ''; position: absolute; -webkit-mask-image: radial-gradient(circle, #000, transparent 70%); mask-image: radial-gradient(circle, #000, transparent 70%);
+            top: -80px; right: -80px; width: 240px; height: 240px;
+            background: radial-gradient(circle, rgba(0, 229, 255, 0.14), transparent 70%);
+            pointer-events: none;
+        }
+        .profile-avatar-ring {
+            width: 82px; height: 82px; border-radius: 24px; padding: 3px; flex-shrink: 0;
+            background: linear-gradient(135deg, #00E5FF, #38bdf8, #2ee59d);
+            box-shadow: 0 10px 28px rgba(0, 229, 255, 0.28);
+        }
+        .profile-avatar-inner {
+            width: 100%; height: 100%; border-radius: 21px;
+            background: linear-gradient(160deg, #062133, #03101a);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--accent); font-size: 2rem; position: relative;
+        }
+        .status-online-card {
+            background: rgba(3, 9, 18, 0.78);
+            border: 1px solid rgba(46, 229, 157, 0.28);
+            border-radius: 18px;
+            padding: 14px 18px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .btn-change-dni {
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            padding: 8px 14px; border-radius: 11px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #cbd5e1; font-family: 'Montserrat', sans-serif;
+            font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .btn-change-dni:hover { border-color: var(--accent); color: var(--accent); background: rgba(0, 229, 255, 0.1); }
 
-        .shift-title { position: relative; z-index: 2; font-family: 'Montserrat'; font-weight: 900; font-style: italic; font-size: 35px; text-transform: uppercase; text-shadow: 0 4px 10px rgba(0,0,0,0.8); }
-        .time-badge { position: relative; z-index: 2; background: white; color: black; padding: 5px 20px; border-radius: 10px; font-weight: 900; font-size: 12px; margin: 15px 0 10px; box-shadow: 0 5px 15px rgba(255,255,255,0.2); transition: 0.3s; }
+        /* GUÍA DE ESTADOS */
+        .state-legend {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 20px;
+            padding: 11px 18px; border-radius: 16px;
+            background: rgba(7, 15, 28, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            backdrop-filter: blur(12px);
+            font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #cbd5e1;
+        }
+        .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+        .legend-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+
+        /* TARJETAS DETALLADAS Y BLOQUEOS REDISEÑADAS */
+        .card-panorama {
+            position: relative; overflow: hidden; border-radius: 28px;
+            border: 1px solid rgba(0, 229, 255, 0.30);
+            height: 292px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background-size: cover; background-position: center;
+            transition: transform 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease, filter 0.32s ease;
+            cursor: pointer; text-align: center; padding: 24px 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+        }
+        .card-panorama::before {
+            content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: 0.35s;
+            background: linear-gradient(175deg, rgba(6, 16, 30, 0.72) 0%, rgba(4, 9, 18, 0.86) 100%);
+        }
+        .card-panorama::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; z-index: 2; pointer-events: none;
+            background: linear-gradient(90deg, transparent, var(--shift-accent, #00E5FF), transparent);
+        }
+        .card-panorama:hover {
+            transform: translateY(-4px);
+            border-color: var(--shift-accent, #00E5FF);
+            box-shadow: 0 26px 60px rgba(0, 0, 0, 0.72), 0 0 28px var(--shift-glow, rgba(0, 229, 255, 0.22));
+        }
+        .card-panorama.shift-t1 { --shift-accent: #38bdf8; --shift-glow: rgba(56, 189, 248, 0.24); }
+        .card-panorama.shift-t2 { --shift-accent: #00E5FF; --shift-glow: rgba(0, 229, 255, 0.25); }
+        .card-panorama.shift-n  { --shift-accent: #a78bfa; --shift-glow: rgba(167, 139, 250, 0.25); }
+
+        /* ESTADO BLOQUEADO ELEGANTE (MANTIENE COLOR SUTIL EN VEZ DE GRIS PLANO) */
+        .card-panorama.locked {
+            filter: saturate(0.55) brightness(0.92);
+            pointer-events: none; cursor: not-allowed;
+            border-color: rgba(148, 163, 184, 0.28);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+        .card-panorama.locked::before {
+            background: linear-gradient(175deg, rgba(7, 15, 28, 0.78) 0%, rgba(5, 8, 18, 0.90) 100%);
+        }
+        .card-panorama.locked:hover { transform: none; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55); }
+
+        .shift-route-tag {
+            position: relative; z-index: 2;
+            display: inline-flex; align-items: center; gap: 6px;
+            font-family: 'Share Tech Mono', monospace; font-size: 9.5px; letter-spacing: 1.6px;
+            text-transform: uppercase; color: rgba(226, 232, 240, 0.85);
+            background: rgba(2, 6, 16, 0.65); border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+        }
+        .shift-route-tag i { color: var(--shift-accent, #00E5FF); }
+        .shift-title { position: relative; z-index: 2; font-family: 'Montserrat'; font-weight: 900; font-style: italic; font-size: 34px; text-transform: uppercase; text-shadow: 0 6px 18px rgba(0,0,0,0.85); }
+        .time-badge { position: relative; z-index: 2; background: linear-gradient(135deg, #f8fafc, #dbeafe); color: #0b1220; padding: 6px 20px; border-radius: 10px; font-weight: 900; font-size: 11.5px; letter-spacing: 1px; margin: 14px 0 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); transition: 0.3s; }
 
         /* ESTILOS DINÁMICOS PARA EL CRONÓMETRO Y SORTEO */
-        .time-badge.recepcionando { background: #facc15; color: #000; box-shadow: 0 0 20px rgba(250, 204, 21, 0.4); animation: pulse 1.5s infinite; }
-        .time-badge.sorteado { background: var(--accent); color: #000; box-shadow: 0 0 20px rgba(0, 229, 255, 0.4); }
+        .time-badge.recepcionando { background: #facc15; color: #000; box-shadow: 0 0 20px rgba(250, 204, 21, 0.45); animation: pulse 1.5s infinite; }
+        .time-badge.sorteado { background: var(--accent); color: #000; box-shadow: 0 0 20px rgba(0, 229, 255, 0.45); }
         @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
 
-        .delegate-msg { position: relative; z-index: 2; font-size: 9px; color: #aaa; text-transform: uppercase; font-weight: 700; max-width: 220px; margin-top: 10px; line-height: 1.4; }
+        .delegate-msg { position: relative; z-index: 2; font-size: 9.5px; color: #cbd5e1; text-transform: uppercase; font-weight: 700; max-width: 260px; margin-top: 8px; line-height: 1.45; letter-spacing: 0.8px; }
+
+        /* BARRA DE AYUDA RÁPIDA EN PASO 2 */
+        .step2-help-bar {
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 24px;
+        }
+        .step2-help-link {
+            display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px;
+            background: rgba(7, 15, 28, 0.80); border: 1px solid rgba(255, 255, 255, 0.10);
+            color: #e2e8f0; text-decoration: none; transition: all 0.22s ease; backdrop-filter: blur(12px);
+        }
+        .step2-help-link:hover { border-color: var(--accent); transform: translateY(-2px); background: rgba(0, 229, 255, 0.08); }
+        .step2-help-link .sh-ico { width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(0, 229, 255, 0.12); color: var(--accent); font-size: 14px; }
+        .step2-help-link b { display: block; font-family: 'Montserrat', sans-serif; font-size: 10.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #fff; }
+        .step2-help-link small { display: block; font-size: 10px; color: #94a3b8; margin-top: 1px; }
+        @media (max-width: 820px) { .step2-help-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 480px) { .step2-help-bar { grid-template-columns: 1fr; } }
 
         .input-tech { width: 100%; background: rgba(3,7,14,0.82); border: 1px solid rgba(0,229,255,0.32); padding: 18px 20px; border-radius: 16px; text-align: center; font-family: 'Share Tech Mono', monospace; font-size: 26px; font-weight: 900; color: #fff; outline: none; transition: 0.25s ease; letter-spacing: 5px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.6); }
         .input-tech::placeholder { color: rgba(148,163,184,0.55); font-size: 15px; letter-spacing: 3px; }
         .input-tech:focus { border-color: var(--accent); background: rgba(6,12,22,0.95); box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.14), 0 0 24px rgba(0, 229, 255, 0.22); }
 
-        #globe-box, #globe-box-2 { width: 100%; height: 320px; pointer-events: none; }
+        #globe-box, #globe-box-2 { width: 100%; height: 320px; pointer-events: auto; }
         .hidden-section { display: none !important; }
         @media (max-width: 768px) { .nav-desktop { display: none; } .input-tech { font-size: 1.35rem; letter-spacing: 4px; } .shift-title { font-size: 28px; } }
 
@@ -132,43 +392,40 @@
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 
-    <!-- HUD DE CARGA (CIAN) -->
+    <!-- OVERLAY DE CARGA LIMPIO -->
     <div id="scanning-overlay">
-        <div class="hud-box">
-            <div class="hud-line"></div>
-            <div class="absolute inset-0 flex flex-col items-center justify-center p-8">
-                <i class="fa-solid fa-satellite-dish text-6xl text-cyan-400/40 mb-6 animate-bounce"></i>
-                <p id="loader-msg" class="font-mono text-[11px] tracking-[3px] text-cyan-400 uppercase font-black">INICIANDO CONEXIÓN...</p>
-                <div class="mt-10 w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
-                    <div id="progress-bar" class="h-full bg-cyan-400 w-0 transition-all duration-500"></div>
-                </div>
+        <div class="clean-loader-card">
+            <div class="clean-spinner" aria-hidden="true"></div>
+            <p id="loader-msg" class="text-sm font-semibold text-white">Verificando tu DNI...</p>
+            <p class="text-xs text-neutral-400 mt-1.5">Un momento, por favor</p>
+            <div class="mt-5 w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-cyan-400 w-0 transition-all duration-300"></div>
             </div>
         </div>
-        <p class="text-[9px] text-gray-500 font-bold uppercase mt-6 tracking-[6px]">SISTEMA SEGURIDAD BIOMÉTRICA UNAC</p>
     </div>
 
-    <!-- MENÚ MÓVIL COMPLETO (CIAN) -->
+    <!-- MENÚ MÓVIL -->
     <div id="mobile-menu">
-        <button onclick="toggleMenu()" class="absolute top-10 right-10 text-cyan-400 text-4xl"><i class="fa-solid fa-xmark"></i></button>
-        <a href="index.html" class="text-xl font-black uppercase text-white">Inicio</a>
-        <a href="rutas.html" class="text-xl font-black uppercase text-white">Rutas</a>
-        <a href="ticket.html" class="text-xl font-black uppercase text-cyan-400 underline decoration-cyan-400">Ticket</a>
-        <a href="lista.html" class="text-xl font-black uppercase text-white">Lista</a>
-        <a href="registro.html" class="text-xl font-black uppercase text-white">Registro</a>
-        <a href="noticias.html" class="text-xl font-black uppercase text-white">Noticias</a>
-        <a href="contacto.html" class="text-xl font-black uppercase text-white">Contacto</a>
+        <button onclick="toggleMenu()" class="absolute top-8 right-8 text-cyan-400 text-4xl" aria-label="Cerrar menú"><i class="fa-solid fa-xmark"></i></button>
+        <a href="index.html">Inicio</a>
+        <a href="rutas.html">Rutas</a>
+        <a href="ticket.html" class="m-active">Ticket</a>
+        <a href="lista.html">Lista</a>
+        <a href="registro.html">Registro</a>
+        <a href="noticias.html">Noticias</a>
+        <a href="contacto.html">Contacto</a>
     </div>
 
     <div class="main-wrapper">
-        <header class="flex justify-between items-center relative z-20 animate-fade-up">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 bg-cyan-400 rounded flex items-center justify-center shadow-lg"><i class="fa-solid fa-bus text-black text-lg"></i></div>
-                <div class="flex flex-col text-left leading-none uppercase">
-                    <span class="text-[10px] font-black tracking-widest leading-none">UNAC</span>
-                    <span class="text-[9px] text-cyan-400 font-bold">Movilidad</span>
+        <header class="site-header animate-fade-up">
+            <a href="index.html" class="brand-link">
+                <div class="brand-mark"><i class="fa-solid fa-bus"></i></div>
+                <div class="brand-text">
+                    <span class="b-top">UNAC</span>
+                    <span class="b-sub">Movilidad</span>
                 </div>
-            </div>
-            <nav class="hidden md:flex gap-8 nav-desktop">
+            </a>
+            <nav class="hidden md:flex items-center gap-7 nav-desktop">
                 <a href="index.html" class="nav-link">Inicio</a>
                 <a href="rutas.html" class="nav-link">Rutas</a>
                 <a href="ticket.html" class="nav-link active-link">Ticket</a>
@@ -177,77 +434,149 @@
                 <a href="noticias.html" class="nav-link">Noticias</a>
                 <a href="contacto.html" class="nav-link">Contacto</a>
             </nav>
-            <button onclick="toggleMenu()" class="md:hidden bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 px-4 py-2 rounded-lg font-black text-xs">MENU <i class="fa-solid fa-bars-staggered"></i></button>
+            <button onclick="toggleMenu()" class="menu-btn-mobile" aria-label="Abrir menú">MENU <i class="fa-solid fa-bars-staggered"></i></button>
         </header>
 
-        <main class="max-w-6xl mx-auto px-6 py-8 w-full flex-grow z-20">
-            <!-- PASO 1 : ENTRADA ORIGINAL PARA INGRESO CON DNI -->
+        <main class="max-w-6xl mx-auto px-6 py-8 w-full flex-grow relative z-10">
+            <!-- PASO 1 : INGRESO LIMPIO Y AMIGABLE CON DNI (AZUL / NEGRO / BLANCO) -->
             <div id="step-1" class="text-center animate-fade-up">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/25 text-cyan-300 text-[10px] font-black uppercase tracking-[2.5px] mb-4">
-                    <i class="fa-solid fa-shield-halved"></i> Terminal Oficial · Ciclo 2026-B
-                </div>
-                <h1 class="text-5xl md:text-6xl font-black uppercase italic tracking-tighter mb-3 leading-none">Tickets <span class="text-cyan-400">Oficiales</span></h1>
-                <p class="text-gray-300 text-[11px] uppercase tracking-[3px] max-w-xl mx-auto mb-8 font-bold leading-relaxed">
-                    SISTEMA DE PASES DIGITALES - RUTA VENTANILLA. <span class="text-cyan-400">SEGURIDAD Y SINCRONIZACIÓN EN TIEMPO REAL</span>.
+                <p class="text-[11px] font-bold uppercase tracking-[3px] text-cyan-400 mb-3">Ruta Ventanilla · Ciclo 2027-A</p>
+                <h1 class="text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight mb-3 leading-none text-white">Tickets <span class="text-cyan-400 italic">Oficiales</span></h1>
+                <p class="text-slate-300 text-sm max-w-2xl mx-auto mb-6 font-normal leading-relaxed">
+                    Ingresa tu número de DNI registrado para consultar el estado en vivo de los <b class="text-white">tres turnos oficiales</b> (2:00 p. m., 6:00 p. m. y 10:15 p. m.). Cuando un horario esté abierto, el sistema enviará tu solicitud al instante y te devolverá aquí para evitar saturación.
                 </p>
 
+                <!-- CUADRADOS INFORMATIVOS -->
+                <div class="step1-tiles">
+                    <div class="step1-tile">
+                        <i class="fa-solid fa-clock"></i>
+                        <b>3 Horarios</b>
+                        <span>2:00 PM, 6:00 PM y 10:15 PM en tiempo real.</span>
+                    </div>
+                    <div class="step1-tile">
+                        <i class="fa-solid fa-bolt"></i>
+                        <b>Solicitud Rápida</b>
+                        <span>Envío automático al entrar al turno abierto.</span>
+                    </div>
+                    <div class="step1-tile">
+                        <i class="fa-solid fa-dice"></i>
+                        <b>Sorteo Justo</b>
+                        <span>Asignación transparente sincronizada con el delegado.</span>
+                    </div>
+                    <div class="step1-tile">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <b>Pase QR Diario</b>
+                        <span>Presenta tu pase de color del día al abordar.</span>
+                    </div>
+                </div>
+
+                <!-- AVISO CUANDO REGRESA DE SOLICITUD AUTOMÁTICA -->
+                <div id="auto-sent-banner" class="hidden-section max-w-md mx-auto mb-5 p-4 rounded-2xl bg-sky-950/75 border border-cyan-400/60 text-left flex items-start gap-3 shadow-lg">
+                    <i class="fa-solid fa-circle-check text-cyan-400 text-xl mt-0.5 shrink-0"></i>
+                    <div>
+                        <p id="auto-sent-title" class="text-xs font-display font-black uppercase tracking-wider text-cyan-300">¡Solicitud registrada!</p>
+                        <p id="auto-sent-desc" class="text-[11.5px] text-slate-200 mt-0.5 leading-relaxed">Tu cupo ya está participando en el sorteo oficial. Vuelve a ingresar cuando el delegado publique el resultado.</p>
+                    </div>
+                </div>
+
                 <div class="max-w-md mx-auto">
-                    <div class="entry-card p-6 sm:p-7 space-y-5">
-                        <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-[2px]">
-                            <label for="dniInput" class="text-cyan-400 flex items-center gap-2">
-                                <i class="fa-solid fa-id-card"></i> Documento de Identidad
-                            </label>
-                            <span class="font-mono text-gray-400">8 DÍGITOS</span>
+                    <div class="login-clean-card p-6 sm:p-8 text-left space-y-5">
+                        <div class="flex items-center gap-3 pb-4 border-b border-white/10">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-sky-600 text-slate-950 flex items-center justify-center text-lg shrink-0 shadow-[0_0_20px_rgba(0,229,255,0.28)]">
+                                <i class="fa-solid fa-id-card"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-extrabold text-white leading-tight">Identifícate con tu DNI</h2>
+                                <p class="text-xs text-slate-400 mt-0.5">8 dígitos numéricos · Padrón oficial 2027-A</p>
+                            </div>
                         </div>
 
-                        <input type="text" id="dniInput" class="input-tech" placeholder="INGRESE SU DNI" maxlength="8" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" onkeydown="if(event.key==='Enter')Core.startScan()">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="dniInput" class="text-xs font-semibold text-slate-200">Número de DNI</label>
+                                <span id="dni-count-label" class="text-xs font-mono font-semibold text-slate-400">0 / 8</span>
+                            </div>
 
-                        <button onclick="Core.startScan()" class="bg-gradient-to-r from-cyan-400 to-cyan-300 text-black font-black p-4.5 py-4 rounded-2xl w-full uppercase tracking-widest hover:brightness-110 transition shadow-[0_12px_30px_rgba(0,229,255,0.28)] flex items-center justify-center gap-2.5 cursor-pointer">
-                            <i class="fa-solid fa-fingerprint"></i> Verificar Identidad
+                            <div class="dni-clean-wrap" id="dniPinWrap">
+                                <i class="fa-regular fa-id-card dni-clean-ico"></i>
+                                <input type="text" id="dniInput" class="dni-clean-input" placeholder="Ej: 71234567" aria-label="Ingrese su número de DNI de 8 dígitos" maxlength="8" inputmode="numeric" autocomplete="off" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateDniSlots(this.value)" onfocus="updateDniSlots(this.value, true)" onblur="updateDniSlots(this.value, false)" onkeydown="if(event.key==='Enter')Core.startScan()">
+                                <button type="button" id="dniClearBtn" class="dni-clear-btn" aria-label="Borrar DNI" onclick="const i=document.getElementById('dniInput');i.value='';updateDniSlots('',true);i.focus();"><i class="fa-solid fa-xmark text-xs"></i></button>
+                            </div>
+
+                            <div class="dni-progress-track" aria-hidden="true">
+                                <div id="dni-progress-fill" class="dni-progress-fill"></div>
+                            </div>
+                            <p class="text-[10.5px] text-slate-400 mt-2">Incluye el cero inicial si tu documento empieza con <b class="text-white">0</b>.</p>
+                        </div>
+
+                        <div id="dni-inline-error" class="dni-error-box hidden" role="alert" aria-live="polite"></div>
+
+                        <button id="btnVerifyDni" onclick="Core.startScan()" class="btn-verify-clean">
+                            Ingresar a mis turnos <i class="fa-solid fa-arrow-right text-sm"></i>
                         </button>
 
                         <div class="grid grid-cols-2 gap-3 pt-1">
-                            <a href="tutorial.html" class="bg-white/5 border border-white/10 p-3.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-cyan-400 hover:text-black transition flex items-center justify-center gap-2"><i class="fa-solid fa-play"></i> Ver Tutorial de Uso</a>
-                            <a href="lista.html" class="btn-lista p-3.5 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2"><i class="fa-solid fa-list-check"></i> Lista</a>
+                            <a href="tutorial.html" class="bg-white/5 border border-white/10 p-3 rounded-xl text-[11px] font-bold text-slate-200 hover:border-cyan-400/60 hover:text-cyan-300 transition flex items-center justify-center gap-2"><i class="fa-solid fa-play text-cyan-400 text-[10px]"></i> Tutorial</a>
+                            <a href="lista.html" class="bg-white/5 border border-white/10 p-3 rounded-xl text-[11px] font-bold text-slate-200 hover:border-cyan-400/60 hover:text-cyan-300 transition flex items-center justify-center gap-2"><i class="fa-solid fa-list-check text-cyan-400 text-[11px]"></i> Lista Oficial</a>
                         </div>
 
-                        <div class="flex items-center justify-center gap-5 pt-2 border-t border-white/10 text-[9px] font-bold uppercase tracking-wider text-gray-400">
-                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-lock text-cyan-400"></i> Padrón Oficial</span>
-                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-bolt text-cyan-400"></i> Tiempo Real</span>
+                        <div class="pt-3 border-t border-white/10 text-center">
+                            <p class="text-xs text-slate-400">
+                                ¿Aún no estás registrado?
+                                <a href="registro.html" class="text-cyan-400 hover:text-white font-semibold underline underline-offset-4 ml-1">Regístrate aquí</a>
+                            </p>
                         </div>
                     </div>
 
                     <div id="globe-box"></div>
-                    <a href="AccesoDelegados.html" target="_blank" class="flex items-center justify-center gap-3 text-[10px] font-black text-gray-500 hover:text-cyan-400 transition uppercase tracking-widest mt-4">
-                        <i class="fa-solid fa-shield-halved text-lg"></i> Acceso Restringido Delegados
+                    <a href="AccesoDelegados.html" target="_blank" class="inline-flex items-center justify-center gap-2 text-[10px] font-display font-bold text-neutral-400 hover:text-cyan-400 transition uppercase tracking-[2px] mt-4">
+                        <i class="fa-solid fa-shield-halved text-sm"></i> Acceso Delegados
                     </a>
                 </div>
             </div>
 
-            <!-- PASO 2 : SELECCIÓN DE TURNO Y PERFIL -->
+            <!-- PASO 2 : SELECCIÓN DE TURNO Y PERFIL REDISEÑADO -->
             <div id="step-2" class="hidden-section animate-fade-up">
-                <div class="bg-white/5 border border-white/10 p-6 rounded-[35px] mb-8 border-l-8 border-l-cyan-400 shadow-2xl flex flex-col md:flex-row justify-between items-center gap-6 backdrop-blur-md">
-                    <div class="flex items-center gap-6 w-full md:w-auto">
-                        <div class="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-cyan-400 to-cyan-600 rounded-[25px] flex items-center justify-center text-black text-4xl shadow-lg border-2 border-black shrink-0">
-                            <i class="fa-solid fa-id-badge"></i>
+                <div class="profile-hero-card mb-6 flex flex-col lg:flex-row justify-between items-center gap-6">
+                    <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 w-full lg:w-auto relative z-10 text-center sm:text-left">
+                        <div class="profile-avatar-ring">
+                            <div class="profile-avatar-inner">
+                                <i class="fa-solid fa-id-badge"></i>
+                                <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-400 text-slate-950 border-2 border-[#050b16] flex items-center justify-center text-[10px]" title="Identidad verificada"><i class="fa-solid fa-check"></i></span>
+                            </div>
                         </div>
-                        <div class="text-left">
-                            <h2 id="userName" class="text-2xl md:text-3xl font-black uppercase italic tracking-tight"></h2>
-                            <p id="userFac" class="text-cyan-400 text-[10px] md:text-[11px] font-black mt-2 uppercase tracking-wider"></p>
-                            <div class="flex flex-wrap gap-3 mt-3">
-                                <span class="bg-black/50 px-3 py-1.5 rounded-lg border border-white/10 text-[9px] font-mono text-gray-300">DNI: <span id="userDni" class="text-white font-bold"></span></span>
-                                <span class="bg-black/50 px-3 py-1.5 rounded-lg border border-white/10 text-[9px] font-mono text-gray-300">CÓDIGO: <span id="userCod" class="text-white font-bold"></span></span>
-                                <span class="bg-black/50 px-3 py-1.5 rounded-lg border border-cyan-400/30 text-[9px] font-mono text-gray-300"><i class="fa-solid fa-ticket text-cyan-400"></i> SOLICITUDES HOY: <span id="userSolHoy" class="text-cyan-400 font-bold">0</span></span>
+                        <div class="min-w-0">
+                            <div class="inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[2.4px] text-emerald-300 bg-emerald-500/10 border border-emerald-400/35 px-3 py-1 rounded-full mb-2">
+                                <i class="fa-solid fa-shield-check"></i> Credencial Verificada · Ciclo 2027-A
+                            </div>
+                            <h2 id="userName" class="text-2xl md:text-3xl font-black uppercase italic tracking-tight text-white leading-tight break-words"></h2>
+                            <p id="userFac" class="text-cyan-300 text-[11px] font-bold mt-1.5 uppercase tracking-[1.8px]"></p>
+                            <div class="flex flex-wrap justify-center sm:justify-start gap-2.5 mt-3.5">
+                                <span class="bg-slate-950/75 px-3 py-1.5 rounded-xl border border-white/12 text-[10px] font-mono text-slate-300"><i class="fa-regular fa-id-card text-sky-400 mr-1"></i> DNI: <span id="userDni" class="text-white font-bold"></span></span>
+                                <span class="bg-slate-950/75 px-3 py-1.5 rounded-xl border border-white/12 text-[10px] font-mono text-slate-300"><i class="fa-solid fa-hashtag text-indigo-400 mr-1"></i> CÓDIGO: <span id="userCod" class="text-white font-bold"></span></span>
+                                <span class="bg-cyan-500/10 px-3 py-1.5 rounded-xl border border-cyan-400/40 text-[10px] font-mono text-cyan-200"><i class="fa-solid fa-ticket text-cyan-400 mr-1"></i> SOLICITUDES HOY: <span id="userSolHoy" class="text-cyan-300 font-bold">0</span></span>
                             </div>
                         </div>
                     </div>
-                    <div class="text-center bg-black/60 p-4 rounded-2xl border border-white/5 w-full md:w-auto shrink-0">
-                        <div class="flex items-center justify-center gap-2 mb-1">
-                            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                            <p class="text-[9px] text-gray-400 font-black uppercase tracking-widest">Conexión Segura</p>
+
+                    <div class="flex flex-col sm:flex-row lg:flex-col items-stretch gap-3 w-full lg:w-auto shrink-0 relative z-10">
+                        <div class="status-online-card text-center min-w-[210px]">
+                            <div class="flex items-center justify-center gap-2 mb-1">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <p class="text-[9px] text-emerald-300 font-black uppercase tracking-[2px]">Conexión Segura</p>
+                            </div>
+                            <div class="text-xs font-black text-white mt-1">SISTEMA <span class="text-cyan-400">EN LÍNEA</span></div>
+                            <div class="mt-2 pt-2 border-t border-white/10 text-[9.5px] font-mono text-slate-300 uppercase tracking-wider flex items-center justify-center gap-2">
+                                <span>2PM <b id="sol-t1" class="text-sky-300">0</b></span>
+                                <span class="text-slate-600">·</span>
+                                <span>6PM <b id="sol-t2" class="text-cyan-300">0</b></span>
+                                <span class="text-slate-600">·</span>
+                                <span>10PM <b id="sol-n" class="text-violet-300">0</b></span>
+                            </div>
                         </div>
-                        <div class="text-xs font-black text-white mt-2">SISTEMA <span class="text-cyan-400">EN LÍNEA</span></div>
-                        <div class="mt-2 text-[8px] font-mono text-gray-400 uppercase tracking-wider">2PM <b id="sol-t1" class="text-white">0</b> · 6PM <b id="sol-t2" class="text-white">0</b> · 10PM <b id="sol-n" class="text-white">0</b></div>
+                        <button type="button" onclick="Core.cambiarDni()" class="btn-change-dni">
+                            <i class="fa-solid fa-arrow-right-arrow-left"></i> Cambiar DNI
+                        </button>
                     </div>
                 </div>
 
@@ -265,7 +594,7 @@
                                 <i class="fa-solid fa-gifts"></i>
                             </div>
                             <div>
-                                <p class="text-[9px] font-black uppercase tracking-[2.5px] text-amber-300">Agradecimiento Colaboración Navidad 2026-B</p>
+                                <p class="text-[9px] font-black uppercase tracking-[2.5px] text-amber-300">Agradecimiento Colaboración Navidad 2027-A</p>
                                 <h3 id="nav-ben-titulo" class="text-base sm:text-lg font-black uppercase italic text-white mt-0.5">¡Muchas gracias por tu colaboración!</h3>
                                 <p id="nav-ben-texto" class="text-[11px] text-gray-300 mt-1 leading-relaxed">Tienes 2 asientos gratis para usar en Tarde 2:00 PM o 6:00 PM sin escaneo.</p>
                             </div>
@@ -293,44 +622,81 @@
                     <div id="nav-horarios-live" class="mt-3 flex flex-wrap gap-2 text-[10px] font-mono"></div>
                 </div>
 
-                <!-- TARJETAS PANORÁMICAS ORIGINALES DE TURNOS -->
+                <!-- ENCABEZADO Y LEYENDA DE TURNOS -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-[3px] rounded-full bg-cyan-400"></span>
+                        <h3 class="text-xs font-black uppercase tracking-[3.5px] text-cyan-300">Selecciona tu Turno Oficial</h3>
+                    </div>
+                    <div class="state-legend">
+                        <span class="legend-item"><span class="legend-dot bg-yellow-400"></span> Abierto</span>
+                        <span class="legend-item"><span class="legend-dot bg-cyan-400"></span> Sorteo</span>
+                        <span class="legend-item"><span class="legend-dot bg-emerald-400"></span> Enviado</span>
+                        <span class="legend-item"><span class="legend-dot bg-rose-400"></span> Cerrado</span>
+                    </div>
+                </div>
+
+                <!-- TARJETAS PANORÁMICAS DE TURNOS -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <!-- TARDE 2:00 PM -->
-                    <div id="card-m" class="card-panorama" style="background-image: url('DSC07555-768x432.jpg');" onclick="Core.goToTurno('turnotarde.html', 'tarde1')">
+                    <div id="card-m" class="card-panorama shift-t1" style="background-image: url('DSC07555-768x432.jpg');" onclick="Core.goToTurno('turnotarde.html', 'tarde1')">
+                        <span class="shift-route-tag"><i class="fa-solid fa-sun"></i> VENTANILLA ↔ UNAC · PRIMER BUS</span>
                         <span id="badge-m" class="relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 uppercase">Evaluando...</span>
                         <h3 class="shift-title text-white flex flex-col items-center leading-none mt-2">
                             TARDE
-                            <span class="text-cyan-400 text-2xl md:text-3xl mt-1 tracking-widest">2:00 PM</span>
+                            <span class="text-sky-300 text-2xl md:text-3xl mt-1 tracking-widest">2:00 PM</span>
                         </h3>
                         <div id="time-badge-m" class="time-badge">--:--</div>
-                        <p class="delegate-msg text-cyan-400">Sincronizado con Panel de Delegado</p>
+                        <p class="delegate-msg"><i class="fa-solid fa-tower-broadcast text-sky-400 mr-1"></i> Sincronizado con Panel de Delegado</p>
                     </div>
 
                     <!-- TARDE 6:00 PM -->
-                    <div id="card-t" class="card-panorama" style="background-image: url('DSC07588-768x432.jpg');" onclick="Core.goToTurno('turnotarde.html', 'tarde2')">
+                    <div id="card-t" class="card-panorama shift-t2" style="background-image: url('DSC07588-768x432.jpg');" onclick="Core.goToTurno('turnotarde.html', 'tarde2')">
+                        <span class="shift-route-tag"><i class="fa-solid fa-cloud-sun"></i> VENTANILLA ↔ UNAC · SEGUNDO BUS</span>
                         <span id="badge-t" class="relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 uppercase">Evaluando...</span>
                         <h3 class="shift-title text-white flex flex-col items-center leading-none mt-2">
                             TARDE
-                            <span class="text-cyan-400 text-2xl md:text-3xl mt-1 tracking-widest">6:00 PM</span>
+                            <span class="text-cyan-300 text-2xl md:text-3xl mt-1 tracking-widest">6:00 PM</span>
                         </h3>
                         <div id="time-badge-t" class="time-badge">--:--</div>
-                        <p class="delegate-msg text-cyan-400">Sincronizado con Panel de Delegado</p>
+                        <p class="delegate-msg"><i class="fa-solid fa-tower-broadcast text-cyan-400 mr-1"></i> Sincronizado con Panel de Delegado</p>
                     </div>
                 </div>
 
                 <!-- NOCHE 10:15 PM -->
-                <div id="card-n" class="card-panorama w-full" style="background-image: url('DSC07629-768x432.jpg');" onclick="Core.goToTurno('turnonoche.html', 'noche')">
+                <div id="card-n" class="card-panorama shift-n w-full" style="background-image: url('DSC07629-768x432.jpg');" onclick="Core.goToTurno('turnotarde.html', 'noche')">
+                    <span class="shift-route-tag"><i class="fa-solid fa-moon"></i> UNAC → VENTANILLA · RETORNO NOCTURNO</span>
                     <span id="badge-n" class="relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-2 uppercase">Evaluando...</span>
                     <h3 class="shift-title text-white text-5xl flex flex-col items-center leading-none mt-2">
                         NOCHE
-                        <span class="text-cyan-400 text-3xl md:text-4xl mt-2 tracking-widest">10:15 PM</span>
+                        <span class="text-violet-300 text-3xl md:text-4xl mt-2 tracking-widest">10:15 PM</span>
                     </h3>
                     <div id="time-badge-n" class="time-badge">--:--</div>
-                    <p class="delegate-msg text-cyan-400">Sincronizado con Panel de Delegado</p>
+                    <p class="delegate-msg"><i class="fa-solid fa-tower-broadcast text-violet-400 mr-1"></i> Sincronizado con Panel de Delegado</p>
                 </div>
 
-                <!-- GLOBO 2 ORIGINAL -->
-                <div id="globe-box-2"></div>
+                <!-- ACCESOS RÁPIDOS ÚTILES -->
+                <div class="step2-help-bar">
+                    <a href="lista.html" class="step2-help-link">
+                        <span class="sh-ico"><i class="fa-solid fa-list-check"></i></span>
+                        <span><b>Lista Oficial</b><small>Revisa el padrón y ganadores</small></span>
+                    </a>
+                    <a href="tutorial.html" class="step2-help-link">
+                        <span class="sh-ico" style="background:rgba(56,189,248,.14);color:#38bdf8;"><i class="fa-solid fa-circle-play"></i></span>
+                        <span><b>Tutorial</b><small>Cómo sacar tu ticket paso a paso</small></span>
+                    </a>
+                    <a href="registro.html" class="step2-help-link">
+                        <span class="sh-ico" style="background:rgba(167,139,250,.14);color:#a78bfa;"><i class="fa-solid fa-user-check"></i></span>
+                        <span><b>Registro 2027-A</b><small>Consulta tu inscripción</small></span>
+                    </a>
+                    <a href="contacto.html" class="step2-help-link">
+                        <span class="sh-ico" style="background:rgba(46,229,157,.14);color:#2ee59d;"><i class="fa-solid fa-headset"></i></span>
+                        <span><b>Soporte</b><small>Contacta a los delegados</small></span>
+                    </a>
+                </div>
+
+                <!-- GLOBO 2 UNIFICADO -->
+                <div id="globe-box-2" class="mt-4"></div>
             </div>
         </main>
 
@@ -341,13 +707,62 @@
                 <span class="made">Hecho con <i class="fa-solid fa-heart beat"></i> para la comunidad UNAC</span>
                 <span class="by">Sistema creado por <b class="shine">SEBASTIAN</b></span>
                 <span class="glow-line"></span>
-                <span class="copy">© 2026-B UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
+                <span class="copy">© 2027-A UNAC - Movilidad Universitaria. Todos los derechos reservados.</span>
             </div>
         </footer>
     </div>
 
     <script>
         function toggleMenu() { document.getElementById('mobile-menu').classList.toggle('active'); }
+
+        function updateDniSlots(val) {
+            const clean = String(val || '').replace(/[^0-9]/g, '').slice(0, 8);
+            const inp = document.getElementById('dniInput');
+            if (inp) inp.classList.remove('input-error');
+            const clr = document.getElementById('dniClearBtn');
+            if (clr) clr.classList.toggle('show', clean.length > 0);
+            const errBox = document.getElementById('dni-inline-error');
+            if (errBox && !errBox.classList.contains('hidden')) {
+                errBox.classList.add('hidden');
+                errBox.innerHTML = '';
+            }
+            const lbl = document.getElementById('dni-count-label');
+            if (lbl) {
+                lbl.textContent = clean.length === 8 ? 'Listo · 8 / 8' : clean.length + ' / 8';
+                lbl.style.color = clean.length === 8 ? '#00E5FF' : '#94a3b8';
+            }
+            const pf = document.getElementById('dni-progress-fill');
+            if (pf) pf.style.width = `${(clean.length / 8) * 100}%`;
+            const btn = document.getElementById('btnVerifyDni');
+            if (btn) btn.classList.toggle('ready', clean.length === 8);
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDniSlots('');
+            const qs = new URLSearchParams(location.search);
+            if (qs.get('enviado') === '1') {
+                const tKey = qs.get('turno');
+                const map = { tarde1: 'Tarde 2:00 PM', tarde2: 'Tarde 6:00 PM', noche: 'Noche 10:15 PM' };
+                const tNom = map[tKey] || 'el turno seleccionado';
+                const ya = qs.get('ya') === '1';
+                try {
+                    const dniPrev = sessionStorage.getItem('alumno_dni') || '';
+                    if (/^\d{8}$/.test(dniPrev) && map[tKey]) {
+                        localStorage.setItem(`unac_sol_env_${hoyLima()}_${tKey}_${dniPrev}`, '1');
+                    }
+                } catch (_) {}
+                const banner = document.getElementById('auto-sent-banner');
+                const tit = document.getElementById('auto-sent-title');
+                const desc = document.getElementById('auto-sent-desc');
+                if (banner && tit && desc) {
+                    tit.textContent = ya ? `Ya estabas inscrito · ${tNom}` : `¡Solicitud enviada · ${tNom}!`;
+                    desc.textContent = 'Tu solicitud quedó guardada y participas en el sorteo oficial. Ya no necesitas volver a ingresar a este turno; espera a que finalice el sorteo para ver tu resultado aquí mismo.';
+                    banner.classList.remove('hidden-section');
+                }
+                if (window.history && history.replaceState) {
+                    history.replaceState({}, '', location.pathname);
+                }
+            }
+        });
 
         const firebaseConfig = {
             apiKey: "AIzaSyBvxOBfhMYeoS-luNnoO6iHnzg6rLIEWyc",
@@ -554,7 +969,7 @@
                 const com = document.getElementById('comunicado-box');
                 if (this._notificado === marca || (com && !com.classList.contains('hidden-section')) || Swal.isVisible()) return;
                 this._notificado = marca;
-                Swal.fire({ title: tipo[2], text: tipo[3], icon: 'warning', confirmButtonText: 'ENTENDIDO', confirmButtonColor: '#00E5FF', background: '#050505', color: '#fff' });
+                Swal.fire({ title: tipo[2], text: tipo[3], icon: 'warning', confirmButtonText: 'ENTENDIDO', confirmButtonColor: '#00E5FF', background: '#0a101d', color: '#ffffff', customClass: { popup: 'unac-swal' } });
             },
             enPaso2: function() {
                 const s2 = document.getElementById('step-2');
@@ -631,7 +1046,7 @@
                 if ((bc && !bc.classList.contains('hidden-section')) || (window.Swal && Swal.isVisible())) return;
                 const dni = this.alumno.dni;
                 const nombres = { tarde1: 'TARDE 2:00 PM', tarde2: 'TARDE 6:00 PM', noche: 'NOCHE 10:15 PM' };
-                const urls = { tarde1: 'turnotarde.html', tarde2: 'turnotarde.html', noche: 'turnonoche.html' };
+                const urls = { tarde1: 'turnotarde.html', tarde2: 'turnotarde.html', noche: 'turnotarde.html' };
                 for (const t of ['tarde1', 'tarde2', 'noche']) {
                     if (this.est(t) !== 'sorteado') continue;
                     const k = this.keyRonda(t);
@@ -643,7 +1058,8 @@
                         html: 'Ya salieron los resultados de <b>' + nombres[t] + '</b>.<br>Te llevamos a tu resultado en unos segundos…',
                         icon: 'success', timer: 4000, timerProgressBar: true,
                         showCancelButton: true, confirmButtonText: 'VER MI RESULTADO', cancelButtonText: 'DESPUÉS',
-                        background: '#050505', color: '#fff', confirmButtonColor: '#00E5FF', allowOutsideClick: false
+                        background: '#0a101d', color: '#ffffff', confirmButtonColor: '#00E5FF', allowOutsideClick: false,
+                        customClass: { popup: 'unac-swal' }
                     }).then(r => { if (r.isConfirmed || r.dismiss === Swal.DismissReason.timer) this.goToTurno(urls[t], t); });
                     break;
                 }
@@ -783,9 +1199,11 @@
                         t.innerText = `TIEMPO: ${m}:${s}`;
                         t.className = "time-badge recepcionando";
 
-                        if (this.enPaso2() && this._misSol[this.keyRonda(turno)] === true) {
-                            b.innerText = "✅ SOLICITUD ENVIADA";
-                            b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-green-500/20 text-green-400 border border-green-500";
+                        if (this.enPaso2() && this.yaSolicitoEsteTurno(turno)) {
+                            t.innerText = `EN ESPERA · ${m}:${s}`;
+                            t.className = "time-badge sorteado";
+                            b.innerText = "✔ SOLICITUD ENVIADA";
+                            b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-cyan-500/20 text-cyan-300 border border-cyan-400/80";
                         } else if (this.enPaso2() && this.navidadDisponible(turno) && !this.turnoCuposLlenos(turno) && this.reglas.recepcion !== false && this.activado(turno)) {
                             b.innerText = `🎁 CANJEAR ASIENTO GRATIS (${this.navidadRestantes()}/2)`;
                             b.className = "relative z-10 text-[9px] font-black px-4 py-1 rounded-full mb-1 bg-emerald-500/30 text-emerald-200 border border-emerald-400 animate-pulse";
@@ -835,23 +1253,80 @@
                 }
             },
 
+            mostrarErrorDni: function(titulo, detalle) {
+                const errBox = document.getElementById('dni-inline-error');
+                const wrap = document.getElementById('dniPinWrap');
+                const inp = document.getElementById('dniInput');
+                if (errBox) {
+                    errBox.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i><div><strong>${titulo}</strong><span>${detalle}</span></div>`;
+                    errBox.classList.remove('hidden');
+                }
+                if (inp) inp.classList.add('input-error');
+                if (wrap) {
+                    wrap.classList.remove('shake');
+                    void wrap.offsetWidth;
+                    wrap.classList.add('shake');
+                }
+                if (inp) inp.focus();
+            },
+
+            cambiarDni: function() {
+                this.soltarMiDia();
+                if (this._banUnsub) { try { this._banUnsub(); } catch (_) {} this._banUnsub = null; }
+                this.alumno = null;
+                this._ban = null;
+                this._navPreload = undefined;
+                document.getElementById('step-2').classList.add('hidden-section');
+                document.getElementById('step-1').classList.remove('hidden-section');
+                const inp = document.getElementById('dniInput');
+                if (inp) {
+                    inp.value = '';
+                    updateDniSlots('', true);
+                    setTimeout(() => inp.focus(), 120);
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
             startScan: async function() {
                 if (this._scanBusy) return;
-                const dni = document.getElementById('dniInput').value.trim();
-                if (!/^\d{8}$/.test(dni)) return Swal.fire('Error', 'Debe ingresar un DNI válido de 8 dígitos', 'warning');
+                const inp = document.getElementById('dniInput');
+                const raw = (inp ? inp.value : '').trim();
+                const dni = raw.replace(/[^0-9]/g, '');
+                if (!raw) {
+                    return this.mostrarErrorDni(
+                        'DNI requerido',
+                        'Ingresa los 8 dígitos de tu DNI en las casillas superiores antes de presionar Verificar Identidad.',
+                        true
+                    );
+                }
+                if (raw !== dni) {
+                    return this.mostrarErrorDni(
+                        'Solo se permiten números',
+                        'Tu DNI no debe contener letras, espacios ni guiones. Escribe únicamente los 8 dígitos.',
+                        true
+                    );
+                }
+                if (dni.length < 8) {
+                    const faltan = 8 - dni.length;
+                    return this.mostrarErrorDni(
+                        `DNI incompleto (${dni.length} de 8 dígitos)`,
+                        `Te ${faltan === 1 ? 'falta 1 dígito' : 'faltan ' + faltan + ' dígitos'}. Verifica tu documento e incluye los ceros a la izquierda si los tiene.`,
+                        false
+                    );
+                }
                 this._scanBusy = true;
 
                 const overlay = document.getElementById('scanning-overlay'), msg = document.getElementById('loader-msg'), bar = document.getElementById('progress-bar');
                 overlay.style.display = 'flex';
-                bar.style.width = '8%'; msg.innerText = 'VERIFICANDO IDENTIDAD...';
+                bar.style.width = '18%'; msg.innerText = 'Verificando tu DNI...';
 
                 const pasos = [
-                    { p: '30%', t: 'BUSCANDO IDENTIDAD EN PADRÓN...' },
-                    { p: '60%', t: 'VERIFICANDO ESTADO DEL DNI...' },
-                    { p: '85%', t: 'CARGANDO PERFIL ESTUDIANTIL...' }
+                    { p: '40%', t: 'Consultando el padrón oficial...' },
+                    { p: '68%', t: 'Comprobando el estado de tu cuenta...' },
+                    { p: '88%', t: 'Preparando tus horarios...' }
                 ];
                 let paso = 0;
-                const anim = setInterval(() => { if (paso < pasos.length) { msg.innerText = pasos[paso].t; bar.style.width = pasos[paso].p; paso++; } }, 110);
+                const anim = setInterval(() => { if (paso < pasos.length) { msg.innerText = pasos[paso].t; bar.style.width = pasos[paso].p; paso++; } }, 140);
                 const t0 = Date.now();
 
                 try {
@@ -909,9 +1384,16 @@
                 } catch (err) {
                     console.error('startScan:', err);
                     const codigo = (err && (err.code || err.message)) || 'desconocido';
-                    Swal.fire('Error de Conexión', (codigo === 'resource-exhausted'
-                        ? 'El sistema alcanzó su límite diario de consultas. Avisa al administrador.'
-                        : 'No se pudo contactar con la base de datos. Revisa tu internet (prueba cambiar entre Wi-Fi y datos) e inténtalo de nuevo.') + ' [Código: ' + codigo + ']', 'error');
+                    Swal.fire({
+                        title: 'Error de conexión',
+                        text: (codigo === 'resource-exhausted'
+                            ? 'El sistema alcanzó su límite diario de consultas. Avisa al administrador.'
+                            : 'No se pudo conectar con la base de datos. Revisa tu internet (prueba cambiar entre Wi-Fi y datos) e inténtalo de nuevo.') + ' [Código: ' + codigo + ']',
+                        icon: 'error',
+                        background: '#0a101d', color: '#ffffff', confirmButtonColor: '#00E5FF',
+                        confirmButtonText: 'Entendido',
+                        customClass: { popup: 'unac-swal' }
+                    });
                 } finally {
                     clearInterval(anim);
                     overlay.style.display = 'none';
@@ -930,25 +1412,74 @@
 
             handleNotRegistered: function(dni) {
                 Swal.fire({
-                    title: '<span style="color:#00E5FF">IDENTIDAD NO ENCONTRADA</span>',
-                    html: `<div style="text-align: left; font-size: 14px; color: #ccc;">
-                        <p>El DNI <b>${dni}</b> no figura en el padrón oficial actualizado.</p><br>
-                        <b>Causas probables:</b><ul style="margin-left:20px; list-style:circle; margin-top:10px;">
-                        <li>Error al escribir el DNI.</li><li>No completaste tu registro este ciclo.</li></ul></div>`,
-                    icon: 'warning', background: '#050505', color: '#fff',
-                    confirmButtonText: 'IR A REGISTRO', showCancelButton: true, cancelButtonText: 'REINTENTAR', confirmButtonColor: '#00E5FF'
-                }).then((r) => { if (r.isConfirmed) window.location.href = "registro.html"; });
+                    title: 'DNI no encontrado',
+                    html: `<div style="text-align: left; font-size: 13.5px; color: #e2e8f0; line-height: 1.55;">
+                        <p>El DNI <b style="color:#00E5FF;letter-spacing:1px;">${dni}</b> no aparece en el padrón oficial del ciclo <b style="color:#ffffff;">2027-A</b>.</p>
+                        <div style="margin-top:14px;padding:13px 14px;border-radius:14px;background:#0f172a;border:1px solid rgba(56,189,248,0.35);">
+                            <b style="color:#38bdf8;font-size:11px;text-transform:uppercase;letter-spacing:0.8px;">¿Qué pudo haber pasado?</b>
+                            <ul style="margin:8px 0 0 18px; list-style:disc; font-size:12.5px; color:#cbd5e1;">
+                                <li>Escribiste un número equivocado o faltó un cero al inicio.</li>
+                                <li>Aún no completaste tu inscripción en el formulario 2027-A.</li>
+                                <li>Te registraste hace poco y tu cuenta está por actualizarse.</li>
+                            </ul>
+                        </div></div>`,
+                    icon: 'warning', background: '#0a101d', color: '#ffffff',
+                    confirmButtonText: 'Ir a Registro', showCancelButton: true, cancelButtonText: 'Corregir DNI',
+                    confirmButtonColor: '#00E5FF', cancelButtonColor: '#162032',
+                    customClass: { popup: 'unac-swal' }
+                }).then((r) => {
+                    if (r.isConfirmed) {
+                        window.location.href = "registro.html";
+                    } else {
+                        const inp = document.getElementById('dniInput');
+                        if (inp) { inp.focus(); updateDniSlots(inp.value); }
+                    }
+                });
             },
 
             mostrarBaneo: function(ban) {
                 Swal.fire({
-                    title: '<span style="color:#ef4444">DNI BLOQUEADO</span>',
-                    html: '<div style="text-align:left;font-size:14px;color:#ccc">Tu DNI fue bloqueado por el administrador por infringir las normas del servicio, por eso no puedes sacar ticket.' + (ban && ban.motivo ? '<br><br><b>Motivo:</b> ' + String(ban.motivo).replace(/[<>&]/g, '') : '') + '<br><br>Si crees que es un error, comunícate con el delegado.</div>',
-                    icon: 'error', background: '#050505', color: '#fff', confirmButtonColor: '#00E5FF', confirmButtonText: 'ENTENDIDO', allowOutsideClick: false
+                    title: 'DNI bloqueado',
+                    html: '<div style="text-align:left;font-size:13.5px;color:#e2e8f0;line-height:1.55;">Tu DNI fue bloqueado temporalmente por el administrador por incumplir las normas del servicio.' + (ban && ban.motivo ? '<br><br><b style="color:#38bdf8;">Motivo:</b> ' + String(ban.motivo).replace(/[<>&]/g, '') : '') + '<br><br>Si crees que es un error, comunícate con un delegado.</div>',
+                    icon: 'error', background: '#0a101d', color: '#ffffff', confirmButtonColor: '#00E5FF', confirmButtonText: 'Entendido', allowOutsideClick: false,
+                    customClass: { popup: 'unac-swal' }
                 }).then(() => {
                     document.getElementById('step-2').classList.add('hidden-section');
                     document.getElementById('step-1').classList.remove('hidden-section');
                     document.getElementById('dniInput').value = '';
+                    updateDniSlots('');
+                });
+            },
+
+            yaSolicitoEsteTurno: function(turnoId) {
+                if (!this.alumno) return false;
+                if (this._misSol && this._misSol[this.keyRonda(turnoId)] === true) return true;
+                if (this.mi && this.mi.sol && this.mi.sol[turnoId] === true) return true;
+                try {
+                    if (localStorage.getItem(`unac_sol_env_${hoyLima()}_${turnoId}_${this.alumno.dni}`) === '1') return true;
+                } catch (_) {}
+                return false;
+            },
+
+            mostrarSolicitudYaEnviada: function(turnoId) {
+                const tNom = this.nombreTurno(turnoId) || turnoId;
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Solicitud ya enviada',
+                    html: `<div style="text-align:left;font-size:13.5px;color:#e2e8f0;line-height:1.6;">
+                        <p style="margin:0 0 10px;">Ya registramos tu solicitud para <b style="color:#00E5FF;">${tNom}</b>. <b style="color:#fff;">No puedes volver a ingresar</b> mientras la recepción siga abierta.</p>
+                        <div style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.32);border-radius:12px;padding:12px 14px;font-size:12.5px;color:#cbd5e1;">
+                            <b style="color:#38bdf8;display:block;margin-bottom:4px;">¿Qué debes hacer ahora?</b>
+                            • Tu cupo ya está participando en el sorteo oficial.<br>
+                            • Espera a que termine el tiempo de recepción y se realice el sorteo.<br>
+                            • Apenas finalice, esta misma tarjeta cambiará a <b style="color:#fff;">"VERIFICAR RESULTADO"</b> para abrir tu pase QR.
+                        </div>
+                    </div>`,
+                    background: '#0a101d',
+                    color: '#ffffff',
+                    confirmButtonColor: '#00E5FF',
+                    confirmButtonText: 'Entendido',
+                    customClass: { popup: 'unac-swal' }
                 });
             },
 
@@ -972,8 +1503,26 @@
                 const tieneViajeNavHoy = !!(this.mi && this.mi.via && this.mi.via[turnoId] && this.mi.via[turnoId].navidadCanje);
                 if (tieneViajeNavHoy || this.navidadAnticipado(turnoId)) isActive = true;
 
+                // Bloqueo estricto: si ya solicitó este turno mientras sigue en recepción, no vuelve a entrar
+                if (this.alumno && !tieneViajeNavHoy && this.est(turnoId) === 'recepcionando') {
+                    if (this.yaSolicitoEsteTurno(turnoId)) {
+                        return this.mostrarSolicitudYaEnviada(turnoId);
+                    }
+                    try {
+                        const fHoy = hoyLima();
+                        const solSn = await db.doc(`solicitudes/${fHoy}_${turnoId}_${this.alumno.dni}`).get();
+                        if (solSn.exists) {
+                            if (this.mi && this.mi.sol) this.mi.sol[turnoId] = true;
+                            this._misSol[this.keyRonda(turnoId)] = true;
+                            try { localStorage.setItem(`unac_sol_env_${fHoy}_${turnoId}_${this.alumno.dni}`, '1'); } catch (_) {}
+                            try { this.checkSchedules(); } catch (_) {}
+                            return this.mostrarSolicitudYaEnviada(turnoId);
+                        }
+                    } catch (_) {}
+                }
+
                 if (this.alumno && this.mi && !tieneViajeNavHoy && this.est(turnoId) === 'recepcionando' && this.mi.sol[turnoId] !== true && !this.navidadDisponible(turnoId)) {
-                    const aviso = (title, text) => Swal.fire({ icon: 'warning', title: title, text: text, background: '#111', color: '#fff', confirmButtonColor: '#00E5FF' });
+                    const aviso = (title, text) => Swal.fire({ icon: 'warning', title: title, text: text, background: '#0a101d', color: '#ffffff', confirmButtonColor: '#00E5FF', confirmButtonText: 'Entendido', customClass: { popup: 'unac-swal' } });
                     if (this.suspendido()) return aviso('Suspendido hoy', 'No fuiste escaneado en tu último viaje con ticket. Hoy no puedes solicitar.');
                     const otro = this.otraSolicitud(turnoId);
                     if (otro) return aviso('Ya solicitaste hoy', 'Tu solicitud de hoy es para ' + this.nombreTurno(otro) + '. Solo se permite una por día.');
@@ -989,110 +1538,16 @@
                     sessionStorage.setItem('turno_activo', turnoId);
                     window.location.href = pageUrl;
                 } else if (this.navidadDisponible(turnoId) && this.turnoCuposLlenos(turnoId) && !tieneViajeNavHoy) {
-                    Swal.fire({icon: 'warning', title: 'Cupos completos', text: 'Todos los asientos disponibles para este turno ya fueron ocupados.', background: '#111', color: '#fff'});
+                    Swal.fire({ icon: 'warning', title: 'Cupos completos', text: 'Todos los asientos disponibles para este turno ya fueron ocupados.', background: '#0a101d', color: '#ffffff', confirmButtonColor: '#00E5FF', confirmButtonText: 'Entendido', customClass: { popup: 'unac-swal' } });
                 } else {
-                    Swal.fire({icon: 'error', title: 'Turno Cerrado', text: 'El delegado ha cerrado este turno.', background: '#111', color: '#fff'});
+                    Swal.fire({ icon: 'warning', title: 'Turno cerrado', text: 'El delegado aún no ha abierto este turno.', background: '#0a101d', color: '#ffffff', confirmButtonColor: '#00E5FF', confirmButtonText: 'Entendido', customClass: { popup: 'unac-swal' } });
                 }
             },
 
             initThree: function(id) {
-                const container = document.getElementById(id); if(!container) return; container.innerHTML = "";
-                try {
-                    const ACC = 0x00E5FF;
-                    const scene = new THREE.Scene();
-                    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-                    camera.position.z = 150;
-                    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-                    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-                    renderer.setSize(container.clientWidth, container.clientHeight);
-                    container.appendChild(renderer.domElement);
-
-                    const root = new THREE.Group(); root.rotation.x = 0.35; scene.add(root);
-
-                    const globe = new THREE.Mesh(new THREE.IcosahedronGeometry(35, 2), new THREE.MeshBasicMaterial({ color: ACC, wireframe: true, transparent: true, opacity: 0.18 }));
-                    globe.add(new THREE.Points(new THREE.IcosahedronGeometry(35.5, 2), new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, transparent: true, opacity: 0.55 })));
-                    root.add(globe);
-                    root.add(new THREE.Mesh(new THREE.SphereGeometry(33.6, 32, 32), new THREE.MeshBasicMaterial({ color: 0x03141a, transparent: true, opacity: 0.85 })));
-
-                    const toVec = (lat, lon, r) => { const phi = (90 - lat) * Math.PI / 180, th = (lon + 180) * Math.PI / 180; return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th)); };
-                    const start = toVec(-8, -95, 35.6), end = toVec(18, -40, 35.6);
-                    const mid = start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(52);
-                    const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-                    root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(80)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })));
-                    const halos = [];
-                    [start, end].forEach((p, i) => {
-                        const n = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 16), new THREE.MeshBasicMaterial({ color: ACC })); n.position.copy(p);
-                        const halo = new THREE.Mesh(new THREE.RingGeometry(2, 2.5, 32), new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
-                        halo.position.copy(p); halo.lookAt(p.clone().multiplyScalar(2));
-                        root.add(n); root.add(halo); halos.push({ halo: halo, off: i * 1.5 });
-                    });
-                    const runner = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })); root.add(runner);
-
-                    const makeBus = () => {
-                        const g = new THREE.Group();
-                        const lineMat = new THREE.LineBasicMaterial({ color: ACC, transparent: true, opacity: 0.95 });
-                        const fillMat = new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: 0.14 });
-                        const box = (w, h, d, x, y, z, fill) => {
-                            const geo = new THREE.BoxGeometry(w, h, d);
-                            const m = new THREE.Mesh(geo, fill || fillMat); m.position.set(x, y, z);
-                            const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), lineMat); e.position.copy(m.position);
-                            g.add(m); g.add(e);
-                        };
-                        box(11, 4.2, 4.4, 0, 0, 0);
-                        box(9.6, 1.5, 4.6, -0.2, 0.8, 0, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 }));
-                        box(0.6, 1.6, 4.0, 5.55, 0.5, 0, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
-                        [[-3.5, 2.4], [3.5, 2.4], [-3.5, -2.4], [3.5, -2.4]].forEach(p => {
-                            const w = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.8, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
-                            w.rotation.x = Math.PI / 2; w.position.set(p[0], -2.1, p[1]); g.add(w);
-                        });
-                        return g;
-                    };
-                    const ring = (r, tz, op) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.12, 8, 160), new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: op })); m.rotation.set(Math.PI / 2, 0, tz); return m; };
-                    root.add(ring(55, 0.25, 0.35)); root.add(ring(66, -0.45, 0.22));
-                    const buses = [];
-                    [[55, 0.25, 0.012, 0], [66, -0.45, -0.009, 2.4]].forEach(c => {
-                        const pivot = new THREE.Group(); pivot.rotation.z = c[1];
-                        const bus = makeBus(); bus.position.x = c[0]; bus.rotation.y = Math.PI / 2; bus.scale.setScalar(0.62);
-                        pivot.add(bus); pivot.rotation.y = c[3]; root.add(pivot); buses.push({ pivot: pivot, speed: c[2] });
-                    });
-
-                    const wire = (geo, size, color) => { const m = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.9 })); m.scale.setScalar(size); return m; };
-                    const orbiters = [];
-                    [
-                        { mesh: wire(new THREE.OctahedronGeometry(1), 4.2, 0xffffff), r: 78, tilt: 0.7, sp: 0.011, ph: 0 },
-                        { mesh: wire(new THREE.TorusKnotGeometry(1, 0.28, 60, 8), 3.4, ACC), r: 84, tilt: -0.9, sp: -0.008, ph: 2 },
-                        { mesh: wire(new THREE.BoxGeometry(1.6, 1.6, 1.6), 3.2, 0xffffff), r: 72, tilt: 1.2, sp: 0.014, ph: 4 },
-                        { mesh: wire(new THREE.IcosahedronGeometry(1, 0), 3.6, ACC), r: 90, tilt: 0.2, sp: -0.006, ph: 1 }
-                    ].forEach(s => {
-                        const pivot = new THREE.Group(); pivot.rotation.z = s.tilt; pivot.rotation.x = s.tilt * 0.5;
-                        s.mesh.position.x = s.r; pivot.add(s.mesh); pivot.rotation.y = s.ph; root.add(pivot);
-                        orbiters.push({ pivot: pivot, mesh: s.mesh, sp: s.sp });
-                    });
-
-                    const N = 380, pos = new Float32Array(N * 3);
-                    for (let i = 0; i < N; i++) {
-                        const r = 95 + Math.random() * 60, a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1);
-                        pos[i * 3] = r * Math.sin(b) * Math.cos(a); pos[i * 3 + 1] = r * Math.cos(b); pos[i * 3 + 2] = r * Math.sin(b) * Math.sin(a);
-                    }
-                    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-                    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.8, transparent: true, opacity: 0.45 }));
-                    scene.add(stars);
-
-                    let clk = 0;
-                    const animate = () => {
-                        requestAnimationFrame(animate);
-                        if (document.hidden || container.offsetParent === null) return;
-                        clk += 0.016;
-                        root.rotation.y += 0.0025;
-                        buses.forEach(b => { b.pivot.rotation.y += b.speed; });
-                        orbiters.forEach(o => { o.pivot.rotation.y += o.sp; o.mesh.rotation.x += 0.02; o.mesh.rotation.y += 0.015; });
-                        halos.forEach(n => { const s = 1 + 0.35 * Math.sin(clk * 3 + n.off); n.halo.scale.set(s, s, s); n.halo.material.opacity = 0.75 - 0.35 * Math.abs(Math.sin(clk * 3 + n.off)); });
-                        runner.position.copy(curve.getPoint((clk * 0.18) % 1));
-                        stars.rotation.y -= 0.0004;
-                        renderer.render(scene, camera);
-                    };
-                    animate();
-                } catch (e) { console.warn('Escena 3D no disponible:', e); }
+                if (typeof window.initUNACGlobe === 'function') {
+                    window.initUNACGlobe(id, { draggable: true });
+                }
             }
         };
         window.onload = () => Core.init();
@@ -1100,13 +1555,13 @@
 
     <!-- COMUNICADO DE DELEGADO -->
     <div id="comunicado-box" class="hidden-section" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px">
-        <div style="position:relative;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;background:#0b0f19;border:1px solid rgba(250,204,21,.55);border-top:5px solid #facc15;border-radius:20px;padding:22px 18px 16px;box-shadow:0 0 45px rgba(250,204,21,.25);text-align:left">
-            <button id="comunicado-x" type="button" onclick="Core.cerrarComunicado()" disabled aria-label="Cerrar comunicado" style="position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(250,204,21,.6);background:rgba(250,204,21,.12);color:#facc15;font-size:16px;cursor:not-allowed;opacity:.35;transition:opacity .3s"><i class="fa-solid fa-xmark"></i></button>
-            <div class="flex items-center gap-2 mb-2" style="padding-right:40px"><i class="fa-solid fa-bullhorn" style="color:#facc15;font-size:14px"></i><span style="font-size:10px;font-weight:900;letter-spacing:3px;color:#facc15;text-transform:uppercase">Comunicado de delegado</span></div>
+        <div style="position:relative;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;background:#0a101d;border:1px solid rgba(0,229,255,.55);border-top:5px solid #00E5FF;border-radius:20px;padding:22px 18px 16px;box-shadow:0 0 45px rgba(0,229,255,.22);text-align:left">
+            <button id="comunicado-x" type="button" onclick="Core.cerrarComunicado()" disabled aria-label="Cerrar comunicado" style="position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,229,255,.6);background:rgba(0,229,255,.12);color:#00E5FF;font-size:16px;cursor:not-allowed;opacity:.35;transition:opacity .3s"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex items-center gap-2 mb-2" style="padding-right:40px"><i class="fa-solid fa-bullhorn" style="color:#00E5FF;font-size:14px"></i><span style="font-size:10px;font-weight:900;letter-spacing:3px;color:#00E5FF;text-transform:uppercase">Comunicado de delegado</span></div>
             <p id="comunicado-texto" style="font-size:13px;font-weight:600;color:#fff;line-height:1.5;white-space:pre-line"></p>
             <img id="comunicado-img" alt="Comunicado" style="display:none;width:100%;max-height:50vh;object-fit:contain;border-radius:12px;margin-top:10px;background:rgba(0,0,0,.25)">
-            <p id="comunicado-hasta" style="font-size:8px;color:#a3a3a3;margin-top:8px;text-transform:uppercase;letter-spacing:1px"></p>
-            <p id="comunicado-espera" style="font-size:9px;color:#facc15;margin-top:6px;text-transform:uppercase;letter-spacing:1px;text-align:center"></p>
+            <p id="comunicado-hasta" style="font-size:8px;color:#94a3b8;margin-top:8px;text-transform:uppercase;letter-spacing:1px"></p>
+            <p id="comunicado-espera" style="font-size:9px;color:#38bdf8;margin-top:6px;text-transform:uppercase;letter-spacing:1px;text-align:center"></p>
         </div>
     </div>
 
